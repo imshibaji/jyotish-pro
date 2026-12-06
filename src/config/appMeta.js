@@ -7,7 +7,7 @@ export const APP_META = {
   appName: 'Jyotish Pro',
   // Automatically synced from package.json during Vite build; fallback '1.0.0'
   // eslint-disable-next-line no-undef
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.1',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
