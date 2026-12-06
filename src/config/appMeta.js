@@ -4,7 +4,7 @@
  * See DEVELOPER_GUIDE.md for full customization instructions.
  */
 export const APP_META = {
-  appName: 'Jyotish Desktop',
+  appName: 'Jyotish Pro',
   // Automatically synced from package.json during Vite build; fallback '1.0.0'
   // eslint-disable-next-line no-undef
   version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0',

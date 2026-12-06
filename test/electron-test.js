@@ -1,6 +1,6 @@
 // পরীক্ষার জন্য: আসল অ্যাপের মতোই সার্ভার ও উইন্ডো চালিয়ে ফর্ম ভরে, স্ক্রিনশট নেয়
 process.env.GEOCODER_OFFLINE = '1';
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { createApp } = require('../server/server');
@@ -12,6 +12,14 @@ const errors = [];
 
 app.commandLine.appendSwitch('disable-gpu');
 app.whenReady().then(async () => {
+  let memSettings = { lang: 'bn' };
+  let memProfiles = [];
+  ipcMain.handle('load-settings', () => memSettings);
+  ipcMain.handle('save-settings', (_e, s) => { memSettings = { ...memSettings, ...(s || {}) }; return { saved: true }; });
+  ipcMain.handle('load-profiles', () => memProfiles);
+  ipcMain.handle('save-profiles', (_e, list) => { memProfiles = Array.isArray(list) ? list : []; return { saved: true }; });
+  ipcMain.handle('dev-server-status', () => ({ running: false, port: 3457, url: 'http://127.0.0.1:3457', mcpUrl: 'http://127.0.0.1:3457/mcp', mcpScriptPath: 'server/mcp.js' }));
+  ipcMain.handle('open-external', () => true);
   const srv = createApp({ staticDir: path.join(__dirname, '..', 'dist') });
   const server = await new Promise((res) => { const s = srv.listen(0, '127.0.0.1', () => res(s)); });
   const port = server.address().port;

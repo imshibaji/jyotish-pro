@@ -418,10 +418,13 @@ export function AppProvider({ children }) {
       },
       setTab,
       setMode,
+      ensureKp,
+      setPrintMode,
       fillForm: (p) => setForm((prev) => ({ ...prev, ...p })),
       makePdf,
     };
-  }, [life, pred, ask, params, kp, numero, activeMode, activeTab, chartMode, profileSnapshot, form, compute, setTab, setMode, makePdf]);
+    window.KPUI = { ensure: () => ensureKp() };
+  }, [life, pred, ask, params, kp, numero, activeMode, activeTab, chartMode, profileSnapshot, form, compute, setTab, setMode, ensureKp, makePdf]);
 
   return (
     <AppContext.Provider

@@ -21,10 +21,16 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+            return 'vendor';
+          }
+          if (id.includes('/src/locales/en')) return 'locale-en';
+          if (id.includes('/src/locales/hi')) return 'locale-hi';
+          if (id.includes('/src/components/')) return 'ui-components';
         },
       },
     },

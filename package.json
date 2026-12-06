@@ -1,5 +1,5 @@
 {
-  "name": "jyotish-pro",
+  "name": "jyotish-desktop",
   "version": "1.0.0",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
@@ -13,7 +13,7 @@
     "server": "node server/server.js",
     "dist": "npm run build && electron-builder",
     "test": "node test/kp-subtable.test.js && node test/kp-chart.test.js && node test/kp-timing.test.js && node test/kp-horary.test.js && node test/numerology-match.test.js",
-    "test:ui": "npm run build && xvfb-run -a electron --no-sandbox --disable-gpu test/electron-kp-test.js",
+    "test:ui": "npm run build && DBUS_SESSION_BUS_ADDRESS=/dev/null xvfb-run -a electron --no-sandbox --disable-gpu test/electron-kp-test.js",
     "mcp": "node server/mcp.js",
     "start:web": "npm run build && node server/server.js"
   },
