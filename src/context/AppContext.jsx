@@ -1,0 +1,486 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { getJSON, postJSON } from '../api/client';
+import { TABS } from '../utils/constants';
+import { useI18n } from './I18nContext';
+import { useTheme } from './ThemeContext';
+
+const PKEY = 'jyotish.profiles';
+const SIDEBAR_KEY = 'jyotish.sidebarOpen';
+const hasDesktopProfiles = Boolean(
+  typeof window !== 'undefined' && window.desktop && window.desktop.loadProfiles && window.desktop.saveProfiles
+);
+
+const INITIAL_FORM = {
+  name: '',
+  gender: 'male',
+  date: '',
+  time: '',
+  place: '',
+  lat: '',
+  lng: '',
+  tz: '',
+  status: '',
+  marriageDate: '',
+  pick: null,
+};
+
+const AppContext = createContext(null);
+
+function loadLocalProfiles() {
+  try {
+    const data = JSON.parse(localStorage.getItem(PKEY));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export function AppProvider({ children }) {
+  const { tr } = useI18n();
+  const { dark, setDark } = useTheme();
+
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [kpSettings, setKpSettings] = useState({ ayanamsa: 'kp', node: 'mean' });
+  const [profiles, setProfiles] = useState(() => (hasDesktopProfiles ? [] : loadLocalProfiles()));
+
+  const [life, setLife] = useState(null);
+  const [pred, setPred] = useState(null);
+  const [ask, setAsk] = useState(null);
+  const [params, setParams] = useState(null);
+  const [profileSnapshot, setProfileSnapshot] = useState(null);
+
+  const [kp, setKp] = useState(null);
+  const [kpLoading, setKpLoading] = useState(false);
+  const [kpError, setKpError] = useState(null);
+  const [kpHorary, setKpHorary] = useState(null);
+
+  const [numero, setNumero] = useState(null);
+  const [numeroLoading, setNumeroLoading] = useState(false);
+  const [numeroError, setNumeroError] = useState(null);
+  const [numeroMatchInputs, setNumeroMatchInputs] = useState({ biz: '', veh: '', phone: '', prop: '' });
+
+  const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [placeTrigger, setPlaceTrigger] = useState(0);
+
+  const [activeMode, setActiveMode] = useState('classic');
+  const [activeTab, setActiveTab] = useState('chart');
+  const [lastTabByMode, setLastTabByMode] = useState({
+    classic: 'chart',
+    kp: 'kp-chart',
+    numero: 'numero-main',
+    match: 'match-main',
+  });
+  const [chartMode, setChartMode] = useState('natal');
+  const [activeVarga, setActiveVarga] = useState('D9');
+  const [printMode, setPrintMode] = useState(null);
+  const [showRashiExplorer, setShowRashiExplorer] = useState(false);
+  const [sidebarOpen, setSidebarOpenState] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const setSidebarOpen = useCallback((valOrUpdater) => {
+    setSidebarOpenState((prev) => {
+      const next = typeof valOrUpdater === 'function' ? Boolean(valOrUpdater(prev)) : Boolean(valOrUpdater);
+      try {
+        localStorage.setItem(SIDEBAR_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      if (typeof window !== 'undefined' && window.desktop && window.desktop.saveSettings) {
+        window.desktop.saveSettings({ sidebarOpen: next }).catch(() => {});
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.desktop && window.desktop.loadSettings) {
+      window.desktop
+        .loadSettings()
+        .then((s) => {
+          if (s && typeof s.sidebarOpen === 'boolean') {
+            setSidebarOpenState(s.sidebarOpen);
+            try {
+              localStorage.setItem(SIDEBAR_KEY, String(s.sidebarOpen));
+            } catch {
+              // ignore
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, []); // null | 'classic' | 'kp'
+
+  const kpPromiseRef = useRef(null);
+  const numeroPromiseRef = useRef(null);
+
+  const refreshProfiles = useCallback(async () => {
+    if (hasDesktopProfiles) {
+      try {
+        const disk = await window.desktop.loadProfiles();
+        if (Array.isArray(disk) && disk.length > 0) {
+          setProfiles(disk);
+          return disk;
+        }
+        const local = loadLocalProfiles();
+        if (local.length > 0) {
+          const sliced = local.slice(0, 50);
+          setProfiles(sliced);
+          await window.desktop.saveProfiles(sliced);
+          return sliced;
+        }
+        setProfiles([]);
+        return [];
+      } catch {
+        return [];
+      }
+    }
+    const local = loadLocalProfiles();
+    setProfiles(local);
+    return local;
+  }, []);
+
+  useEffect(() => {
+    refreshProfiles();
+  }, [refreshProfiles]);
+
+  const persistProfiles = useCallback((nextList) => {
+    const list = Array.isArray(nextList) ? nextList.slice(0, 50) : [];
+    setProfiles(list);
+    if (hasDesktopProfiles) {
+      window.desktop.saveProfiles(list).catch(() => {});
+    } else {
+      try {
+        localStorage.setItem(PKEY, JSON.stringify(list));
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const addProfile = useCallback(
+    (entry) => {
+      persistProfiles([entry, ...profiles]);
+    },
+    [profiles, persistProfiles]
+  );
+
+  const deleteProfile = useCallback(
+    (id) => {
+      persistProfiles(profiles.filter((x) => x.id !== id));
+    },
+    [profiles, persistProfiles]
+  );
+
+  const buildPlaceParams = useCallback((f) => {
+    const lat = (f.lat || '').trim();
+    const lng = (f.lng || '').trim();
+    const tz = (f.tz || '').trim();
+    if (lat && lng) return { lat, lng, tz, city: (f.place || '').trim() };
+    if (f.pick) return { lat: f.pick.lat, lng: f.pick.lng, tz: f.pick.tz, city: f.pick.label };
+    return { city: (f.place || '').trim() };
+  }, []);
+
+  const buildBaseParams = useCallback(
+    (f) => {
+      const time = f.time && f.time.length === 5 ? `${f.time}:00` : f.time;
+      return { date: f.date, time, gender: f.gender, ...buildPlaceParams(f) };
+    },
+    [buildPlaceParams]
+  );
+
+  const resetKp = useCallback(() => {
+    setKp(null);
+    setKpHorary(null);
+    setKpError(null);
+    kpPromiseRef.current = null;
+  }, []);
+
+  const compute = useCallback(
+    async (overrideForm) => {
+      const d = overrideForm || form;
+      setFormError('');
+      if (!d.date || !d.time || (!d.place && !(d.lat && d.lng))) {
+        setFormError(tr('জন্ম তারিখ, সময় ও জন্মস্থান দিন।'));
+        return;
+      }
+
+      const base = buildBaseParams(d);
+      setParams(base);
+      setProfileSnapshot(d);
+      setLoading(true);
+      try {
+        const [lifeRes, predRes, askRes] = await Promise.all([
+          getJSON('life-report', base),
+          getJSON('prediction', base),
+          postJSON('ask', { ...base, topics: 'all', status: d.status, marriageDate: d.marriageDate }),
+        ]);
+        const bad = [lifeRes, predRes, askRes].find((x) => !x.success);
+        if (bad) {
+          setFormError(tr(bad.message || 'গণনা করা যায়নি।'));
+          if (bad.ambiguous || /Multiple places|একাধিক জায়গা/.test(bad.message || '')) {
+            setPlaceTrigger((c) => c + 1);
+          }
+          return;
+        }
+        setLife(lifeRes);
+        setPred(predRes);
+        setAsk(askRes);
+        resetKp();
+        setNumero(null);
+        setNumeroError(null);
+        numeroPromiseRef.current = null;
+        setChartMode('natal');
+        setShowRashiExplorer(false);
+      } catch (e) {
+        setFormError(`${tr('সার্ভারের সাথে যোগাযোগ করা যায়নি: ')}${e.message}`);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [form, buildBaseParams, resetKp, tr]
+  );
+
+  const ensureKp = useCallback(async () => {
+    if (kp) return kp;
+    if (kpPromiseRef.current) return kpPromiseRef.current;
+    if (!params) return null;
+    const p = profileSnapshot || {};
+    setKpLoading(true);
+    setKpError(null);
+    const promise = (async () => {
+      try {
+        const r = await getJSON('kp', {
+          ...params,
+          ...kpSettings,
+          topics: 'all',
+          status: p.status,
+          marriageDate: p.marriageDate,
+        });
+        if (!r.success) throw new Error(r.message || 'KP গণনা করা যায়নি');
+        setKp(r);
+        return r;
+      } catch (e) {
+        setKpError(e.message);
+        throw e;
+      } finally {
+        setKpLoading(false);
+        kpPromiseRef.current = null;
+      }
+    })();
+    kpPromiseRef.current = promise;
+    return promise;
+  }, [kp, params, profileSnapshot, kpSettings]);
+
+  const ensureNumero = useCallback(async () => {
+    if (numero) return numero;
+    if (numeroPromiseRef.current) return numeroPromiseRef.current;
+    const p = profileSnapshot || form;
+    setNumeroLoading(true);
+    setNumeroError(null);
+    const promise = (async () => {
+      try {
+        const r = await getJSON('numerology', {
+          date: p.date,
+          gender: p.gender,
+          name: p.name,
+        });
+        if (!r || !r.success) throw new Error((r && r.message) || 'সংখ্যাতত্ত্বের ডেটা লোড করা যায়নি।');
+        setNumero(r);
+        return r;
+      } catch (e) {
+        setNumeroError(e.message);
+        throw e;
+      } finally {
+        setNumeroLoading(false);
+        numeroPromiseRef.current = null;
+      }
+    })();
+    numeroPromiseRef.current = promise;
+    return promise;
+  }, [numero, profileSnapshot, form]);
+
+  const setTab = useCallback(
+    (id) => {
+      const entry = TABS.find(([tid]) => tid === id);
+      const group = entry ? entry[2] : id.startsWith('kp-') ? 'kp' : 'classic';
+      setActiveMode(group);
+      setActiveTab(id);
+      setLastTabByMode((prev) => ({ ...prev, [group]: id }));
+    },
+    []
+  );
+
+  const setMode = useCallback(
+    (mode) => {
+      const validMode = mode === 'kp' || mode === 'numero' || mode === 'match' ? mode : 'classic';
+      setActiveMode(validMode);
+      const fallback =
+        validMode === 'kp'
+          ? 'kp-chart'
+          : validMode === 'numero'
+          ? 'numero-main'
+          : validMode === 'match'
+          ? 'match-main'
+          : 'chart';
+      const nextTab = lastTabByMode[validMode] || fallback;
+      setActiveTab(nextTab);
+    },
+    [lastTabByMode]
+  );
+
+  // Trigger lazy data fetch when switching to KP or Numero tabs
+  useEffect(() => {
+    if (!life) return;
+    if (activeTab.startsWith('kp-') && !kp && !kpLoading && !kpError) {
+      ensureKp().catch(() => {});
+    } else if (
+      (activeTab === 'numero-main' || activeTab === 'numero-name') &&
+      !numero &&
+      !numeroLoading &&
+      !numeroError
+    ) {
+      ensureNumero().catch(() => {});
+    }
+  }, [activeTab, life, kp, kpLoading, kpError, numero, numeroLoading, numeroError, ensureKp, ensureNumero]);
+
+  const makePdf = useCallback(
+    async (mode) => {
+      if (!life || !window.desktop || !window.desktop.savePdf) return;
+      if (mode === 'kp') {
+        try {
+          await ensureKp();
+        } catch (e) {
+          alert(tr('KP তথ্য আনা যায়নি: ') + e.message);
+          return;
+        }
+      }
+      const wasDark = dark;
+      const prevChartMode = chartMode;
+      const detailsList = Array.from(document.querySelectorAll('details'));
+      const openedStates = detailsList.map((d) => [d, d.open]);
+
+      if (prevChartMode !== 'natal') setChartMode('natal');
+      setPrintMode(mode);
+      if (wasDark) setDark(false);
+      document.body.classList.add('print-all', mode === 'kp' ? 'print-only-kp' : 'print-only-classic');
+      detailsList.forEach((d) => {
+        d.open = true;
+      });
+
+      await new Promise((r) => setTimeout(r, 300));
+      try {
+        const rawName = (profileSnapshot && profileSnapshot.name) || 'kundali';
+        const safeName = rawName.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_');
+        await window.desktop.savePdf(`${safeName}-${mode === 'kp' ? 'kp' : 'jyotish'}.pdf`);
+      } finally {
+        document.body.classList.remove('print-all', 'print-only-kp', 'print-only-classic');
+        setPrintMode(null);
+        if (wasDark) setDark(true);
+        if (prevChartMode !== 'natal') setChartMode(prevChartMode);
+        openedStates.forEach(([d, isOpen]) => {
+          d.open = isOpen;
+        });
+      }
+    },
+    [life, ensureKp, dark, setDark, chartMode, profileSnapshot, tr]
+  );
+
+  // Compatibility hook for existing Electron UI tests (test/electron-test.js, test/electron-kp-test.js)
+  useEffect(() => {
+    window.__jyotish = {
+      state: { life, pred, ask, params, kp, numero, activeMode, activeTab, chartMode, profile: profileSnapshot },
+      compute: () => {
+        const readVal = (id) => {
+          const el = document.getElementById(id);
+          return el ? el.value : '';
+        };
+        const nextForm = {
+          ...form,
+          name: readVal('name').trim(),
+          gender: readVal('gender'),
+          date: readVal('date'),
+          time: readVal('time'),
+          place: readVal('place').trim(),
+          lat: readVal('lat').trim(),
+          lng: readVal('lng').trim(),
+          tz: readVal('tz').trim(),
+          status: readVal('status'),
+          marriageDate: readVal('marriageDate'),
+        };
+        setForm(nextForm);
+        return compute(nextForm);
+      },
+      setTab,
+      setMode,
+      fillForm: (p) => setForm((prev) => ({ ...prev, ...p })),
+      makePdf,
+    };
+  }, [life, pred, ask, params, kp, numero, activeMode, activeTab, chartMode, profileSnapshot, form, compute, setTab, setMode, makePdf]);
+
+  return (
+    <AppContext.Provider
+      value={{
+        form,
+        setForm,
+        kpSettings,
+        setKpSettings,
+        profiles,
+        addProfile,
+        deleteProfile,
+        refreshProfiles,
+        life,
+        pred,
+        ask,
+        params,
+        profileSnapshot,
+        kp,
+        kpLoading,
+        kpError,
+        ensureKp,
+        resetKp,
+        kpHorary,
+        setKpHorary,
+        numero,
+        numeroLoading,
+        numeroError,
+        ensureNumero,
+        numeroMatchInputs,
+        setNumeroMatchInputs,
+        loading,
+        formError,
+        setFormError,
+        placeTrigger,
+        activeMode,
+        setMode,
+        activeTab,
+        setTab,
+        chartMode,
+        setChartMode,
+        activeVarga,
+        setActiveVarga,
+        printMode,
+        showRashiExplorer,
+        setShowRashiExplorer,
+        sidebarOpen,
+        setSidebarOpen,
+        compute,
+        makePdf,
+        buildPlaceParams,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

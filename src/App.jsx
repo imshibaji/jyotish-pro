@@ -1,0 +1,288 @@
+import React, { useState } from 'react';
+import logoImg from './assets/logo.png';
+import { ThemeProvider } from './context/ThemeContext';
+import { I18nProvider, useI18n } from './context/I18nContext';
+import { AppProvider, useApp } from './context/AppContext';
+import { MUTED, TABS, getNakshatraGana } from './utils/constants';
+import Header from './components/layout/Header';
+import Footer from './components/layout/Footer';
+import Sidebar from './components/layout/Sidebar';
+import PrintHeader from './components/layout/PrintHeader';
+import ModeTabs from './components/layout/ModeTabs';
+import SubTabs from './components/layout/SubTabs';
+import RashiTransitExplorer from './components/common/RashiTransitExplorer';
+import DeveloperModal from './components/modals/DeveloperModal';
+import AiChatView from './components/ai/AiChatView';
+
+import ChartTab from './components/classic/ChartTab';
+import VargaTab from './components/classic/VargaTab';
+import VedicExtraTab from './components/classic/VedicExtraTab';
+import AshtakavargaTab from './components/classic/AshtakavargaTab';
+import HousesTab from './components/classic/HousesTab';
+import PlanetsTab from './components/classic/PlanetsTab';
+import DashaTab from './components/classic/DashaTab';
+import TransitTab from './components/classic/TransitTab';
+import PredictTab from './components/classic/PredictTab';
+import AskTab from './components/classic/AskTab';
+
+import KpChartTab from './components/kp/KpChartTab';
+import KpSigTab from './components/kp/KpSigTab';
+import KpPredictTab from './components/kp/KpPredictTab';
+import KpDashaTab from './components/kp/KpDashaTab';
+import KpHoraryTab from './components/kp/KpHoraryTab';
+
+import NumeroMainTab from './components/numerology/NumeroMainTab';
+import NumeroNameTab from './components/numerology/NumeroNameTab';
+import NumeroMatchTab from './components/numerology/NumeroMatchTab';
+
+import MatchMainTab from './components/matchmaking/MatchMainTab';
+
+const PANEL_COMPONENTS = {
+  chart: ChartTab,
+  varga: VargaTab,
+  'vedic-extra': VedicExtraTab,
+  ashtakavarga: AshtakavargaTab,
+  houses: HousesTab,
+  planets: PlanetsTab,
+  dasha: DashaTab,
+  transit: TransitTab,
+  predict: PredictTab,
+  ask: AskTab,
+  'kp-chart': KpChartTab,
+  'kp-sig': KpSigTab,
+  'kp-predict': KpPredictTab,
+  'kp-dasha': KpDashaTab,
+  'kp-horary': KpHoraryTab,
+  'numero-main': NumeroMainTab,
+  'numero-name': NumeroNameTab,
+  'numero-match': NumeroMatchTab,
+  'match-main': MatchMainTab,
+};
+
+function NativeSummaryBanner() {
+  const { life, profileSnapshot, sidebarOpen, setSidebarOpen } = useApp();
+  const { tr, bn } = useI18n();
+
+  if (!life) return null;
+  const m = life.meta || {};
+  const loc = m.location || {};
+  const name = (profileSnapshot && profileSnapshot.name) || tr('জাতক');
+  const moon = (life.planets || []).find((p) => p.planet === 'Chandra');
+  const gana = moon ? getNakshatraGana(moon.nakshatra) : '';
+  const yogas = life.yogas || [];
+  const manglik = yogas.find((y) => /Manglik/i.test(y.name));
+  const kaalsarp = yogas.find((y) => /Kaal\s*Sarp/i.test(y.name));
+  const placeText = bn([loc.name, loc.state, loc.country].filter(Boolean).join(', ')) || (profileSnapshot && profileSnapshot.place) || '—';
+
+  return (
+    <div
+      id="native-banner"
+      className="no-print card flex flex-wrap items-center justify-between gap-3 border-saffron-200 bg-saffron-50/50 py-3 dark:border-saffron-800/50 dark:bg-saffron-950/20"
+    >
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-saffron-600 text-sm font-bold text-white">
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <div className="text-base font-bold leading-tight text-stone-900 dark:text-white">{name}</div>
+            <div className={`text-xs ${MUTED}`}>
+              {placeText} · {m.birthLocal}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-md bg-white px-2 py-1 font-semibold text-stone-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
+            {tr('লগ্ন:')} {bn(m.lagna)}
+          </span>
+          <span className="rounded-md bg-white px-2 py-1 font-semibold text-stone-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
+            {tr('চন্দ্ররাশি:')} {bn(m.moonRashi)}
+          </span>
+          {moon && (
+            <>
+              <span className="rounded-md bg-white px-2 py-1 font-semibold text-stone-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
+                {tr('নক্ষত্র:')} {bn(moon.nakshatra)}
+              </span>
+              <span className="rounded-md bg-white px-2 py-1 font-semibold text-stone-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
+                {tr('পদ:')} {moon.pada}
+              </span>
+              {gana && (
+                <span className="rounded-md bg-white px-2 py-1 font-semibold text-stone-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
+                  {tr('গণ:')} {tr(gana)}
+                </span>
+              )}
+            </>
+          )}
+          <span
+            className={`rounded-md px-2 py-1 font-semibold shadow-sm ${
+              manglik
+                ? manglik.typeCode === 'mixed'
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                  : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+            }`}
+          >
+            {tr('মাঙ্গলিক দোষ:')}{' '}
+            {manglik ? (manglik.typeCode === 'mixed' ? tr('আংশিক') : tr('আছে')) : tr('নেই')}
+          </span>
+          <span
+            className={`rounded-md px-2 py-1 font-semibold shadow-sm ${
+              kaalsarp
+                ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+            }`}
+          >
+            {tr('কালসর্প দোষ:')} {kaalsarp ? tr('আছে') : tr('নেই')}
+          </span>
+        </div>
+      </div>
+
+      {!sidebarOpen && (
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="btn-ghost px-3 py-1.5 text-xs"
+        >
+          {tr('তথ্য পরিবর্তন')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MainWorkspace() {
+  const [devOpen, setDevOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const { t, tr } = useI18n();
+  const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
+
+  const bannerText =
+    printMode === 'kp' && kp ? kp.disclaimer : ask ? ask.disclaimer : '';
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Header
+        aiOpen={aiOpen}
+        onOpenDev={() => setDevOpen(true)}
+        onOpenAi={() => { if (life) setAiOpen((v) => !v); }}
+        onCloseAi={() => setAiOpen(false)}
+      />
+
+      {aiOpen && life ? (
+        <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => setDevOpen(true)} />
+      ) : (
+        <>
+        <div
+          id="layout"
+          className={`mx-auto grid max-w-[1500px] gap-4 p-4 ${
+            sidebarOpen ? 'lg:grid-cols-[330px_minmax(0,1fr)]' : 'grid-cols-1'
+          }`}
+        >
+          <div className={sidebarOpen ? '' : 'hidden'}>
+            <Sidebar />
+          </div>
+
+          <main className="min-w-0">
+            {loading && (
+              <div id="loading" className="card flex items-center gap-3 text-sm">
+                <svg className="h-5 w-5 animate-spin text-saffron-600" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
+                  <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                </svg>
+                <span>{t('loading')}</span>
+              </div>
+            )}
+
+            {!loading && (!life || showRashiExplorer) && (
+              <div className="space-y-4">
+                {!life && (
+                  <section id="empty" className="card py-6 text-center">
+                    <img src={logoImg} alt="Jyotish Logo" className="mx-auto mb-2 h-14 w-14 rounded-2xl shadow" />
+                    <h2 className="mb-1 text-lg font-bold text-stone-900 dark:text-white">{t('emptyTitle')}</h2>
+                    <p className="mx-auto max-w-2xl text-xs leading-relaxed text-stone-600 dark:text-slate-300">
+                      {tr(
+                        'বাঁ দিকে জন্ম তারিখ, সময় ও জন্মস্থান দিয়ে "গণনা করুন" চাপুন। নর্থ ইন্ডিয়ান কুণ্ডলী, ১২ ভাবের শুভ-অশুভ ফল, গ্রহ ও যোগ, মহা থেকে প্রাণ পর্যন্ত সব দশা, গোচর এবং বিয়ে, সন্তান, কর্ম, বিদেশ, স্বাস্থ্য সহ সম্পূর্ণ ভবিষ্যৎফল একসাথে পাবেন।'
+                      )}
+                    </p>
+                    {!sidebarOpen && (
+                      <div className="mt-3">
+                        <button
+                          type="button"
+                          onClick={() => setSidebarOpen(true)}
+                          className="btn-primary px-4 py-1.5 text-xs"
+                        >
+                          {tr('জন্মের তথ্য দিন')}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                )}
+                <RashiTransitExplorer />
+              </div>
+            )}
+
+            {!loading && life && !showRashiExplorer && (
+              <div id="results" className="space-y-4">
+                <PrintHeader />
+                <NativeSummaryBanner />
+                <div
+                  id="banner"
+                  className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
+                >
+                  {tr(bannerText)}
+                </div>
+                <ModeTabs />
+                <SubTabs />
+                <div id="panels">
+                  {TABS.map(([id, , group]) => {
+                    const isActive = activeTab === id;
+                    const shouldRender =
+                      isActive ||
+                      (printMode === 'classic' && group === 'classic') ||
+                      (printMode === 'kp' && group === 'kp');
+
+                    if (!shouldRender) return null;
+
+                    const PanelComp = PANEL_COMPONENTS[id];
+                    const isPrintSkip = id === 'kp-horary' && !kpHorary;
+
+                    return (
+                      <section
+                        key={id}
+                        id={`panel-${id}`}
+                        data-group={group}
+                        className={`tab-panel ${isActive ? '' : 'hidden'} ${isPrintSkip ? 'print-skip' : ''}`}
+                      >
+                        <PanelComp />
+                      </section>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+        <Footer />
+        </>
+      )}
+
+      <DeveloperModal
+        open={devOpen}
+        onClose={() => setDevOpen(false)}
+        onAiConfigChange={() => window.dispatchEvent(new Event('jyotish:ai-config-updated'))}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <I18nProvider>
+        <AppProvider>
+          <MainWorkspace />
+        </AppProvider>
+      </I18nProvider>
+    </ThemeProvider>
+  );
+}

@@ -1,0 +1,365 @@
+// =====================================================================
+//  main.js — Electron Desktop App (Vite + React)
+//  Runs the Express server internally (127.0.0.1 only) and loads either
+//  the Vite dev server (VITE_DEV_SERVER_URL) or the built dist/ bundle.
+// =====================================================================
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+// Identifying User-Agent per OpenStreetMap policy (must be set before loading server/constants.js)
+process.env.GEOCODER_UA = process.env.GEOCODER_UA || `JyotishDesktop/${app.getVersion()} (desktop app)`;
+
+const { createApp } = require('./server/server');
+
+let win = null;
+let httpServer = null;
+let devServer = null;
+let devServerPort = 3457;
+
+function startServer() {
+  return new Promise((resolve, reject) => {
+    const distDir = path.join(__dirname, 'dist');
+    const expressApp = createApp({
+      staticDir: fs.existsSync(distDir) ? distDir : undefined,
+    });
+    const desiredPort = Number(process.env.JYOTISH_PORT) || 0;
+    httpServer = expressApp.listen(desiredPort, '127.0.0.1', () => resolve(httpServer.address().port));
+    httpServer.on('error', reject);
+  });
+}
+
+async function createWindow() {
+  const port = await startServer();
+  const apiOrigin = `http://127.0.0.1:${port}`;
+  const devUrl = process.env.VITE_DEV_SERVER_URL;
+  const targetUrl = devUrl || `${apiOrigin}/`;
+
+  if (!devUrl && !fs.existsSync(path.join(__dirname, 'dist', 'index.html'))) {
+    dialog.showErrorBox(
+      'Build Missing',
+      'dist/index.html not found. Run "npm run build" before "npm start", or use "npm run dev".'
+    );
+    app.quit();
+    return;
+  }
+
+  win = new BrowserWindow({
+    width: 1360,
+    height: 900,
+    minWidth: 980,
+    minHeight: 640,
+    title: 'Jyotish',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    backgroundColor: '#0f172a',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  // Open external links in the default browser; never load external sites inside the app
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    const allowedOrigin = devUrl ? new URL(devUrl).origin : apiOrigin;
+    if (!url.startsWith(allowedOrigin)) {
+      e.preventDefault();
+      shell.openExternal(url);
+    }
+  });
+
+  win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(`[electron] Failed to load ${validatedURL}: (${errorCode}) ${errorDescription}`);
+    if (win && !win.isVisible()) win.show();
+  });
+
+  if (devUrl) {
+    win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+      if (level >= 2) {
+        console.error(`[renderer] ${message} (${sourceId}:${line})`);
+      }
+    });
+  }
+
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => {
+    win = null;
+  });
+
+  await win.loadURL(targetUrl);
+  if (!win.isVisible()) win.show();
+}
+
+// ---------------------------------------------------------------- Developer API & MCP Server Toggle
+function getDevServerInfo() {
+  const running = Boolean(devServer && devServer.listening);
+  const port = running ? devServer.address().port : devServerPort;
+  const url = `http://127.0.0.1:${port}`;
+  return {
+    running,
+    port,
+    url,
+    mcpUrl: `${url}/mcp`,
+    mcpScriptPath: path.join(__dirname, 'server', 'mcp.js'),
+  };
+}
+
+ipcMain.handle('dev-server-status', () => getDevServerInfo());
+
+ipcMain.handle('dev-server-start', async (_event, requestedPort) => {
+  if (devServer && devServer.listening) return getDevServerInfo();
+  const targetPort = Number(requestedPort) || 3457;
+  devServerPort = targetPort;
+  const devApp = createApp({ allowCors: true });
+  await new Promise((resolve, reject) => {
+    devServer = devApp.listen(targetPort, '127.0.0.1', resolve);
+    devServer.on('error', (err) => {
+      devServer = null;
+      reject(err);
+    });
+  });
+  return getDevServerInfo();
+});
+
+ipcMain.handle('dev-server-stop', async () => {
+  if (devServer) {
+    await new Promise((resolve) => devServer.close(resolve));
+    devServer = null;
+  }
+  return getDevServerInfo();
+});
+
+ipcMain.handle('open-external', (_event, url) => {
+  if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+    return shell.openExternal(url);
+  }
+  return false;
+});
+
+// ---------------------------------------------------------------- AI Chatbot & Models Proxy (CORS-free OpenAI & Anthropic)
+ipcMain.handle('ai-models', async (_event, payload) => {
+  try {
+    const { baseUrl, apiKey, preset } = payload || {};
+    const cleanBase = String(baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const isAnthropic = preset === 'anthropic' || /anthropic\.com/i.test(cleanBase);
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (isAnthropic) {
+      if (apiKey) headers['x-api-key'] = apiKey;
+      headers['anthropic-version'] = '2023-06-01';
+    } else if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+
+    const endpoint = cleanBase.endsWith('/models') ? cleanBase : `${cleanBase}/models`;
+    const res = await fetch(endpoint, { method: 'GET', headers });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data?.data)) {
+      const models = data.data.map((m) => m.id || m.name).filter(Boolean);
+      return { ok: true, models: Array.from(new Set(models)) };
+    }
+    if (preset === 'ollama' || /11434/.test(cleanBase)) {
+      const ollamaRoot = cleanBase.replace(/\/v1$/, '');
+      const oRes = await fetch(`${ollamaRoot}/api/tags`);
+      const oData = await oRes.json().catch(() => ({}));
+      if (oRes.ok && Array.isArray(oData?.models)) {
+        return { ok: true, models: oData.models.map((m) => m.name).filter(Boolean) };
+      }
+    }
+    return { ok: false, error: (data && data.error && data.error.message) || `HTTP ${res.status}`, models: [] };
+  } catch (e) {
+    return { ok: false, error: e.message || 'Failed to load models', models: [] };
+  }
+});
+
+ipcMain.handle('ai-chat', async (_event, payload) => {
+  try {
+    const { baseUrl, apiKey, model, preset, messages, temperature = 0.7 } = payload || {};
+    const cleanBase = String(baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const isAnthropic = preset === 'anthropic' || /anthropic\.com/i.test(cleanBase);
+
+    if (isAnthropic) {
+      const endpoint = cleanBase.endsWith('/messages') ? cleanBase : `${cleanBase}/messages`;
+      const msgList = Array.isArray(messages) ? messages : [];
+      const systemText = msgList.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+      const chatMsgs = msgList.filter((m) => m.role !== 'system').map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: m.content,
+      }));
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKey ? { 'x-api-key': apiKey } : {}),
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: model || 'claude-3-7-sonnet-latest',
+          max_tokens: 4096,
+          ...(systemText ? { system: systemText } : {}),
+          messages: chatMsgs,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: (data && data.error && data.error.message) || `HTTP ${res.status}` };
+      }
+      const blocks = Array.isArray(data?.content) ? data.content : [];
+      const reasoning = blocks.filter((b) => b.type === 'thinking').map((b) => b.thinking || b.text || '').join('\n').trim();
+      const content = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('\n').trim();
+      return { ok: true, content, reasoning, model: data?.model || model };
+    }
+
+    const endpoint = cleanBase.endsWith('/chat/completions')
+      ? cleanBase
+      : `${cleanBase}/chat/completions`;
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: model || 'gpt-4o-mini',
+        messages: Array.isArray(messages) ? messages : [],
+        temperature,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const errMsg = (data && data.error && data.error.message) || `HTTP ${res.status}`;
+      return { ok: false, error: errMsg };
+    }
+    const msg = data?.choices?.[0]?.message || {};
+    let content = msg.content || '';
+    let reasoning = msg.reasoning_content || msg.reasoning || '';
+    const thinkMatch = content.match(/<think>([\s\S]*?)<\/think>/i);
+    if (thinkMatch) {
+      reasoning = (reasoning ? reasoning + '\n' : '') + thinkMatch[1].trim();
+      content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    }
+    return { ok: true, content, reasoning, model: data?.model || model };
+  } catch (e) {
+    return { ok: false, error: e.message || 'AI request failed' };
+  }
+});
+
+// ---------------------------------------------------------------- Saved Charts (userData/profiles.json)
+function profilesFilePath() {
+  return path.join(app.getPath('userData'), 'profiles.json');
+}
+
+ipcMain.handle('load-profiles', () => {
+  try {
+    const raw = fs.readFileSync(profilesFilePath(), 'utf8');
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle('save-profiles', (_event, profiles) => {
+  const list = Array.isArray(profiles) ? profiles.slice(0, 50) : [];
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(profilesFilePath(), JSON.stringify(list, null, 2), 'utf8');
+  return { saved: true };
+});
+
+function settingsFilePath() {
+  return path.join(app.getPath('userData'), 'settings.json');
+}
+
+function normalizeLang(v) {
+  return ['en', 'bn', 'hi'].includes(v) ? v : 'en';
+}
+
+function readSettings() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(settingsFilePath(), 'utf8')) || {};
+    return { ...parsed, lang: normalizeLang(parsed.lang) };
+  } catch {
+    return { lang: 'en' };
+  }
+}
+
+ipcMain.handle('load-settings', () => readSettings());
+
+ipcMain.handle('save-settings', (_event, settings) => {
+  const cur = readSettings();
+  const merged = { ...cur, ...(settings || {}) };
+  merged.lang = normalizeLang(merged.lang);
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(settingsFilePath(), JSON.stringify(merged, null, 2), 'utf8');
+  return { saved: true };
+});
+
+// ---------------------------------------------------------------- Save PDF
+ipcMain.handle('save-pdf', async (event, suggestedName) => {
+  const w = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePath } = await dialog.showSaveDialog(w, {
+    title: 'Save Predictions PDF',
+    defaultPath: path.join(app.getPath('documents'), String(suggestedName || 'jyotish.pdf')),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (canceled || !filePath) return { saved: false };
+  const data = await event.sender.printToPDF({
+    printBackground: true,
+    pageSize: 'A4',
+    margins: { marginType: 'default' },
+  });
+  fs.writeFileSync(filePath, data);
+  return { saved: true, filePath };
+});
+
+// ---------------------------------------------------------------- Application Menu
+function buildMenu() {
+  const isMac = process.platform === 'darwin';
+  const template = [
+    ...(isMac ? [{ role: 'appMenu' }] : []),
+    { label: 'File', submenu: [isMac ? { role: 'close' } : { role: 'quit', label: 'Quit' }] },
+    { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
+    { label: 'View', submenu: [{ role: 'reload' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// Enforce single application instance
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+  app.whenReady().then(async () => {
+    buildMenu();
+    if (process.platform === 'darwin' && app.dock) {
+      try { app.dock.setIcon(path.join(__dirname, 'build', 'icon.png')); } catch {}
+    }
+    try {
+      await createWindow();
+    } catch (e) {
+      dialog.showErrorBox('Failed to start application', String((e && e.stack) || e));
+      app.quit();
+    }
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+  app.on('before-quit', () => {
+    if (httpServer) httpServer.close();
+    if (devServer) devServer.close();
+  });
+}

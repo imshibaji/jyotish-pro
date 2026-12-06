@@ -1,0 +1,396 @@
+import React, { useState } from 'react';
+import { useI18n } from '../../context/I18nContext';
+import { MUTED, STRENGTH_TONE, TONE, VERDICT_TONE } from '../../utils/constants';
+import { BulletList, Chip } from '../common/UiPrimitives';
+import { HouseChips, KpPanelGate, KpPromiseTable, KpRulingPlanetsBlock, KpWinBlock } from './KpShared';
+
+const EXAMPLES = [
+  'কবে বিয়ে হবে?',
+  'সন্তান যোগ কেমন?',
+  'চাকরি বা ব্যবসা কেমন হবে?',
+  'বিদেশ যাওয়ার সুযোগ আছে কি?',
+  'নিজের বাড়ি বা জমি হবে কি?',
+  'পড়াশোনায় সাফল্য আসবে কি?',
+];
+const DEATH_WORDS = ['মৃত্যু', 'মারা', 'আয়ু', 'death', 'die', 'lifespan', 'मृत्यु', 'मौत'];
+
+const FALLBACK_KP_KW = {
+  marriage: ['বিয়ে', 'বিবাহ', 'বিয়ের', 'বউ', 'স্বামী', 'স্ত্রী', 'জীবনসঙ্গী', 'প্রেম', 'शादी', 'विवाह', 'ब्याह', 'पत्नी', 'पति', 'जीवनसाथी', 'प्यार', 'प्रेम', 'marriage', 'marry', 'married', 'wedding', 'spouse', 'wife', 'husband', 'partner', 'love marriage', 'divorce'],
+  children: ['বাচ্চা', 'সন্তান', 'ছেলে মেয়ে', 'ছেলেমেয়ে', 'পুত্র', 'কন্যা', 'बच्चे', 'बच्चा', 'संतान', 'औलाद', 'पुत्र', 'पुत्री', 'बेटा', 'बेटी', 'child', 'children', 'baby', 'kids', 'kid', 'son', 'daughter', 'progeny', 'pregnancy'],
+  career: ['কাজ', 'চাকরি', 'চাকরী', 'জব', 'ক্যারিয়ার', 'কর্ম', 'ব্যবসা', 'সরকারি', 'প্রাইভেট', 'नौकरी', 'करियर', 'कैरियर', 'व्यापार', 'व्यवसाय', 'धंधा', 'काम', 'सरकारी', 'जॉब', 'job', 'career', 'business', 'work', 'government', 'private', 'profession', 'promotion'],
+  money: ['টাকা', 'অর্থ', 'ধন', 'আয়', 'সম্পদ', 'লাভ', 'রোজগার', 'বেতন', 'पैसा', 'धन', 'आय', 'कमाई', 'दौलत', 'मुनाफा', 'रुपये', 'आमदनी', 'income', 'money', 'wealth', 'profit', 'salary', 'finance', 'financial', 'rich'],
+  foreign: ['বিদেশ', 'বিদেশে', 'বিদেশি', 'ভিসা', 'পাসপোর্ট', 'विदेश', 'वीज़ा', 'वीजा', 'पासपोर्ट', 'abroad', 'foreign', 'visa', 'overseas', 'immigration', 'settle', 'travel'],
+  education: ['পড়াশোনা', 'পড়াশুনা', 'শিক্ষা', 'পরীক্ষা', 'ডিগ্রি', 'উচ্চশিক্ষা', 'पढ़ाई', 'शिक्षा', 'परीक्षा', 'डिग्री', 'education', 'study', 'studies', 'exam', 'degree', 'college', 'school'],
+  property: ['বাড়ি', 'ঘর', 'জমি', 'ফ্ল্যাট', 'সম্পত্তি', 'গাড়ি', 'घर', 'ज़मीन', 'जमीन', 'फ्लैट', 'संपत्ति', 'गाड़ी', 'मकान', 'property', 'house', 'home', 'land', 'flat', 'vehicle', 'car'],
+  health: ['শরীর', 'স্বাস্থ্য', 'সুস্থ', 'অসুস্থ', 'রোগ', 'অসুখ', 'स्वास्थ्य', 'सेहत', 'बीमारी', 'तबीयत', 'तबियत', 'शरीर', 'रोग', 'health', 'recover', 'illness', 'sick', 'disease', 'medical'],
+};
+
+const normText = (s) =>
+  String(s || '')
+    .normalize('NFC')
+    .replace(/\u09AF\u09BC/g, '\u09DF')
+    .toLowerCase();
+
+function matchKw(text, kw) {
+  const k = normText(kw);
+  if (!k) return false;
+  if (/^[a-z0-9\s-]+$/.test(k)) {
+    const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${esc}\\b`, 'i').test(text);
+  }
+  return text.includes(k);
+}
+
+function KpTopicCard({ a, open, onToggle }) {
+  const { tr, bn } = useI18n();
+
+  const getTeaser = () => {
+    const w = a.windows.future[0];
+    if (w) return `${bn(w.from)} → ${bn(w.to)} (${tr(w.strength)})`;
+    if (a.note) return tr('সময় বলা হয়নি, নোট দেখুন');
+    const p = a.windows.past[0];
+    return p ? `${tr('অতীত:')} ${bn(p.from)} → ${bn(p.to)}` : '';
+  };
+
+  return (
+    <details
+      id={`kp-card-${a.topic}`}
+      className="card mb-3"
+      open={open}
+      onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}
+    >
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+        <span className="text-base font-bold">{tr(a.label)}</span>
+        <Chip tone={VERDICT_TONE[a.promise.code] || 'slate'}>{tr(a.promise.verdict)}</Chip>
+        <span className={`text-xs ${MUTED}`}>{getTeaser()}</span>
+      </summary>
+      <div className="mt-3">
+        <div className="rounded-xl bg-stone-50 p-3 dark:bg-slate-800/60">
+          <div className="mb-1 text-xs font-bold">{tr('প্রতিশ্রুতির বিচার')}</div>
+          <BulletList items={a.promise.reasons} />
+        </div>
+        <div className="mt-3">
+          <BulletList items={a.indication} />
+        </div>
+        {a.verification && (
+          <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm dark:border-indigo-800 dark:bg-indigo-950/40">
+            <b>
+              {tr('বিয়ের তারিখ যাচাই')} ({bn(a.verification.date)}):
+            </b>{' '}
+            {bn(a.verification.dashaThen)} → {tr(a.verification.verdict)}
+          </div>
+        )}
+        {a.note && (
+          <div className="mt-3 rounded-lg bg-amber-50 p-2 text-xs leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            {tr(a.note)}
+          </div>
+        )}
+        {a.futureNote && (
+          <div className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            {tr(a.futureNote)}
+          </div>
+        )}
+        <KpWinBlock title={a.windowsLabel} arr={a.windows.future} cls="text-emerald-700 dark:text-emerald-400" />
+        <KpWinBlock
+          title="অতীতে এই বিষয়ে সম্ভাব্য সময় (নিজের জীবনের সাথে মিলিয়ে দেখুন)"
+          arr={a.windows.past}
+          cls="text-stone-600 dark:text-slate-300"
+        />
+        {a.caution && (
+          <>
+            <KpWinBlock title={a.cautionLabel} arr={a.caution.future} cls="text-rose-700 dark:text-rose-400" />
+            <KpWinBlock
+              title="অতীতে বাড়তি যত্নের সময়"
+              arr={a.caution.past}
+              cls="text-stone-600 dark:text-slate-300"
+            />
+          </>
+        )}
+        <p className={`mt-3 text-xs ${MUTED}`}>
+          {tr('নিয়ম:')} {tr(a.rule)}
+        </p>
+      </div>
+    </details>
+  );
+}
+
+export default function KpPredictTab() {
+  const { tr, bn, serverPack } = useI18n();
+  const [question, setQuestion] = useState('');
+  const [askOut, setAskOut] = useState(null);
+  const [openMap, setOpenMap] = useState({ 0: true });
+
+  const detectTopics = (kp, q) => {
+    const t = normText(q);
+    const extra = (serverPack && serverPack.keywords) || {};
+    return Object.entries(kp.meta.topicKeywords)
+      .filter(([k, kws]) => {
+        const all = [
+          ...kws,
+          ...((extra.bn || {})[k] || []),
+          ...((extra.hi || {})[k] || []),
+          ...(FALLBACK_KP_KW[k] || []),
+        ];
+        return all.some((w) => matchKw(t, w));
+      })
+      .map(([k]) => k);
+  };
+
+  const handleAsk = (kp, overrideQ) => {
+    const q = (overrideQ !== undefined ? overrideQ : question).trim();
+    if (!q) return;
+    const topics = detectTopics(kp, q);
+    const deathWords = [...DEATH_WORDS, ...(((serverPack || {}).keywords || {}).death || [])];
+    const hasDeath = deathWords.some((w) => normText(q).includes(normText(w)));
+    setAskOut({ topics, hasDeath });
+  };
+
+  return (
+    <KpPanelGate>
+      {(d) => {
+        const answers = Object.values(d.answers);
+        const setAllOpen = (val) => {
+          const next = {};
+          answers.forEach((_, idx) => {
+            next[idx] = val;
+          });
+          setOpenMap(next);
+        };
+
+        return (
+          <div>
+            <div className="card no-print mb-4">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="card-title mb-0!">{tr('ভবিষ্যতের প্রশ্ন করুন (KP উত্তর)')}</h3>
+                <span className={`text-[11px] ${MUTED}`}>বাংলা / हिन्दी / English</span>
+              </div>
+              <textarea
+                id="kp-q"
+                rows={2}
+                className="input"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleAsk(d);
+                  }
+                }}
+                placeholder={tr('যেমন: কবে বিয়ে হবে? বিদেশে কাজের সুযোগ আছে কি?')}
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {EXAMPLES.map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => {
+                      const translated = tr(ex);
+                      setQuestion(translated);
+                      handleAsk(d, translated);
+                    }}
+                    className={`chip ${TONE.slate} cursor-pointer hover:opacity-80`}
+                  >
+                    {tr(ex)}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  id="btn-kp-ask"
+                  type="button"
+                  onClick={() => handleAsk(d)}
+                  className="btn-primary"
+                >
+                  {tr('উত্তর জানুন')}
+                </button>
+                {question && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuestion('');
+                      setAskOut(null);
+                    }}
+                    className="btn-ghost px-3 py-2 text-xs"
+                  >
+                    {tr('মুছুন')}
+                  </button>
+                )}
+              </div>
+
+              {askOut && (
+                <div id="kp-ask-out" className="mt-4">
+                  {askOut.hasDeath && (
+                    <div className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      {tr('মৃত্যু বা আয়ু নিয়ে আমি কোনো ভবিষ্যদ্বাণী করি না।')}
+                    </div>
+                  )}
+                  {askOut.topics.length === 0 ? (
+                    <div className="space-y-2 text-sm">
+                      <p>
+                        {tr('প্রশ্নে বিষয় বোঝা যায়নি। বিয়ে, সন্তান, চাকরি/ব্যবসা, ধন-আয়, বিদেশ, শিক্ষা, বাড়ি-জমি বা স্বাস্থ্য নিয়ে প্রশ্ন করুন।')}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {EXAMPLES.map((ex) => (
+                          <button
+                            key={ex}
+                            type="button"
+                            onClick={() => {
+                              const translated = tr(ex);
+                              setQuestion(translated);
+                              handleAsk(d, translated);
+                            }}
+                            className={`chip ${TONE.slate} cursor-pointer hover:opacity-80`}
+                          >
+                            {tr(ex)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    askOut.topics.map((k) => {
+                      const a = d.answers[k];
+                      const t = d.meta.topics.find((x) => x.key === a.topic);
+                      const p = a.promise;
+                      const top = a.windows.future.slice(0, 3);
+                      const pastTop = !top.length ? a.windows.past.slice(0, 2) : [];
+                      return (
+                        <div
+                          key={k}
+                          className="mb-3 rounded-2xl border border-saffron-300 bg-saffron-50/60 p-4 dark:border-saffron-700/60 dark:bg-saffron-700/10"
+                        >
+                          <div className="mb-1 flex flex-wrap items-center gap-2">
+                            <h4 className="text-base font-bold">{tr(a.label)}</h4>
+                            <Chip tone={VERDICT_TONE[p.code] || 'slate'}>{tr(p.verdict)}</Chip>
+                          </div>
+                          <p className="text-sm leading-relaxed">
+                            {tr(`${p.cusp}ম কাস্পের সাব-লর্ড`)} <b>{bn(p.csl)}</b> ({tr('নক্ষত্রপতি')} {bn(p.cslStar)}){' '}
+                            {tr('যেসব ভাবের সূচক:')}{' '}
+                            <HouseChips list={p.signifies} good={t.good} bad={t.bad} />
+                          </p>
+                          <p className={`mt-1 text-xs ${MUTED}`}>
+                            {tr('অনুকূল ভাব:')} {t.good.join(', ')} · {tr('প্রতিকূল ভাব:')} {t.bad.join(', ')}
+                          </p>
+
+                          {p.reasons && p.reasons.length > 0 && (
+                            <div className="mt-2 rounded-lg bg-white/70 p-2.5 dark:bg-slate-900/50">
+                              <div className="mb-1 text-xs font-bold">{tr('প্রতিশ্রুতির বিচার')}</div>
+                              <BulletList items={p.reasons} />
+                            </div>
+                          )}
+
+                          {a.indication && a.indication.length > 0 && (
+                            <div className="mt-2">
+                              <BulletList items={a.indication} />
+                            </div>
+                          )}
+
+                          {a.note && (
+                            <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                              {tr(a.note)}
+                            </p>
+                          )}
+
+                          {top.length > 0 && (
+                            <>
+                              <div className="mt-3 text-sm font-bold">{tr('সম্ভাব্য সময়')}</div>
+                              <div className="mt-1 space-y-1.5">
+                                {top.map((w, idx) => (
+                                  <div key={idx} className="text-sm">
+                                    <Chip tone={STRENGTH_TONE[w.strengthCode] || STRENGTH_TONE[w.strength] || 'amber'}>
+                                      {tr(w.strength)}
+                                    </Chip>{' '}
+                                    <b>
+                                      {bn(w.from)} → {bn(w.to)}
+                                    </b>{' '}
+                                    <span className={`text-xs ${MUTED}`}>
+                                      {bn(w.dasha)} · {tr('প্রত্যন্তর')}{' '}
+                                      {[...new Set(w.pratyantars.map((x) => x.lord))].map(bn).join(', ')}
+                                    </span>{' '}
+                                    {w.rpHits.length > 0 && <Chip tone="indigo">{tr('রুলিং প্ল্যানেট মিলেছে')}</Chip>}
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          )}
+
+                          {pastTop.length > 0 && (
+                            <>
+                              <div className="mt-3 text-xs font-bold">{tr('অতীতে এই বিষয়ে সম্ভাব্য সময়')}</div>
+                              <div className="mt-1 space-y-1">
+                                {pastTop.map((w, idx) => (
+                                  <div key={idx} className="text-xs">
+                                    <Chip tone={STRENGTH_TONE[w.strengthCode] || STRENGTH_TONE[w.strength] || 'amber'}>
+                                      {tr(w.strength)}
+                                    </Chip>{' '}
+                                    <b>
+                                      {bn(w.from)} → {bn(w.to)}
+                                    </b>{' '}
+                                    <span className={MUTED}>{bn(w.dasha)}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const idx = answers.findIndex((x) => x.topic === a.topic);
+                              if (idx >= 0) setOpenMap((prev) => ({ ...prev, [idx]: true }));
+                              setTimeout(() => {
+                                const el = document.getElementById(`kp-card-${a.topic}`);
+                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }, 50);
+                            }}
+                            className="no-print mt-3 text-xs font-semibold text-saffron-700 underline dark:text-saffron-400"
+                          >
+                            {tr('পুরো বিচার ও যুক্তি দেখুন ↓')}
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="card mb-4 overflow-x-auto">
+              <h3 className="card-title">{tr('এক নজরে: কোন বিষয়ে কী সম্ভাবনা')}</h3>
+              <KpPromiseTable kp={d} />
+              <p className={`mt-2 text-xs ${MUTED}`}>
+                {tr('রায় আসে কাস্পের সাব-লর্ডের সূচিত ভাব থেকে। "সূচক দুর্বল" মানে সাব-লর্ড অনুকূল ভাবের সূচক নয়, তখন KP নিয়মে সময় বলা হয় না।')}
+              </p>
+            </div>
+
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-base font-bold">{tr('বিষয় অনুযায়ী বিস্তারিত বিচার ও সময়')}</h3>
+              <div className="no-print flex gap-1">
+                <button type="button" onClick={() => setAllOpen(true)} className="btn-ghost px-2 py-1 text-xs">
+                  {tr('সব খুলুন')}
+                </button>
+                <button type="button" onClick={() => setAllOpen(false)} className="btn-ghost px-2 py-1 text-xs">
+                  {tr('সব বন্ধ করুন')}
+                </button>
+              </div>
+            </div>
+
+            <div id="kp-topics">
+              {answers.map((a, idx) => (
+                <KpTopicCard
+                  key={a.topic}
+                  a={a}
+                  open={Boolean(openMap[idx])}
+                  onToggle={(isOpen) => setOpenMap((prev) => ({ ...prev, [idx]: isOpen }))}
+                />
+              ))}
+            </div>
+
+            <div className="mt-4">
+              <KpRulingPlanetsBlock rp={d.rulingPlanets} />
+            </div>
+          </div>
+        );
+      }}
+    </KpPanelGate>
+  );
+}

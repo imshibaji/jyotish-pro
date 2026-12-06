@@ -1,0 +1,141 @@
+# Jyotish Desktop — Developer Guide & Documentation
+
+Welcome to the **Jyotish Desktop** developer documentation. This guide explains the project architecture, how to configure developer ownership & footer metadata in code, how to run tests and builds locally, and how the automated multi-platform GitHub Actions release pipeline works.
+
+---
+
+## 1. Architecture Overview
+
+| Layer | Technology | Entry / Key Files |
+|---|---|---|
+| **Desktop Shell** | Electron 33 | `main.js`, `preload.js` |
+| **Astrology Engine** | Express 5 + Swiss Ephemeris (`sweph`) | `server/server.js`, `server/functions.js`, `server/kp.js`, `server/rashiTransit.js` |
+| **MCP Server** | JSON-RPC 2.0 (stdio & HTTP `/mcp`) | `server/mcp.js` |
+| **Frontend UI** | Vite 6 + React 18 + Tailwind CSS v4 | `src/App.jsx`, `src/index.css`, `src/context/*`, `src/components/*` |
+| **Translations** | Bengali base + EN/HI dictionaries | `src/locales/en.js`, `src/locales/hi.js`, `server/locales/*` |
+
+---
+
+## 2. Customizing Footer, Developer Attribution & Version (Code Configuration)
+
+All proprietary ownership, developer details, website links, "Powered by" stack, and version strings are centrally configured in **`src/config/appMeta.js`** and rendered by **`src/components/layout/Footer.jsx`**.
+
+### Step 1: Edit `src/config/appMeta.js`
+
+```js
+export const APP_META = {
+  appName: 'Jyotish Desktop',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0',
+  developerName: 'Your Name / Organization',
+  websiteUrl: 'https://your-website.com',
+  websiteLabel: 'your-website.com',
+  poweredBy: 'Swiss Ephemeris · Electron · React · Tailwind CSS',
+  copyrightYear: new Date().getFullYear(),
+};
+```
+
+- **`developerName`**: Displayed as *"Developed By: ..."* in the footer.
+- **`websiteUrl` & `websiteLabel`**: Clicking the link opens `websiteUrl` in the user's default system browser via Electron's `shell.openExternal` (handled safely in `Footer.jsx` and `main.js`).
+- **`poweredBy`**: Displayed as *"Powered By: ..."*.
+- **`version`**: Automatically read from `package.json` (`"version"`) via `vite.config.js` (`__APP_VERSION__`).
+
+### Step 2: Update App Version & Package Metadata in `package.json`
+
+To bump the version across the footer, Electron binary metadata, and GitHub Release tags, update `"version"` and `"author"` in `package.json`:
+
+```json
+{
+  "name": "jyotish-desktop",
+  "version": "1.0.0",
+  "author": "Shibaji Debnath"
+}
+```
+
+### Step 3: Customize Footer Styling (`src/components/layout/Footer.jsx`)
+
+`Footer.jsx` uses Tailwind CSS v4 utility classes and the `no-print` class (so it stays clean on screen and is excluded from PDF exports). It automatically translates labels (`Developed By:`, `Powered By:`, `Version`, `All rights reserved`) into English, Bengali, and Hindi via `useI18n()`.
+
+---
+
+## 3. Local Development, Testing & Building
+
+### Prerequisites
+- **Node.js 18+** (Node 20 LTS recommended)
+- **npm 9+**
+
+### Commands
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Run Vite + Express + Electron in development mode
+npm run dev
+
+# 3. Run backend unit tests (KP, Horary, Numerology)
+npm test
+
+# 4. Run Electron UI E2E test (Linux headless via xvfb)
+npm run test:ui
+
+# 5. Compile Vite production bundle (outputs to dist/)
+npm run build
+
+# 6. Build desktop installer for your current OS (outputs to release/)
+npm run dist
+```
+
+---
+
+## 4. Developer Options, REST API, MCP & AI Chatbot
+
+Inside the app header, click **Developer** (`ডেভেলপার`) to access three developer tabs:
+
+1. **AI & OpenAPI Providers**: Save multiple OpenAI-compatible providers (OpenAI, Groq, OpenRouter, Gemini, Ollama, or custom endpoints). Settings persist one-time in `localStorage` and Electron's `userData/settings.json`.
+   - The full-screen **AI Chatbot** (`src/components/ai/AiChatView.jsx`) activates only when a Kundali is open, isolates multi-chat history per Kundali (`getKundaliKey`), displays collapsible `<details>` thinking/background process logs, and renders Markdown responses to HTML (`src/components/common/MarkdownView.jsx`).
+2. **API Server & Endpoints**: Toggle the CORS-enabled Express API server ON/OFF (default port `3457`), test endpoints live, or open them in a browser.
+3. **MCP Server**: Connect AI clients via **stdio** (`npm run mcp`) or **HTTP** (`http://127.0.0.1:3457/mcp` when the Developer API server is running).
+
+---
+
+## 5. Multi-Platform CI/CD Releases (GitHub Actions)
+
+The workflow in **`.github/workflows/release.yml`** runs automatically whenever code is pushed to `main` (or a `v*` tag is pushed):
+
+1. **`test` job (`ubuntu-latest`)**: Runs `npm test`, `npm run build`, and `npm run test:ui`.
+2. **`build` matrix** (runs only if `test` passes):
+   - **Windows (`windows-latest`)**: Produces one-click NSIS `.exe` installer.
+   - **Linux (`ubuntu-latest`)**: Produces `.AppImage` and `.deb` installers.
+   - **macOS (`macos-latest`)**: Produces `.dmg` and `.zip` packages.
+3. **`release` job**: Publishes a GitHub Release with all compiled platform installers attached for direct download.
+
+---
+
+## 6. Web Deployment & Docker
+
+Jyotish Desktop can also be deployed directly as a **Web Application** (serving the compiled React UI, REST API, and HTTP `/mcp` endpoint from a single Express server).
+
+### Run as a Web App (Without Docker)
+
+```bash
+npm install
+npm run start:web
+# Opens at http://localhost:3456 (configurable via PORT env var)
+```
+
+### Run with Docker Compose (Recommended)
+
+```bash
+docker compose up -d --build
+```
+
+- **Web App UI**: `http://localhost:3456`
+- **Health Check**: `http://localhost:3456/health`
+- **REST API**: `http://localhost:3456/api/...`
+- **MCP Endpoint**: `http://localhost:3456/mcp`
+
+To run on a custom port (e.g. `8080`):
+
+```bash
+PORT=8080 docker compose up -d --build
+```

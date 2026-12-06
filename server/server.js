@@ -1,0 +1,526 @@
+// =====================================================================
+//  server.js — Express routes and server startup
+//  Run:  node server/server.js
+// =====================================================================
+const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const moment = require('moment-timezone');
+
+const {
+  swe, PORT, YEAR_MS, RASHI_NAMES, PAST_EVENT_TOPICS, TOPICS, DEATH_KW,
+  DISCLAIMER, PREDICTION_DISCLAIMER, NO_TOPIC_HINT, KP_TOPICS, KP_NOTE,
+} = require('./constants');
+const { bn: BN_LOCALE, hi: HI_LOCALE } = require('./locales');
+const BN_KW = BN_LOCALE.keywords;
+
+const {
+  toJD, computeChart, formatPos, dashaTimeline,
+  natalReading, transitReading, dashaReading, fmtDate,
+  parseInput, getLocationData, locationMeta, setTz, findWindows, detectTopics, answerTopic, parseMaritalStatus,
+  chainAt, houseAnalysis, planetTable, detectYogas, transitFull,
+  dashaOverview, currentChain, listLevel, lifeSummary,
+} = require('./functions');
+const kp = require('./kp');
+const numerology = require('./numerology');
+const matchmaking = require('./matchmaking');
+const { computeRashiTransit } = require('./rashiTransit');
+const { MCP_TOOLS, handleMcpRequest } = require('./mcp');
+const { translatePayload, normalizeLang } = require('./i18n');
+
+function createApp(opts = {}) {
+  const app = express();
+  if (opts.allowCors) {
+    app.use((req, res, next) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-lang, Authorization');
+      if (req.method === 'OPTIONS') return res.sendStatus(204);
+      next();
+    });
+  }
+  app.use(express.json());
+  app.use((req, res, next) => {
+    const lang = normalizeLang(req.headers['x-lang'] || req.query.lang || (req.body && req.body.lang));
+    const origJson = res.json.bind(res);
+    res.json = (body) => origJson(lang === 'en' ? body : translatePayload(body, lang));
+    next();
+  });
+
+  // Translation tables (English -> Bengali / Hindi) shared with the UI: the UI always asks for English and translates it itself
+  const buildI18nPack = () => {
+    const pack = (l, pairs) => ({ pairs, labels: l.TEXT_FROM_EN.labels, templates: l.TEXT_FROM_EN.templates });
+    return {
+      bn: pack(BN_LOCALE, BN_LOCALE.BN_FROM_EN),
+      hi: pack(HI_LOCALE, HI_LOCALE.HI_FROM_EN),
+      keywords: { bn: BN_LOCALE.keywords.kpTopics, hi: HI_LOCALE.keywords.kpTopics, death: [...(BN_LOCALE.keywords.death || []), ...(HI_LOCALE.keywords.death || [])] },
+    };
+  };
+  app.get('/api/i18n.json', (req, res) => {
+    res.json(buildI18nPack());
+  });
+  app.get('/api/i18n.js', (req, res) => {
+    const pack = (l, pairs) => ({ pairs, labels: l.TEXT_FROM_EN.labels, templates: l.TEXT_FROM_EN.templates });
+    res.type('application/javascript').send('window.I18N_SERVER = ' + JSON.stringify({
+      bn: pack(BN_LOCALE, BN_LOCALE.BN_FROM_EN),
+      hi: pack(HI_LOCALE, HI_LOCALE.HI_FROM_EN),
+      keywords: { bn: BN_LOCALE.keywords.kpTopics, hi: HI_LOCALE.keywords.kpTopics, death: [...(BN_LOCALE.keywords.death || []), ...(HI_LOCALE.keywords.death || [])] },
+    }) + ';');
+  });
+
+  const fail = (res, status, message, extra = {}) => res.status(status).json({ success: false, message, ...extra });
+
+  // ---------------------------------------------------------------- GET /api/horoscope
+  // ?city=Kolkata&date=1995-03-14&time=06:30:00  (defaults to current date/time if omitted)
+  app.get('/api/horoscope', async (req, res) => {
+    try {
+      const src = {
+        ...req.query,
+        date: req.query.date || moment().format('YYYY-MM-DD'),
+        time: req.query.time || moment().format('HH:mm:ss'),
+      };
+      const p = await parseInput(src);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth } = p;
+
+      const jd = toJD(birth);
+      const chart = computeChart(jd, loc.latitude, loc.longitude);
+      const positions = { Lagna: formatPos(chart.lagnaLon, 1, "Forward") };
+      for (const [n, b] of Object.entries(chart.bodies)) {
+        positions[n] = formatPos(b.lon, b.speed, b.retro ? "Retrograde" : "Direct");
+      }
+
+      res.json({
+        success: true,
+        meta: {
+          location: locationMeta(loc),
+          resolvedCity: loc.name,
+          coordinates: { lat: loc.latitude, lng: loc.longitude },
+          timezone: loc.timezone,
+          ayanamshaUsed: parseFloat(swe.get_ayanamsa_ut(jd).toFixed(4)),
+          localTime: birth.format("YYYY-MM-DD HH:mm:ss"),
+          utcTime: birth.clone().utc().format("YYYY-MM-DD HH:mm:ss"),
+        },
+        planetaryPositions: positions,
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- GET /api/prediction
+  // ?city=Kolkata&date=1995-03-14&time=06:30:00[&on=2026-11-06]
+  app.get('/api/prediction', async (req, res) => {
+    try {
+      const p = await parseInput(req.query);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth } = p;
+
+      const now = req.query.on
+        ? moment.tz(req.query.on, "YYYY-MM-DD", loc.timezone).hour(12)
+        : moment.tz(loc.timezone);
+
+      const natal = computeChart(toJD(birth), loc.latitude, loc.longitude);
+      const transit = computeChart(toJD(now), loc.latitude, loc.longitude);
+      const timeline = dashaTimeline(natal.bodies.Chandra.lon, birth);
+
+      const natalR = natalReading(natal);
+      const transitR = transitReading(natal, transit);
+      const dashaR = dashaReading(natal, timeline, now.valueOf());
+
+      const summary = [natalR.lines[0]];
+      if (dashaR) {
+        summary.push(`Currently running ${dashaR.mahadasha.planet} Mahadasha (${dashaR.mahadasha.from} – ${dashaR.mahadasha.to}) & ${dashaR.antardasha.planet} Antardasha (${dashaR.antardasha.from} – ${dashaR.antardasha.to}).`);
+        summary.push(dashaR.mahadasha.meaning, dashaR.antardasha.meaning);
+      }
+      summary.push(`Transit summary: ${transitR.overall} (favorable planets ${transitR.favorableCount}).`);
+      summary.push(...transitR.alerts);
+
+      res.json({
+        success: true,
+        disclaimer: PREDICTION_DISCLAIMER,
+        meta: {
+          location: locationMeta(loc),
+          city: loc.name, timezone: loc.timezone,
+          birthLocal: birth.format("YYYY-MM-DD HH:mm:ss"),
+          transitDate: now.format("YYYY-MM-DD HH:mm"),
+          lagna: RASHI_NAMES[natal.lagnaIdx],
+          moonRashi: RASHI_NAMES[natal.bodies.Chandra.rashiIdx],
+          janmaNakshatra: `${timeline.nakshatra} (Pada ${timeline.nakshatraPada})`,
+        },
+        summary,
+        natal: natalR,
+        dasha: dashaR,
+        transit: transitR,
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- GET|POST /api/ask
+  // body/query: { city, date, time, gender, question }
+  async function handleAsk(req, res) {
+    try {
+      const src = { ...req.query, ...(req.body || {}) };
+      const p = await parseInput(src);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth, gender } = p;
+
+      const now = moment.tz(loc.timezone);
+      const natal = computeChart(toJD(birth), loc.latitude, loc.longitude);
+      const timeline = dashaTimeline(natal.bodies.Chandra.lon, birth);
+      const question = src.question || "";
+      const status = parseMaritalStatus(src, question);
+      const marriageMs = src.marriageDate
+        ? moment.tz(src.marriageDate, "YYYY-MM-DD", loc.timezone).hour(12).valueOf() : null;
+      const ctx = { natal, timeline, birthMs: birth.valueOf(), nowMs: now.valueOf(), gender, status, marriageMs };
+
+      let topics;
+      if (src.topics) {
+        topics = String(src.topics) === "all" ? Object.keys(TOPICS)
+          : String(src.topics).split(",").map(x => x.trim()).filter(k => TOPICS[k]);
+      } else topics = detectTopics(question);
+      if (src.marriageDate && !topics.includes("marriage")) topics.push("marriage");
+      const notes = [];
+
+      const deathKws = [...DEATH_KW, ...(BN_KW.death || []), ...(HI_LOCALE.keywords.death || [])];
+      if (deathKws.some(k => question.toLowerCase().includes(k.toLowerCase()))) {
+        notes.push("I do not make predictions regarding death or lifespan.");
+      }
+      if (status !== "unknown") notes.push(`Marital status: answered assuming ${status === "married" ? "married" : "unmarried"}.`);
+      if (!gender && topics.includes("marriage")) {
+        notes.push("Providing gender (male/female) allows more accurate selection of the marriage Karaka.");
+      }
+
+      const answers = topics.map(t => answerTopic(t, ctx));
+
+      // Probable past events (always included regardless of question)
+      const pastEvents = [];
+      for (const key of PAST_EVENT_TOPICS) {
+        if (key === "marriage" && status === "unmarried") continue;
+        const cfg = TOPICS[key];
+        const w = findWindows(cfg, natal, timeline, ctx.birthMs, ctx.nowMs, gender);
+        if (w.past.length) {
+          pastEvents.push({
+            topic: key,
+            label: cfg.pastLabel || `${cfg.label} (In Past)`,
+            windows: w.past,
+          });
+        }
+      }
+
+      const dr = dashaReading(natal, timeline, ctx.nowMs);
+
+      res.json({
+        success: true,
+        disclaimer: DISCLAIMER,
+        meta: {
+          location: locationMeta(loc),
+          city: loc.name, timezone: loc.timezone,
+          birthLocal: birth.format("YYYY-MM-DD HH:mm:ss"),
+          lagna: RASHI_NAMES[natal.lagnaIdx],
+          moonRashi: RASHI_NAMES[natal.bodies.Chandra.rashiIdx],
+          today: now.format("YYYY-MM-DD"),
+        },
+        question,
+        detectedTopics: topics,
+        notes,
+        answers: answers.length ? answers : undefined,
+        hint: answers.length ? undefined : NO_TOPIC_HINT,
+        pastEvents,
+        currentPeriod: dr && {
+          mahadasha: `${dr.mahadasha.planet} (${dr.mahadasha.from} – ${dr.mahadasha.to})`,
+          antardasha: `${dr.antardasha.planet} (${dr.antardasha.from} – ${dr.antardasha.to})`,
+        },
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  }
+
+  app.get('/api/ask', handleAsk);
+  app.post('/api/ask', handleAsk);
+
+
+  // ---------------------------------------------------------------- GET /api/life-report
+  // Complete birth-to-present life analysis: 12 houses, planets, yogas, all dashas (5 levels), transits
+  // ?city=Kolkata&date=1995-03-14&time=06:30:00&gender=male[&on=2026-11-07]
+  app.get('/api/life-report', async (req, res) => {
+    try {
+      const p = await parseInput(req.query);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth } = p;
+
+      const now = req.query.on
+        ? moment.tz(req.query.on, "YYYY-MM-DD", loc.timezone).hour(12)
+        : moment.tz(loc.timezone);
+      const birthMs = birth.valueOf(), nowMs = now.valueOf();
+
+      const natal = computeChart(toJD(birth), loc.latitude, loc.longitude);
+      const transit = computeChart(toJD(now), loc.latitude, loc.longitude);
+      const timeline = dashaTimeline(natal.bodies.Chandra.lon, birth);
+
+      const houses = houseAnalysis(natal);
+      const yogas = detectYogas(natal);
+      const chain = currentChain(natal, timeline, nowMs);
+
+      res.json({
+        success: true,
+        disclaimer: DISCLAIMER,
+        meta: {
+          location: locationMeta(loc),
+          city: loc.name, timezone: loc.timezone,
+          birthLocal: birth.format("YYYY-MM-DD HH:mm:ss"),
+          asOf: now.format("YYYY-MM-DD"),
+          lagna: RASHI_NAMES[natal.lagnaIdx],
+          moonRashi: RASHI_NAMES[natal.bodies.Chandra.rashiIdx],
+          ayanamshaUsed: parseFloat(swe.get_ayanamsa_ut(toJD(birth)).toFixed(4)),
+        },
+        summary: lifeSummary(natal, timeline, nowMs, houses, yogas, chain),
+        planets: planetTable(natal),
+        houses,
+        yogas,
+        currentDasha: chain,
+        dashaTimeline: dashaOverview(natal, timeline, nowMs, birthMs),
+        transits: transitFull(natal, transit, nowMs, birthMs),
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- GET /api/dasha
+  // Any Dasha level: level=antar|pratyantar|sookshma|prana, from, to (YYYY-MM-DD)
+  // ?city=..&date=..&time=..&level=sookshma&from=2026-11-01&to=2026-12-01
+  app.get('/api/dasha', async (req, res) => {
+    try {
+      const p = await parseInput(req.query);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth } = p;
+      const level = req.query.level || "pratyantar";
+      const spanDays = { antar: 1095, pratyantar: 365, sookshma: 30, prana: 3 }[level];
+      if (!spanDays) return fail(res, 400, "level must be antar, pratyantar, sookshma, or prana.");
+
+      const from = req.query.from ? moment.tz(req.query.from, "YYYY-MM-DD", loc.timezone) : moment.tz(loc.timezone);
+      const to = req.query.to ? moment.tz(req.query.to, "YYYY-MM-DD", loc.timezone).endOf("day") : from.clone().add(spanDays, "days");
+
+      const natal = computeChart(toJD(birth), loc.latitude, loc.longitude);
+      const timeline = dashaTimeline(natal.bodies.Chandra.lon, birth);
+      const periods = listLevel(natal, timeline, level, from.valueOf(), to.valueOf(), 300);
+
+      res.json({
+        success: true,
+        meta: { location: locationMeta(loc), level, from: from.format("YYYY-MM-DD"), to: to.format("YYYY-MM-DD"), count: periods.length, capped: periods.length >= 300 },
+        periods,
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- KP (Krishnamurti Paddhati)
+  // GET /api/kp?city=..&date=..&time=..[&ayanamsa=kp|kpnew|lahiri][&node=mean|true][&topics=all|marriage,career][&question=..]
+  app.get('/api/kp', async (req, res) => {
+    try {
+      const p = await parseInput(req.query);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth } = p;
+      const st = kp.kpSettings(req.query);
+      const nowMs = req.query.on
+        ? moment.tz(req.query.on, "YYYY-MM-DD", loc.timezone).hour(12).valueOf() : moment.tz(loc.timezone).valueOf();
+      const question = req.query.question || "";
+      const topics = req.query.topics
+        ? (String(req.query.topics) === "all" ? "all" : String(req.query.topics).split(",").map(x => x.trim()).filter(k => KP_TOPICS[k]))
+        : kp.detectKpTopics(question);
+      const status = parseMaritalStatus(req.query, question);
+      const marriageMs = req.query.marriageDate
+        ? moment.tz(req.query.marriageDate, "YYYY-MM-DD", loc.timezone).hour(12).valueOf() : null;
+      const rep = kp.kpReport({ loc, birth, st, topics, nowMs, marriageMs, status, question });
+      const { meta, ...rest } = rep;
+      res.json({
+        success: true, disclaimer: KP_NOTE,
+        meta: { location: locationMeta(loc), birthLocal: birth.format("YYYY-MM-DD HH:mm:ss"), today: moment.tz(nowMs, loc.timezone).format("YYYY-MM-DD"), ...meta },
+        question, detectedTopics: Array.isArray(topics) ? topics : Object.keys(KP_TOPICS), ...rest,
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // KP Dasha drill-down at any level: level=antar|pratyantar|sookshma|prana, from, to
+  app.get('/api/kp/dasha', async (req, res) => {
+    try {
+      const p = await parseInput(req.query);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth } = p;
+      const level = req.query.level || "pratyantar";
+      const spanDays = { antar: 1095, pratyantar: 365, sookshma: 30, prana: 3 }[level];
+      if (!spanDays) return fail(res, 400, "level must be antar, pratyantar, sookshma, or prana.");
+      const from = req.query.from ? moment.tz(req.query.from, "YYYY-MM-DD", loc.timezone) : moment.tz(loc.timezone);
+      const to = req.query.to ? moment.tz(req.query.to, "YYYY-MM-DD", loc.timezone).endOf("day") : from.clone().add(spanDays, "days");
+      const periods = kp.kpDashaLevel({ loc, birth, st: kp.kpSettings(req.query), level, fromMs: from.valueOf(), toMs: to.valueOf() });
+      res.json({ success: true, meta: { location: locationMeta(loc), level, count: periods.length, capped: periods.length >= 300 }, periods });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // KP Horary (Prashna chart): number=1..249, topic, place, [defaults to current time if date/time omitted]
+  async function handleHorary(req, res) {
+    try {
+      const src = { ...req.query, ...(req.body || {}) };
+      const number = parseInt(src.number, 10);
+      if (!(number >= 1 && number <= 249)) return fail(res, 400, "number must be between 1 and 249.");
+      const topicKey = KP_TOPICS[src.topic] ? src.topic : (kp.detectKpTopics(src.question || "")[0] || "marriage");
+      const found = await getLocationData({ ...src });
+      if (found.error) {
+        return fail(res, 400, found.error, {
+          ...(found.ambiguous ? { ambiguous: true } : {}),
+          ...(found.candidates ? { candidates: found.candidates } : {}),
+        });
+      }
+      const loc = found.loc;
+      setTz(loc.timezone);
+      let atMs = moment.tz(loc.timezone).valueOf();
+      if (src.date) {
+        const t = moment.tz(`${src.date} ${src.time || "12:00:00"}`, "YYYY-MM-DD HH:mm:ss", loc.timezone);
+        if (!t.isValid()) return fail(res, 400, "Invalid date/time.");
+        atMs = t.valueOf();
+      }
+      const out = kp.kpHorary({ number, topicKey, loc, atMs, st: kp.kpSettings(src) });
+      res.json({ success: true, disclaimer: KP_NOTE, location: locationMeta(loc), topic: topicKey, ...out });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  }
+  app.get('/api/kp/horary', handleHorary);
+  app.post('/api/kp/horary', handleHorary);
+
+  // 1-249 Sub-Division Table
+  app.get('/api/kp/subtable', (req, res) => res.json({ success: true, rows: kp.subTablePublic() }));
+
+  // ---------------------------------------------------------------- GET/POST /api/numerology
+  function handleNumerology(req, res) {
+    try {
+      const src = req.method === 'POST' ? (req.body || {}) : (req.query || {});
+      const report = numerology.computeNumerologyReport({
+        date: src.date,
+        gender: src.gender,
+        name: src.name,
+      });
+      res.json({ success: true, ...report });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  }
+  app.get('/api/numerology', handleNumerology);
+  app.post('/api/numerology', handleNumerology);
+
+  // ---------------------------------------------------------------- POST /api/numerology/match
+  // Business-name, vehicle / phone / property number matching against the owner's numbers
+  function handleNumerologyMatch(req, res) {
+    try {
+      const src = req.method === 'POST' ? (req.body || {}) : (req.query || {});
+      const result = numerology.computeNumerologyMatch({
+        date: src.date, gender: src.gender, name: src.name,
+        businessNames: src.businessNames, vehicles: src.vehicles, phones: src.phones, properties: src.properties,
+      });
+      if (result.error) return fail(res, 400, result.error);
+      res.json({ success: true, ...result });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  }
+  app.get('/api/numerology/match', handleNumerologyMatch);
+  app.post('/api/numerology/match', handleNumerologyMatch);
+
+  // ---------------------------------------------------------------- POST /api/matchmaking
+  app.post('/api/matchmaking', async (req, res) => {
+    try {
+      const { boy, girl } = req.body || {};
+      if (!boy || !girl) return fail(res, 400, 'Please provide details for both boy and girl.');
+      const out = await matchmaking.computeMatchmaking(boy, girl);
+      if (out.error) return fail(res, 400, out.error, out.ambiguous ? { ambiguous: true, candidates: out.candidates } : {});
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+
+  // ---------------------------------------------------------------- GET /api/rashi-transit
+  app.get('/api/rashi-transit', (req, res) => {
+    try {
+      const data = computeRashiTransit(req.query || {});
+      res.json({ success: true, ...data });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- MCP (HTTP JSON-RPC 2.0)
+  app.get('/mcp', (_req, res) => {
+    res.json({
+      success: true,
+      name: 'jyotish-astrology-mcp',
+      protocolVersion: '2024-11-05',
+      tools: MCP_TOOLS,
+    });
+  });
+  app.post('/mcp', async (req, res) => {
+    try {
+      const out = await handleMcpRequest(req.body);
+      if (!out) return res.sendStatus(204);
+      res.json(out);
+    } catch (e) {
+      res.status(500).json({ jsonrpc: '2.0', id: null, error: { code: -32603, message: e.message } });
+    }
+  });
+
+  // ---------------------------------------------------------------- GET /api/place
+  // Searches places and returns matching candidates (for the desktop app's "Find" button)
+  app.get('/api/place', async (req, res) => {
+    try {
+      const found = await getLocationData({ ...req.query });
+      if (found.error && found.candidates) return res.json({ success: true, ambiguous: true, message: found.error, candidates: found.candidates });
+      if (found.error) return fail(res, 404, found.error);
+      res.json({ success: true, ambiguous: found.loc.ambiguous, location: locationMeta(found.loc), candidates: found.loc.candidates });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true, status: 'healthy', service: 'jyotish-web' });
+  });
+
+  if (opts.staticDir && fs.existsSync(opts.staticDir)) {
+    app.use(express.static(opts.staticDir));
+    app.use((req, res, next) => {
+      if (
+        req.method !== 'GET' ||
+        req.path.startsWith('/api') ||
+        req.path.startsWith('/mcp') ||
+        req.path === '/health'
+      ) {
+        return next();
+      }
+      res.sendFile(path.join(opts.staticDir, 'index.html'));
+    });
+  }
+  return app;
+}
+
+module.exports = { createApp };
+
+if (require.main === module) {
+  const distDir = path.join(__dirname, '..', 'dist');
+  const staticDir = fs.existsSync(distDir) ? distDir : undefined;
+  const allowCors = process.env.ALLOW_CORS !== 'false';
+  const listenPort = Number(process.env.PORT) || PORT;
+  const listenHost = process.env.HOST || '0.0.0.0';
+  createApp({ staticDir, allowCors }).listen(listenPort, listenHost, () => {
+    console.log(`Jyotish web & API server running at http://${listenHost}:${listenPort}`);
+  });
+}
