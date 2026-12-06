@@ -1,6 +1,6 @@
 {
-  "name": "jyotish-Pro",
-  "version": "1.0.0",
+  "name": "jyotish-desktop",
+  "version": "1.0.1",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -16,7 +16,7 @@
     "server": "node server/server.js",
     "dist": "npm run build && electron-builder",
     "test": "node test/kp-subtable.test.js && node test/kp-chart.test.js && node test/kp-timing.test.js && node test/kp-horary.test.js && node test/numerology-match.test.js",
-    "test:ui": "npm run build && DBUS_SESSION_BUS_ADDRESS=/dev/null xvfb-run -a electron --no-sandbox --disable-gpu test/electron-kp-test.js",
+    "test:ui": "npm run build && cross-env DBUS_SESSION_BUS_ADDRESS=/dev/null xvfb-run -a electron --no-sandbox --disable-gpu test/electron-kp-test.js",
     "mcp": "node server/mcp.js",
     "start:web": "npm run build && node server/server.js"
   },
@@ -30,19 +30,19 @@
     "sweph": "^2.10.3-8"
   },
   "devDependencies": {
-    "@fontsource/noto-sans-bengali": "^5.2.0",
+    "@fontsource/noto-sans-bengali": "^5.2.5",
+    "@tailwindcss/vite": "^4.0.14",
     "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.0",
+    "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0",
-    "tailwindcss": "^4.0.0",
-    "vite": "^6.0.3",
-    "wait-on": "^8.0.1",
-    "@tailwindcss/vite": "^4.0.0"
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12",
+    "tailwindcss": "^4.0.14",
+    "vite": "^6.2.0",
+    "wait-on": "^8.0.2"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "build": {
     "appId": "com.shibaji.jyotish",
@@ -64,13 +64,17 @@
         "dmg",
         "zip"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "win": {
       "target": [
-        "nsis"
+        "nsis",
+        "portable"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
     },
     "linux": {
       "target": [
@@ -79,7 +83,15 @@
       ],
       "category": "Utility",
       "icon": "build/icon.png",
-      "maintainer": "Shibaji Debnath <contact@shibajidebnath.com>"
+      "maintainer": "Shibaji Debnath <contact@shibajidebnath.com>",
+      "executableName": "jyotish-desktop",
+      "desktop": {
+        "entry": {
+          "Name": "Jyotish",
+          "Comment": "Vedic Astrology Desktop App",
+          "StartupWMClass": "Jyotish"
+        }
+      }
     },
     "npmRebuild": false,
     "nodeGypRebuild": false,
@@ -94,7 +106,8 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
-    }
+    },
+    "afterPack": "scripts/afterPack.js"
   },
   "homepage": "https://shibajidebnath.com"
 }

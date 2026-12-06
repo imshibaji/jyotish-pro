@@ -4,6 +4,11 @@
 //  the Vite dev server (VITE_DEV_SERVER_URL) or the built dist/ bundle.
 // =====================================================================
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+
+// Prevent Chromium SUID sandbox crash on Ubuntu 24.04+ / Linux AppImage
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('no-sandbox');
+}
 const path = require('path');
 const fs = require('fs');
 
