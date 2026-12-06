@@ -1,4 +1,5 @@
 // हिन्दी — third language
+window.LOCALES = window.LOCALES || {};
 window.LOCALES.hi = {
   code: 'hi',
   name: 'हिन्दी',

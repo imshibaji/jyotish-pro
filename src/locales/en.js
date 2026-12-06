@@ -1,4 +1,5 @@
 // English — base language
+window.LOCALES = window.LOCALES || {};
 window.LOCALES.en = {
   code: 'en',
   name: 'English',

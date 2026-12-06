@@ -1,4 +1,5 @@
 // বাংলা — secondary language (the interface source text is already Bengali)
+window.LOCALES = window.LOCALES || {};
 window.LOCALES.bn = {
   code: 'bn',
   name: 'বাংলা',
