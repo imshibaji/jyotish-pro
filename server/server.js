@@ -496,7 +496,21 @@ function createApp(opts = {}) {
   });
 
   if (opts.staticDir && fs.existsSync(opts.staticDir)) {
-    app.use(express.static(opts.staticDir));
+    const MIME_TYPES = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.mjs': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.svg': 'image/svg+xml',
+      '.ico': 'image/x-icon',
+      '.woff2': 'font/woff2',
+      '.woff': 'font/woff',
+      '.ttf': 'font/ttf',
+    };
     app.use((req, res, next) => {
       if (
         req.method !== 'GET' ||
@@ -506,7 +520,18 @@ function createApp(opts = {}) {
       ) {
         return next();
       }
-      res.sendFile(path.join(opts.staticDir, 'index.html'));
+      const cleanRel = decodeURIComponent(req.path === '/' ? '/index.html' : req.path).replace(/^\/+/, '');
+      let filePath = path.resolve(opts.staticDir, cleanRel);
+      const baseDir = path.resolve(opts.staticDir);
+      if (!filePath.startsWith(baseDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(baseDir, 'index.html');
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+      fs.readFile(filePath, (err, buf) => {
+        if (err) return next(err);
+        res.send(buf);
+      });
     });
   }
   return app;

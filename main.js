@@ -22,9 +22,15 @@ let httpServer = null;
 let devServer = null;
 let devServerPort = 3457;
 
+function resolveDistDir() {
+  const unpacked = path.join(__dirname.replace(/app\.asar$/, 'app.asar.unpacked'), 'dist');
+  if (fs.existsSync(path.join(unpacked, 'index.html'))) return unpacked;
+  return path.join(__dirname, 'dist');
+}
+
 function startServer() {
   return new Promise((resolve, reject) => {
-    const distDir = path.join(__dirname, 'dist');
+    const distDir = resolveDistDir();
     const expressApp = createApp({
       staticDir: fs.existsSync(distDir) ? distDir : undefined,
     });
@@ -40,7 +46,7 @@ async function createWindow() {
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   const targetUrl = devUrl || `${apiOrigin}/`;
 
-  if (!devUrl && !fs.existsSync(path.join(__dirname, 'dist', 'index.html'))) {
+  if (!devUrl && !fs.existsSync(path.join(resolveDistDir(), 'index.html'))) {
     dialog.showErrorBox(
       'Build Missing',
       'dist/index.html not found. Run "npm run build" before "npm start", or use "npm run dev".'
@@ -81,16 +87,17 @@ async function createWindow() {
 
   win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     console.error(`[electron] Failed to load ${validatedURL}: (${errorCode}) ${errorDescription}`);
+    if (errorCode !== -3) {
+      dialog.showErrorBox('Load Error', `Failed to load app UI: (${errorCode}) ${errorDescription}`);
+    }
     if (win && !win.isVisible()) win.show();
   });
 
-  if (devUrl) {
-    win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-      if (level >= 2) {
-        console.error(`[renderer] ${message} (${sourceId}:${line})`);
-      }
-    });
-  }
+  win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+    if (level >= 2) {
+      console.error(`[renderer] ${message} (${sourceId}:${line})`);
+    }
+  });
 
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => {

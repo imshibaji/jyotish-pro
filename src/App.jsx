@@ -275,8 +275,41 @@ function MainWorkspace() {
   );
 }
 
+class RootErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-stone-100 p-6 text-stone-900 dark:bg-slate-950 dark:text-slate-100">
+          <div className="max-w-lg rounded-2xl border border-rose-300 bg-white p-6 shadow-lg dark:border-rose-800 dark:bg-slate-900">
+            <h2 className="mb-2 text-lg font-bold text-rose-700 dark:text-rose-400">Application Error</h2>
+            <pre className="mb-4 max-h-48 overflow-auto rounded bg-stone-100 p-3 text-xs dark:bg-slate-950">
+              {String(this.state.error?.stack || this.state.error?.message || this.state.error)}
+            </pre>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-lg bg-saffron-600 px-4 py-2 text-xs font-semibold text-white"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
+    <RootErrorBoundary>
     <ThemeProvider>
       <I18nProvider>
         <AppProvider>
@@ -284,5 +317,6 @@ export default function App() {
         </AppProvider>
       </I18nProvider>
     </ThemeProvider>
+    </RootErrorBoundary>
   );
 }

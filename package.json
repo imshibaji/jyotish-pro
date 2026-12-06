@@ -1,7 +1,7 @@
 {
   "name": "jyotish-pro",
-  "version": "1.0.3",
-  "description": "Vedic and KP Astrology for WebApp and Desktop App (Electron + Vite + React)",
+  "version": "1.0.4",
+  "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
     "name": "Shibaji Debnath",
@@ -56,7 +56,8 @@
       "build/icon.png"
     ],
     "asarUnpack": [
-      "**/node_modules/sweph/**"
+      "**/node_modules/sweph/**",
+      "dist/**"
     ],
     "mac": {
       "category": "public.app-category.lifestyle",
@@ -88,7 +89,7 @@
       "desktop": {
         "entry": {
           "Name": "Jyotish",
-          "Comment": "Vedic Astrology Pro App",
+          "Comment": "Vedic Astrology Desktop App",
           "StartupWMClass": "Jyotish"
         }
       }
