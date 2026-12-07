@@ -17,6 +17,7 @@ const { execFileSync, spawn } = require('child_process');
 // Identifying User-Agent per OpenStreetMap policy (must be set before loading server/constants.js)
 process.env.GEOCODER_UA = process.env.GEOCODER_UA || `JyotishDesktop/${app.getVersion()} (desktop app)`;
 
+process.env.JYOTISH_DATA_DIR = process.env.JYOTISH_DATA_DIR || app.getPath('userData');
 const { createApp } = require('./server/server');
 
 let win = null;

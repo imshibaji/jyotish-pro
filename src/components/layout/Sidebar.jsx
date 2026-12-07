@@ -39,7 +39,7 @@ export default function Sidebar() {
     }
     addProfile({
       id: String(Date.now()),
-      label: form.name || `${form.date} ${form.place}`.trim(),
+      label: (form.name || '').trim() || form.place || form.date || 'জাতক',
       ...form,
     });
   };
@@ -257,9 +257,9 @@ export default function Sidebar() {
                     onClick={() => handleLoadProfile(p)}
                     className="min-w-0 flex-1 text-left text-sm hover:text-saffron-700 dark:hover:text-saffron-400"
                   >
-                    <span className="block truncate font-semibold">{p.label}</span>
+                    <span className="block truncate font-semibold">{p.name || p.label || tr('জাতক')}</span>
                     <span className={`block truncate text-xs ${MUTED}`}>
-                      {p.date} {p.time || ''} · {p.place || (p.pick && p.pick.name) || ''}
+                      {p.date || '—'}{p.time ? ` · ${p.time}` : ''}{(p.place || (p.pick && p.pick.name)) ? ` · ${p.place || (p.pick && p.pick.name)}` : ''}
                     </span>
                   </button>
                   <button

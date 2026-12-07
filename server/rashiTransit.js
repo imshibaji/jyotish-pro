@@ -26,6 +26,18 @@ const PARASHARI_GOOD_NOTES = {
   Ketu: 'Ketu in a favorable house supports focus, research, and spiritual insight.',
 };
 
+const PARASHARI_MODERATE_NOTES = {
+  Surya: 'Mixed authority & workload — steady effort keeps recognition balanced.',
+  Chandra: 'Neutral emotional pace — routine rest keeps mood steady.',
+  Mangal: 'Moderate drive — channel energy into planned tasks rather than debates.',
+  Budha: 'Average communication flow — review details before key agreements.',
+  Guru: 'Gradual growth — patience and steady learning bring quiet progress.',
+  Shukra: 'Balanced comfort & ties — avoid overspending while enjoying simple joys.',
+  Shani: 'Steady discipline — consistent work prevents delays.',
+  Rahu: 'Mixed ambition — stay grounded and verify plans carefully.',
+  Ketu: 'Reflective phase — balance quiet introspection with daily duties.',
+};
+
 const PARASHARI_BAD_NOTES = {
   Surya: 'Sun in a challenging house: avoid ego clashes and take care of vitality.',
   Chandra: 'Moon in a challenging house: guard against restlessness and hasty decisions.',
@@ -316,4 +328,4 @@ function computeRashiTransit(opts = {}) {
   };
 }
 
-module.exports = { computeRashiTransit };
+module.exports = { computeRashiTransit, PARASHARI_GOOD_NOTES, PARASHARI_MODERATE_NOTES, PARASHARI_BAD_NOTES };

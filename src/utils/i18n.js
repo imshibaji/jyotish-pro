@@ -83,7 +83,7 @@ function ordEn(n) {
 
 const EN_MATCHERS = {};
 function englishMatchers(serverPack, l) {
-  const cacheKey = `${l}:${serverPack ? 1 : 0}`;
+  const cacheKey = `${l}:${serverPack ? (serverPack.ver || 1) : 0}`;
   if (EN_MATCHERS[cacheKey]) return EN_MATCHERS[cacheKey];
   const pack = (serverPack && serverPack[l]) || { pairs: [], labels: [], templates: [] };
   const all = new Map();
@@ -147,6 +147,11 @@ function translateEnglish(str, l, serverPack) {
 
 export function translateText(str, lang, serverPack) {
   if (!str || typeof str !== 'string') return str;
+  const trimmed = str.trim();
+  if (lang !== 'en' && serverPack && serverPack.customI18n && serverPack.customI18n[lang]) {
+    const customHit = serverPack.customI18n[lang][str] || serverPack.customI18n[lang][trimmed];
+    if (customHit) return customHit;
+  }
   let s = str;
   if (lang !== 'bn' && RE_BN.test(s)) {
     const M = matcherFor(lang === 'hi' ? 'hi' : 'en');

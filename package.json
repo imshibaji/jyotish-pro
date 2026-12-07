@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.0.22",
+  "version": "1.0.36",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -28,7 +28,8 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "sweph": "^2.10.3-8",
-    "electron-updater": "^6.6.2"
+    "electron-updater": "^6.6.2",
+    "sql.js": "^1.12.0"
   },
   "devDependencies": {
     "@fontsource/noto-sans-bengali": "^5.2.5",
@@ -54,10 +55,12 @@
       "server/**",
       "dist/**",
       "package.json",
-      "build/icon.png"
+      "build/icon.png",
+      "src/data/**"
     ],
     "asarUnpack": [
       "**/node_modules/sweph/**",
+      "**/node_modules/sql.js/**",
       "dist/**"
     ],
     "mac": {

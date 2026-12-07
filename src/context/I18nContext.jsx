@@ -51,8 +51,22 @@ export function I18nProvider({ children }) {
         .catch(() => {});
     }
 
+    const onRulesUpdated = () => {
+      fetch('/api/i18n.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (active && data) {
+            window.I18N_SERVER = data;
+            setServerPack(data);
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('jyotish:prediction-rules-updated', onRulesUpdated);
+
     return () => {
       active = false;
+      window.removeEventListener('jyotish:prediction-rules-updated', onRulesUpdated);
     };
   }, []);
 

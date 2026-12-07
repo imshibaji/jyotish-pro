@@ -46,6 +46,11 @@ export default function PlanetsTab() {
               {p.owns.length > 0 && ` · ${tr('অধিপতি:')} ${p.owns.map((o) => tr(`${o}ম`)).join(', ')} ${tr('ভাবের')}`}
             </p>
             <p className="mt-2 text-sm leading-relaxed">{tr(p.effect)}</p>
+            {p.activePrediction && (
+              <p className="mt-1 rounded-lg bg-stone-50 px-2.5 py-1.5 text-xs leading-relaxed text-stone-700 dark:bg-slate-800/60 dark:text-slate-300">
+                {tr(p.activePrediction)}
+              </p>
+            )}
             {p.conjunctWith.length > 0 && (
               <p className="mt-1 text-xs">
                 {tr('যুতি:')} {p.conjunctWith.map(bn).join(', ')}
@@ -59,6 +64,29 @@ export default function PlanetsTab() {
               <summary className="cursor-pointer text-xs font-semibold">{tr('বিচারের কারণ')}</summary>
               <BulletList items={p.reasons} className="mt-1" />
             </details>
+            {p.nakshatraDetail && (
+              <details className="mt-2 rounded-lg border border-stone-200 p-2 dark:border-slate-700">
+                <summary className="cursor-pointer text-xs font-semibold">
+                  {tr('নক্ষত্র ও পাদ বিস্তারিত')} ({bn(p.nakshatra)} · {tr('পাদ')} {p.pada})
+                </summary>
+                <div className="mt-1.5 space-y-1 text-xs leading-relaxed">
+                  <div>
+                    <span className={MUTED}>{tr('নক্ষত্রপতি')}:</span> <b>{bn(p.nakshatraDetail.lord)}</b> ·{' '}
+                    <span className={MUTED}>{tr('গণ')}:</span> {tr(p.nakshatraDetail.gana)}
+                    {p.nakshatraDetail.padaInfo && (
+                      <> · <span className={MUTED}>{tr('নবাংশ')}:</span> <b>{bn(p.nakshatraDetail.padaInfo.navamsha)}</b> · <span className={MUTED}>{tr('অক্ষর')}:</span> {p.nakshatraDetail.padaInfo.syllable}</>
+                    )}
+                  </div>
+                  {p.nakshatraDetail.padaInfo && (
+                    <>
+                      <p className="text-emerald-700 dark:text-emerald-400"><b>{tr('ভালো')}:</b> {tr(p.nakshatraDetail.padaInfo.good)}</p>
+                      <p className="text-amber-700 dark:text-amber-400"><b>{tr('মাঝারি')}:</b> {tr(p.nakshatraDetail.padaInfo.moderate)}</p>
+                      <p className="text-rose-700 dark:text-rose-400"><b>{tr('মন্দ')}:</b> {tr(p.nakshatraDetail.padaInfo.bad)}</p>
+                    </>
+                  )}
+                </div>
+              </details>
+            )}
           </article>
         ))}
       </div>

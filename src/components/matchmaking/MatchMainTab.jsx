@@ -47,7 +47,7 @@ function SideForm({
         <option value="">{tr('সংরক্ষিত কুণ্ডলী থেকে লোড করুন…')}</option>
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.label} ({p.date || ''})
+            {p.name || p.label || tr('জাতক')} ({p.date || ''})
           </option>
         ))}
       </select>

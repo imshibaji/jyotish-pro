@@ -268,3 +268,32 @@ module.exports = {
 
 - **When `githubIssueToken` is configured**: Clicking **Submit to GitHub Issues** in the app sends the report + user comment + auto-captured diagnostics through the backend (`main.js` IPC / `POST /api/report-bug`) and creates the GitHub Issue in 1 click.
 - **When `githubIssueToken` is left empty**: The app automatically opens a pre-filled GitHub Issue form (`issues/new?title=...&body=...`) in the user's browser so any user can still submit the bug report with 1 click.
+
+---
+
+## 9. SQLite Tutorial CMS & Default Admin Configuration
+
+The **Jyotish Learning Academy** is backed by an embedded **SQLite** database (`sql.js`) stored at:
+- **Electron Desktop**: `<userData>/tutorials.sqlite` (persists across app updates)
+- **Web / Docker**: `server/data/tutorials.sqlite`
+
+### Configure Default Admin Credentials
+
+Edit **`server/adminConfig.js`** (or set environment variables `JYOTISH_ADMIN_USER` & `JYOTISH_ADMIN_PASS`):
+
+```js
+module.exports = {
+  defaultUsername: process.env.JYOTISH_ADMIN_USER || 'admin',
+  defaultPassword: process.env.JYOTISH_ADMIN_PASS || 'jyotish@admin',
+};
+```
+
+- **Guest Users**: Can browse all tutorials, read lessons in English/Bengali/Hindi, inspect attached North Indian Charts, and track personal progress (read-only).
+- **Admin Users**: Click **Admin Login** in the app footer to create modules/lessons, edit multilingual content, attach/customize North Indian Charts (planets, houses, Nakshatra, Pada, house notes), reorder menu items (`↑`/`↓`), or delete entries.
+
+### Tutorial REST API Endpoints
+
+- `GET /api/tutorials` — Fetch all modules and lessons ordered by `sort_order` and `step_order`
+- `POST /api/admin/login` — Authenticate and receive Bearer session token
+- `POST/PUT/DELETE /api/tutorials/modules` & `/api/tutorials/modules/reorder` (Admin Bearer token)
+- `POST/PUT/DELETE /api/tutorials/lessons` & `/api/tutorials/lessons/reorder` (Admin Bearer token)

@@ -44,19 +44,25 @@ export function BulletList({ items, className = '' }) {
   );
 }
 
-export function GoodBadBlock({ good, bad }) {
+export function GoodBadBlock({ good, moderate, bad }) {
   const { tr } = useI18n();
   return (
     <>
       {good && good.length > 0 && (
         <div className="mt-2">
-          <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{tr('শুভ ফল')}</div>
+          <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{tr('শুভ / ভালো ফল')}</div>
           <BulletList items={good} className="text-emerald-900 dark:text-emerald-100" />
+        </div>
+      )}
+      {moderate && moderate.length > 0 && (
+        <div className="mt-2">
+          <div className="text-xs font-bold text-amber-700 dark:text-amber-400">{tr('মাঝারি / মিশ্র ফল')}</div>
+          <BulletList items={moderate} className="text-amber-900 dark:text-amber-100" />
         </div>
       )}
       {bad && bad.length > 0 && (
         <div className="mt-2">
-          <div className="text-xs font-bold text-rose-700 dark:text-rose-400">{tr('অশুভ ফল / সতর্কতা')}</div>
+          <div className="text-xs font-bold text-rose-700 dark:text-rose-400">{tr('মন্দ / অশুভ ফল / সতর্কতা')}</div>
           <BulletList items={bad} className="text-rose-900 dark:text-rose-100" />
         </div>
       )}

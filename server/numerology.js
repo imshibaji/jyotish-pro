@@ -9,15 +9,15 @@ function reduceNum(n) {
 }
 
 const NUM_DATA = {
-  1: { planet: 'Sun (Surya)', trait: 'Leadership, confidence, independence & ambition', career: 'Administration, business, management, politics, self-employment', health: 'Take care of heart, eyes & blood pressure', love: 'Loyal but slightly dominating; patience brings harmony', color: 'Gold, Yellow, Orange', day: 'Sunday', gem: 'Ruby', friends: [1, 2, 3, 5, 9], enemies: [8] },
-  2: { planet: 'Moon (Chandra)', trait: 'Sensitivity, imagination, diplomacy & cooperation', career: 'Arts, music, psychology, hospitality, liquid/water business', health: 'Take care of stress, cold/cough & digestion', love: 'Very romantic & caring; emotional harmony is key', color: 'White, Cream, Light Green', day: 'Monday', gem: 'Pearl', friends: [1, 2, 3, 5], enemies: [4, 8, 9] },
-  3: { planet: 'Jupiter (Guru)', trait: 'Wisdom, creativity, optimism & advisory ability', career: 'Teaching, law, consulting, writing, finance', health: 'Watch liver, thyroid & weight management', love: 'Prefers wise & stable partner; auspicious married life', color: 'Yellow, Purple, Gold', day: 'Thursday', gem: 'Yellow Sapphire', friends: [1, 2, 3, 5, 9], enemies: [6] },
-  4: { planet: 'Rahu', trait: 'Practicality, discipline, hard work & unconventional thinking', career: 'Technology, engineering, research, accounting, foreign travel', health: 'Watch nerves, allergies & sudden ailments', love: 'Seeks stability; avoid unnecessary doubts', color: 'Blue, Grey, Khaki', day: 'Sunday / Saturday', gem: 'Hessonite (Gomed)', friends: [1, 5, 6, 7], enemies: [2, 8, 9] },
-  5: { planet: 'Mercury (Budha)', trait: 'Intelligence, communication, versatility & quick decisions', career: 'Trade, marketing, media, banking, IT, travel', health: 'Take care of nervous fatigue & skin', love: 'Friendly & charming; values freedom in relationships', color: 'Green, Light Grey', day: 'Wednesday', gem: 'Emerald', friends: [1, 2, 3, 5, 6], enemies: [] },
-  6: { planet: 'Venus (Shukra)', trait: 'Aesthetics, love, luxury & family responsibility', career: 'Fashion, design, cinema, hospitality, jewelry, luxury goods', health: 'Watch throat, kidneys & sugar-related issues', love: 'Loving & attractive; enjoys family harmony', color: 'White, Pink, Light Blue', day: 'Friday', gem: 'Diamond / Opal', friends: [4, 5, 6, 7, 8], enemies: [3] },
-  7: { planet: 'Ketu', trait: 'Deep analysis, spirituality, intuition & research', career: 'Research, astrology, philosophy, medicine, IT, occult sciences', health: 'Watch insomnia, restlessness & stomach', love: 'Introverted nature; seeks deep spiritual connection', color: 'Light Yellow, White, Grey', day: 'Monday / Thursday', gem: 'Cat’s Eye', friends: [4, 5, 6, 8], enemies: [2, 9] },
-  8: { planet: 'Saturn (Shani)', trait: 'Perseverance, justice, karma & slow but lasting success', career: 'Law, real estate, iron/minerals, administration, large industry', health: 'Take care of bones, joints, teeth & chronic issues', love: 'Responsible but serious; patience strengthens bonds', color: 'Dark Blue, Black, Purple', day: 'Saturday', gem: 'Blue Sapphire', friends: [3, 5, 6, 7], enemies: [1, 2, 4, 8] },
-  9: { planet: 'Mars (Mangal)', trait: 'Courage, energy, humanitarianism & strong willpower', career: 'Defense, police, sports, surgery, real estate, leadership', health: 'Control blood pressure, fever, injuries & anger', love: 'Passionate & protective; avoid ego clashes', color: 'Red, Maroon, Pink', day: 'Tuesday', gem: 'Red Coral', friends: [1, 3, 5, 9], enemies: [2, 4, 7] },
+  1: { planet: 'Sun (Surya)', trait: 'Leadership, confidence, independence & ambition', career: 'Administration, business, management, politics, self-employment', health: 'Take care of heart, eyes & blood pressure', love: 'Loyal but slightly dominating; patience brings harmony', color: 'Gold, Yellow, Orange', day: 'Sunday', gem: 'Ruby', friends: [1, 2, 3, 5, 9], enemies: [8] , good: 'Strong leadership, authority, and independent breakthroughs.', moderate: 'Steady progress when balancing confidence with teamwork.', bad: 'Ego clashes, stubbornness, or impatience under stress.'},
+  2: { planet: 'Moon (Chandra)', trait: 'Sensitivity, imagination, diplomacy & cooperation', career: 'Arts, music, psychology, hospitality, liquid/water business', health: 'Take care of stress, cold/cough & digestion', love: 'Very romantic & caring; emotional harmony is key', color: 'White, Cream, Light Green', day: 'Monday', gem: 'Pearl', friends: [1, 2, 3, 5], enemies: [4, 8, 9] , good: 'Warm intuition, creative harmony, and supportive partnerships.', moderate: 'Balanced emotional flow; avoid overthinking small issues.', bad: 'Mood swings, hesitation, or over-sensitivity.'},
+  3: { planet: 'Jupiter (Guru)', trait: 'Wisdom, creativity, optimism & advisory ability', career: 'Teaching, law, consulting, writing, finance', health: 'Watch liver, thyroid & weight management', love: 'Prefers wise & stable partner; auspicious married life', color: 'Yellow, Purple, Gold', day: 'Thursday', gem: 'Yellow Sapphire', friends: [1, 2, 3, 5, 9], enemies: [6] , good: 'Wise expansion, academic/advisory success, and optimism.', moderate: 'Steady creative growth; stay focused on one goal at a time.', bad: 'Over-promising, scattered focus, or financial carelessness.'},
+  4: { planet: 'Rahu', trait: 'Practicality, discipline, hard work & unconventional thinking', career: 'Technology, engineering, research, accounting, foreign travel', health: 'Watch nerves, allergies & sudden ailments', love: 'Seeks stability; avoid unnecessary doubts', color: 'Blue, Grey, Khaki', day: 'Sunday / Saturday', gem: 'Hessonite (Gomed)', friends: [1, 5, 6, 7], enemies: [2, 8, 9] , good: 'Structured mastery, technical breakthroughs, and solid savings.', moderate: 'Slow, disciplined progress; keep routines organized.', bad: 'Rigidity, sudden disruptions, or excessive worry.'},
+  5: { planet: 'Mercury (Budha)', trait: 'Intelligence, communication, versatility & quick decisions', career: 'Trade, marketing, media, banking, IT, travel', health: 'Take care of nervous fatigue & skin', love: 'Friendly & charming; values freedom in relationships', color: 'Green, Light Grey', day: 'Wednesday', gem: 'Emerald', friends: [1, 2, 3, 5, 6], enemies: [] , good: 'Quick wit, business/travel wins, and versatile adaptability.', moderate: 'Lively communication; double-check commitments before signing.', bad: 'Restlessness, inconsistency, or scattered energy.'},
+  6: { planet: 'Venus (Shukra)', trait: 'Aesthetics, love, luxury & family responsibility', career: 'Fashion, design, cinema, hospitality, jewelry, luxury goods', health: 'Watch throat, kidneys & sugar-related issues', love: 'Loving & attractive; enjoys family harmony', color: 'White, Pink, Light Blue', day: 'Friday', gem: 'Diamond / Opal', friends: [4, 5, 6, 7, 8], enemies: [3] , good: 'Family bliss, artistic success, luxury, and magnetic charm.', moderate: 'Pleasant social ties; keep spending balanced.', bad: 'Over-indulgence, relationship friction, or attachment.'},
+  7: { planet: 'Ketu', trait: 'Deep analysis, spirituality, intuition & research', career: 'Research, astrology, philosophy, medicine, IT, occult sciences', health: 'Watch insomnia, restlessness & stomach', love: 'Introverted nature; seeks deep spiritual connection', color: 'Light Yellow, White, Grey', day: 'Monday / Thursday', gem: 'Cat’s Eye', friends: [4, 5, 6, 8], enemies: [2, 9] , good: 'Deep research, spiritual clarity, and intuitive accuracy.', moderate: 'Quiet progress in analysis; share thoughts clearly with others.', bad: 'Isolation, skepticism, or restless sleep.'},
+  8: { planet: 'Saturn (Shani)', trait: 'Perseverance, justice, karma & slow but lasting success', career: 'Law, real estate, iron/minerals, administration, large industry', health: 'Take care of bones, joints, teeth & chronic issues', love: 'Responsible but serious; patience strengthens bonds', color: 'Dark Blue, Black, Purple', day: 'Saturday', gem: 'Blue Sapphire', friends: [3, 5, 6, 7], enemies: [1, 2, 4, 8] , good: 'Lasting authority, property/industrial gains, and karmic rewards.', moderate: 'Steady, patient effort overcomes initial delays.', bad: 'Heavy workload, delays, or rigid outlook.'},
+  9: { planet: 'Mars (Mangal)', trait: 'Courage, energy, humanitarianism & strong willpower', career: 'Defense, police, sports, surgery, real estate, leadership', health: 'Control blood pressure, fever, injuries & anger', love: 'Passionate & protective; avoid ego clashes', color: 'Red, Maroon, Pink', day: 'Tuesday', gem: 'Red Coral', friends: [1, 3, 5, 9], enemies: [2, 4, 7] , good: 'Courageous leadership, humanitarian impact, and decisive wins.', moderate: 'Active drive; channel passion into constructive goals.', bad: 'Anger, impulsiveness, or unnecessary conflicts.'},
 };
 
 const MISSING_REMEDY = {
@@ -33,18 +33,30 @@ const MISSING_REMEDY = {
 };
 
 const LOSHU_PLANES = [
-  { key: 'mental', nums: [4, 9, 2], name: 'Mental Plane (4-9-2)', desc: 'Sharp memory, intellect & analytical ability.' },
-  { key: 'emotional', nums: [3, 5, 7], name: 'Emotional Plane (3-5-7)', desc: 'Deep feelings, spirituality & generosity.' },
-  { key: 'practical', nums: [8, 1, 6], name: 'Practical Plane (8-1-6)', desc: 'Practical wisdom, wealth & logical mind.' },
-  { key: 'thought', nums: [4, 3, 8], name: 'Thought Plane (4-3-8)', desc: 'Structured thinking & foresight.' },
-  { key: 'will', nums: [9, 5, 1], name: 'Will Plane (9-5-1)', desc: 'Strong determination, focus & success.' },
-  { key: 'action', nums: [2, 7, 6], name: 'Action Plane (2-7-6)', desc: 'Quick decisions & execution power.' },
-  { key: 'golden', nums: [4, 5, 6], name: 'Golden Rajyog (4-5-6)', desc: 'Special Rajyog for wealth, fame & happiness!' },
-  { key: 'silver', nums: [2, 5, 8], name: 'Silver Rajyog (2-5-8)', desc: 'Special Rajyog for property, land & perseverance!' },
+  { key: 'mental', nums: [4, 9, 2], name: 'Mental Plane (4-9-2)', desc: 'Sharp memory, intellect & analytical ability.', good: 'Sharp memory, quick analysis, and intellectual edge.', moderate: 'Balanced reasoning; avoid over-analyzing routine choices.', bad: 'Mental fatigue or overthinking if ungrounded.' },
+  { key: 'emotional', nums: [3, 5, 7], name: 'Emotional Plane (3-5-7)', desc: 'Deep feelings, spirituality & generosity.', good: 'Deep empathy, spiritual warmth, and artistic grace.', moderate: 'Steady feelings; balance heart and practicality.', bad: 'Emotional sensitivity or moodiness under pressure.' },
+  { key: 'practical', nums: [8, 1, 6], name: 'Practical Plane (8-1-6)', desc: 'Practical wisdom, wealth & logical mind.', good: 'Strong financial sense, execution, and material stability.', moderate: 'Dependable work ethic; stay open to creative ideas.', bad: 'Over-caution or stubborn focus on details.' },
+  { key: 'thought', nums: [4, 3, 8], name: 'Thought Plane (4-3-8)', desc: 'Structured thinking & foresight.', good: 'Clear foresight, structured planning, and strategic vision.', moderate: 'Good planning; pair ideas with timely action.', bad: 'Over-planning without execution.' },
+  { key: 'will', nums: [9, 5, 1], name: 'Will Plane (9-5-1)', desc: 'Strong determination, focus & success.', good: 'Unshakeable determination, focus, and goal achievement.', moderate: 'Steady persistence; pace yourself to avoid burnout.', bad: 'Rigidity or frustration when things move slowly.' },
+  { key: 'action', nums: [2, 7, 6], name: 'Action Plane (2-7-6)', desc: 'Quick decisions & execution power.', good: 'Fast execution, adaptability, and practical initiative.', moderate: 'Active momentum; verify details before acting.', bad: 'Hasty decisions without full planning.' },
+  { key: 'golden', nums: [4, 5, 6], name: 'Golden Rajyog (4-5-6)', desc: 'Special Rajyog for wealth, fame & happiness!', good: 'Auspicious Golden Rajyog for wealth, fame, and comfort.', moderate: 'Steady prosperity through balanced relationships and skill.', bad: 'Complacency or over-spending if discipline slips.' },
+  { key: 'silver', nums: [2, 5, 8], name: 'Silver Rajyog (2-5-8)', desc: 'Special Rajyog for property, land & perseverance!', good: 'Strong Silver Rajyog for property, land, and enduring growth.', moderate: 'Gradual asset building through patience and calm focus.', bad: 'Slow returns requiring sustained patience.' },
 ];
 
 const CHALDEAN = { a: 1, i: 1, j: 1, q: 1, y: 1, b: 2, k: 2, r: 2, c: 3, g: 3, l: 3, s: 3, d: 4, m: 4, t: 4, e: 5, h: 5, n: 5, x: 5, u: 6, v: 6, w: 6, o: 7, z: 7, f: 8, p: 8 };
 const PYTHAGOREAN = { a: 1, j: 1, s: 1, b: 2, k: 2, t: 2, c: 3, l: 3, u: 3, d: 4, m: 4, v: 4, e: 5, n: 5, w: 5, f: 6, o: 6, x: 6, g: 7, p: 7, y: 7, h: 8, q: 8, z: 8, i: 9, r: 9 };
+
+const YEAR_FORECAST = {
+  1: 'Year of new beginnings, initiative, promotion & confidence. Best time to start new ventures.',
+  2: 'Year of cooperation, patience, relationship growth & emotional stability. Avoid rushing.',
+  3: 'Year of creativity, learning, travel, socializing & joy.',
+  4: 'Year of hard work, discipline, savings & building strong foundations. Avoid big risks.',
+  5: 'Dynamic year of change, new opportunities, travel, business & communication.',
+  6: 'Auspicious year for family, love, marriage, home comfort, luxury & financial prosperity.',
+  7: 'Year of introspection, research, spirituality & higher learning. Care for health & rest.',
+  8: 'Year of karma, major financial transactions, property & authority. Integrity brings big success.',
+  9: 'Year of completion, preparing for a new cycle, humanitarian work & reaping rewards.',
+};
 
 function computeNumerologyReport({ date, gender, name }) {
   const dateStr = (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) ? date : new Date().toISOString().slice(0, 10);
@@ -59,17 +71,7 @@ function computeNumerologyReport({ date, gender, name }) {
 
   const curYear = new Date().getFullYear();
   const personalYear = reduceNum(reduceNum(dd) + reduceNum(mm) + reduceNum(curYear));
-  const YEAR_FORECAST = {
-    1: 'Year of new beginnings, initiative, promotion & confidence. Best time to start new ventures.',
-    2: 'Year of cooperation, patience, relationship growth & emotional stability. Avoid rushing.',
-    3: 'Year of creativity, learning, travel, socializing & joy.',
-    4: 'Year of hard work, discipline, savings & building strong foundations. Avoid big risks.',
-    5: 'Dynamic year of change, new opportunities, travel, business & communication.',
-    6: 'Auspicious year for family, love, marriage, home comfort, luxury & financial prosperity.',
-    7: 'Year of introspection, research, spirituality & higher learning. Care for health & rest.',
-    8: 'Year of karma, major financial transactions, property & authority. Integrity brings big success.',
-    9: 'Year of completion, preparing for a new cycle, humanitarian work & reaping rewards.',
-  };
+
   const yearlyForecast = Array.from({ length: 5 }, (_, i) => {
     const yr = curYear + i;
     const py = reduceNum(reduceNum(dd) + reduceNum(mm) + reduceNum(yr));
@@ -340,4 +342,4 @@ function computeNumerologyMatch({ date, gender, name, businessNames, vehicles, p
   };
 }
 
-module.exports = { computeNumerologyReport, computeNumerologyMatch };
+module.exports = { computeNumerologyReport, computeNumerologyMatch, NUM_DATA, MISSING_REMEDY, LOSHU_PLANES, YEAR_FORECAST };

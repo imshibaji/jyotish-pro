@@ -27,13 +27,16 @@ const matchmaking = require('./matchmaking');
 const { computeRashiTransit } = require('./rashiTransit');
 const { MCP_TOOLS, handleMcpRequest } = require('./mcp');
 const { translatePayload, normalizeLang } = require('./i18n');
+const tutorialDb = require('./tutorialDb');
+const { renderSsrHtml, buildSitemapXml, loadBaseHtml } = require('./ssrTutorials');
 
 function createApp(opts = {}) {
   const app = express();
+  tutorialDb.ensureDb().catch((e) => console.error('SQLite init warning:', e.message));
   if (opts.allowCors) {
     app.use((req, res, next) => {
       res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-lang, Authorization');
       if (req.method === 'OPTIONS') return res.sendStatus(204);
       next();
@@ -41,6 +44,9 @@ function createApp(opts = {}) {
   }
   app.use(express.json());
   app.use((req, res, next) => {
+    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules')) {
+      return next();
+    }
     const lang = normalizeLang(req.headers['x-lang'] || req.query.lang || (req.body && req.body.lang));
     const origJson = res.json.bind(res);
     res.json = (body) => origJson(lang === 'en' ? body : translatePayload(body, lang));
@@ -51,6 +57,8 @@ function createApp(opts = {}) {
   const buildI18nPack = () => {
     const pack = (l, pairs) => ({ pairs, labels: l.TEXT_FROM_EN.labels, templates: l.TEXT_FROM_EN.templates });
     return {
+      ver: Date.now(),
+      customI18n: tutorialDb.getCustomI18n(),
       bn: pack(BN_LOCALE, BN_LOCALE.BN_FROM_EN),
       hi: pack(HI_LOCALE, HI_LOCALE.HI_FROM_EN),
       keywords: { bn: BN_LOCALE.keywords.kpTopics, hi: HI_LOCALE.keywords.kpTopics, death: [...(BN_LOCALE.keywords.death || []), ...(HI_LOCALE.keywords.death || [])] },
@@ -518,6 +526,197 @@ function createApp(opts = {}) {
       res.json({ ok: false, error: e.message || String(e) });
     }
   });
+
+
+  // ---------------------------------------------------------------- Tutorial CMS (SQLite) & Admin Auth
+  const requireAdmin = async (req, res, next) => {
+    const auth = String(req.headers.authorization || '');
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const admin = await tutorialDb.verifyAdminToken(token);
+    if (!admin) return res.status(401).json({ success: false, message: 'Admin authentication required.' });
+    req.admin = admin;
+    next();
+  };
+
+  app.post('/api/admin/login', async (req, res) => {
+    try {
+      const { username, password } = req.body || {};
+      const session = await tutorialDb.loginAdmin(username, password);
+      if (!session) return res.status(401).json({ success: false, message: 'Invalid username or password.' });
+      res.json({ success: true, ...session });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/admin/me', async (req, res) => {
+    const auth = String(req.headers.authorization || '');
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const admin = await tutorialDb.verifyAdminToken(token);
+    if (!admin) return res.json({ success: false, authenticated: false });
+    res.json({ success: true, authenticated: true, username: admin.username });
+  });
+
+  app.post('/api/admin/logout', async (req, res) => {
+    const auth = String(req.headers.authorization || '');
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    await tutorialDb.logoutAdmin(token);
+    res.json({ success: true });
+  });
+
+  app.get('/api/tutorials', async (_req, res) => {
+    try {
+      const modules = await tutorialDb.getAllTutorials();
+      res.json({ success: true, modules });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/tutorials/modules', requireAdmin, async (req, res) => {
+    try {
+      const created = await tutorialDb.createModule(req.body || {});
+      res.json({ success: true, module: created });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/tutorials/modules/:id', requireAdmin, async (req, res) => {
+    try {
+      const updated = await tutorialDb.updateModule(req.params.id, req.body || {});
+      res.json({ success: true, module: updated });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.delete('/api/tutorials/modules/:id', requireAdmin, async (req, res) => {
+    try {
+      await tutorialDb.deleteModule(req.params.id);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, e.status || 500, e.message);
+    }
+  });
+
+  app.post('/api/tutorials/modules/reorder', requireAdmin, async (req, res) => {
+    try {
+      await tutorialDb.reorderModules((req.body && req.body.orderedIds) || []);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/tutorials/lessons', requireAdmin, async (req, res) => {
+    try {
+      const created = await tutorialDb.createLesson(req.body || {});
+      res.json({ success: true, lesson: created });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/tutorials/lessons/:id', requireAdmin, async (req, res) => {
+    try {
+      const updated = await tutorialDb.updateLesson(req.params.id, req.body || {});
+      res.json({ success: true, lesson: updated });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.delete('/api/tutorials/lessons/:id', requireAdmin, async (req, res) => {
+    try {
+      await tutorialDb.deleteLesson(req.params.id);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/tutorials/lessons/reorder', requireAdmin, async (req, res) => {
+    try {
+      const { moduleId, orderedIds } = req.body || {};
+      await tutorialDb.reorderLessons(moduleId, orderedIds || []);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- Live Prediction Rules (SQLite, Update-Only)
+  app.get('/api/prediction-rules', async (_req, res) => {
+    try {
+      const rules = await tutorialDb.getAllPredictionRules();
+      res.json({ success: true, rules });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/prediction-rules/:id', requireAdmin, async (req, res) => {
+    try {
+      const updated = await tutorialDb.updatePredictionRule(req.params.id, req.body || {});
+      if (!updated) return fail(res, 404, 'Prediction rule not found.');
+      res.json({ success: true, rule: updated });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.delete('/api/prediction-rules/:id', requireAdmin, (_req, res) => {
+    fail(res, 403, 'System prediction data cannot be deleted; only updates are allowed.');
+  });
+
+
+  // ---------------------------------------------------------------- SEO SSR Routes (/tutorials, /sitemap.xml, /robots.txt)
+  app.get('/robots.txt', (req, res) => {
+    const origin = `${req.protocol}://${req.get('host')}`;
+    res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+  });
+
+  app.get('/sitemap.xml', async (req, res) => {
+    try {
+      const modules = await tutorialDb.getAllTutorials();
+      const origin = `${req.protocol}://${req.get('host')}`;
+      res.type('application/xml').send(buildSitemapXml(origin, modules));
+    } catch (e) {
+      res.status(500).send(e.message);
+    }
+  });
+
+  const handleTutorialSsr = async (req, res, next) => {
+    try {
+      const baseHtml = loadBaseHtml(opts.staticDir);
+      if (!baseHtml) return next();
+      const modules = await tutorialDb.getAllTutorials();
+      const slug = req.params.slug || '';
+      let activeLesson = null;
+      if (slug) {
+        for (const m of modules) {
+          const found = (m.lessons || []).find((l) => l.id === slug);
+          if (found) { activeLesson = found; break; }
+        }
+      }
+      const lang = normalizeLang(req.query.lang || 'bn');
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const html = renderSsrHtml({
+        baseHtml,
+        modules,
+        activeLesson,
+        lang,
+        origin,
+        reqPath: req.path,
+      });
+      res.type('text/html; charset=utf-8').send(html);
+    } catch {
+      next();
+    }
+  };
+  app.get('/tutorials', handleTutorialSsr);
+  app.get('/tutorials/:slug', handleTutorialSsr);
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true, status: 'healthy', service: 'jyotish-web' });

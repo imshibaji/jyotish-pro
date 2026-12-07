@@ -15,6 +15,7 @@ import SubTabs from './components/layout/SubTabs';
 import RashiTransitExplorer from './components/common/RashiTransitExplorer';
 import DeveloperModal from './components/modals/DeveloperModal';
 import BugReportModal from './components/modals/BugReportModal';
+import AdminLoginModal, { ADMIN_TOKEN_KEY } from './components/modals/AdminLoginModal';
 import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
 import TutorialView from './components/tutorial/TutorialView';
@@ -319,10 +320,43 @@ function UpdateBanner() {
 function MainWorkspace() {
   const [devOpen, setDevOpen] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
-  const [tutorialOpen, setTutorialOpen] = useState(false);
+
+  const [adminLoginOpen, setAdminLoginOpen] = useState(false);
+  const [adminAuth, setAdminAuth] = useState({ token: '', username: '' });
+
+  useEffect(() => {
+    try {
+      const savedTok = localStorage.getItem(ADMIN_TOKEN_KEY);
+      if (savedTok) {
+        fetch('/api/admin/me', { headers: { Authorization: `Bearer ${savedTok}` } })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d && d.authenticated) {
+              setAdminAuth({ token: savedTok, username: d.username });
+            } else {
+              localStorage.removeItem(ADMIN_TOKEN_KEY);
+            }
+          })
+          .catch(() => {});
+      }
+    } catch {}
+  }, []);
+
+  const handleAdminLogout = async () => {
+    try {
+      if (adminAuth.token) {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminAuth.token}` },
+        });
+      }
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+    } catch {}
+    setAdminAuth({ token: '', username: '' });
+  };
   const [aiOpen, setAiOpen] = useState(false);
   const { t, tr } = useI18n();
-  const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
+  const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen, tutorialOpen, setTutorialOpen } = useApp();
 
   const bannerText =
     printMode === 'kp' && kp ? kp.disclaimer : ask ? ask.disclaimer : '';
@@ -349,7 +383,7 @@ function MainWorkspace() {
       />
 
       {tutorialOpen ? (
-        <TutorialView onExit={() => setTutorialOpen(false)} />
+        <TutorialView onExit={() => setTutorialOpen(false)} adminUser={adminAuth.username} adminToken={adminAuth.token} />
       ) : aiOpen && life ? (
         <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => setDevOpen(true)} />
       ) : (
@@ -444,13 +478,21 @@ function MainWorkspace() {
             )}
           </main>
         </div>
-        <Footer />
+        <Footer adminUser={adminAuth.username} onOpenAdminLogin={() => setAdminLoginOpen(true)} onAdminLogout={handleAdminLogout} />
         </>
       )}
 
       <UpdateBanner />
 
       <BugReportModal open={bugOpen} onClose={() => setBugOpen(false)} />
+      <AdminLoginModal
+        open={adminLoginOpen}
+        onClose={() => setAdminLoginOpen(false)}
+        onLoginSuccess={(info) => {
+          setAdminAuth({ token: info.token, username: info.username });
+          setTutorialOpen(true);
+        }}
+      />
 
       <DeveloperModal
         open={devOpen}

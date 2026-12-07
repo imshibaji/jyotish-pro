@@ -2,7 +2,7 @@ import React from 'react';
 import { APP_META } from '../../config/appMeta';
 import { useI18n } from '../../context/I18nContext';
 
-export default function Footer() {
+export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
   const { tr } = useI18n();
 
   const openWebsite = (e) => {
@@ -55,6 +55,23 @@ export default function Footer() {
           <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-stone-700 dark:bg-slate-800 dark:text-slate-300">
             {tr('ভার্সন')} v{APP_META.version}
           </span>
+          {adminUser ? (
+            <span className="flex items-center gap-1.5 rounded-md bg-saffron-100 px-2 py-0.5 text-[11px] font-semibold text-saffron-800 dark:bg-saffron-900/40 dark:text-saffron-300">
+              <span>{tr('অ্যাডমিন:')} {adminUser}</span>
+              <button type="button" onClick={onAdminLogout} className="underline hover:opacity-80">
+                {tr('লগআউট')}
+              </button>
+            </span>
+          ) : (
+            <button
+              id="btn-admin-login"
+              type="button"
+              onClick={onOpenAdminLogin}
+              className="rounded-md border border-stone-300 px-2 py-0.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {tr('অ্যাডমিন লগইন')}
+            </button>
+          )}
         </div>
       </div>
     </footer>

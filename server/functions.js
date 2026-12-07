@@ -12,10 +12,11 @@ const HI_KW = HI_LOCALE.keywords;
 const {
   swe, C, FLAGS, YEAR_MS,
   RASHI_NAMES, RASHI_LORD, EXALT, PLANETS, NAKSHATRAS, DASHA, GOCHAR_GOOD,
-  PLANET_NATURE, HOUSE_THEME, SPOUSE_BY_SIGN,
+  PLANET_NATURE, PLANET_PREDICTIONS, HOUSE_THEME, SPOUSE_BY_SIGN,
   TOPICS, PLANET_REMEDY, TOPIC_PRACTICAL, REMEDY_NOTE,
   ASPECTS, FRIENDS, NAT_BENEFIC, NAT_MALEFIC, DUSTHANA, COMBUST_DEG, HOUSE_RESULTS, MARRIAGE_STATUS_HINT, GEO,
 } = K;
+const { NAKSHATRA_DETAILS } = require('./nakshatraData');
 
 // Lahiri (Chitrapaksha) ayanamsha
 swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
@@ -902,17 +903,18 @@ function houseAnalysis(natal) {
     const strengthCode = s >= 2 ? "strong" : s >= 0.5 ? "moderate_good" : s > -1 ? "mixed" : "weak";
     const strength = { strong: "Strong", moderate_good: "Moderately Good", mixed: "Mixed", weak: "Weak" }[strengthCode];
     const R = HOUSE_RESULTS[h];
-    const inChart = strengthCode === "strong" ? { good: R.good, bad: [] }
-      : strengthCode === "moderate_good" ? { good: R.good.slice(0, 2), bad: R.bad.slice(0, 1) }
-      : strengthCode === "mixed" ? { good: R.good.slice(0, 1), bad: R.bad.slice(0, 1) }
-      : { good: R.good.slice(0, 1), bad: R.bad };
+    const modArr = R.moderate || [];
+    const inChart = strengthCode === "strong" ? { good: R.good, moderate: [], bad: [] }
+      : strengthCode === "moderate_good" ? { good: R.good.slice(0, 2), moderate: modArr, bad: R.bad.slice(0, 1) }
+      : strengthCode === "mixed" ? { good: R.good.slice(0, 1), moderate: modArr, bad: R.bad.slice(0, 1) }
+      : { good: R.good.slice(0, 1), moderate: [], bad: R.bad };
 
     out.push({
       house: h, theme: HOUSE_THEME[h], sign: RASHI_NAMES[signIdx], lord, lordIn: lh,
       occupants: occ, aspectedBy: asp, strength, strengthCode, notes,
       note: DUSTHANA.includes(h) ? "Dusthana house: 'Strong' here means its themes are active — bringing competition, foreign ties, or research alongside challenges" : undefined,
       inThisChart: inChart,
-      ifGood: R.good, ifBad: R.bad,
+      ifGood: R.good, ifModerate: modArr, ifBad: R.bad,
     });
   }
   return out;
@@ -927,12 +929,29 @@ function planetTable(natal) {
     const h = hOf(natal, name);
     const ps = planetScore(natal, name);
     const nIdx = Math.floor(b.lon / span);
+    const nakName = NAKSHATRAS[nIdx];
+    const pada = Math.floor((b.lon % span) / (span / 4)) + 1;
+    const nak = NAKSHATRA_DETAILS[nakName];
+    const padaInfo = nak && nak.padas ? nak.padas[String(pada)] : null;
+    const pp = PLANET_PREDICTIONS[name] || {};
+    const activeTier = (ps.ratingCode === "auspicious" || ps.ratingCode === "fairly_auspicious")
+      ? "good" : (ps.ratingCode === "mixed" ? "moderate" : "bad");
     const dgCode = dignityCode(name, b.rashiIdx);
     return {
       planet: name,
       ...formatPos(b.lon, b.speed, b.retro ? "Retrograde" : "Direct"),
-      nakshatra: NAKSHATRAS[nIdx],
-      pada: Math.floor((b.lon % span) / (span / 4)) + 1,
+      nakshatra: nakName,
+      pada,
+      nakshatraDetail: nak ? {
+        lord: nak.lord,
+        gana: nak.gana,
+        deity: nak.deity,
+        symbol: nak.symbol,
+        good: nak.good,
+        moderate: nak.moderate,
+        bad: nak.bad,
+        padaInfo,
+      } : null,
       house: h,
       owns: housesOwned(name, natal.lagnaIdx),
       dignity: dignity(name, b.rashiIdx),
@@ -942,6 +961,8 @@ function planetTable(natal) {
       aspectsHouses: ASPECTS[name].map(o => ((h + o - 2) % 12) + 1),
       aspectedBy: aspectsOnRashi(natal, h, name),
       rating: ps.rating, ratingCode: ps.ratingCode, score: ps.score, reasons: ps.reasons,
+      predictionTiers: pp,
+      activePrediction: pp[activeTier] || "",
       effect: `${name} in ${ord(h)} house (${HOUSE_THEME[h]}): influences ${PLANET_NATURE[name]}. ${ps.rating}.`,
     };
   });

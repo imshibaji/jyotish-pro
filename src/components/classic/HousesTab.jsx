@@ -31,7 +31,7 @@ export default function HousesTab() {
             </p>
             {x.note && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{tr(x.note)}</p>}
             <div className={`mt-2 text-xs font-bold ${MUTED}`}>{tr('এই চার্টে')}</div>
-            <GoodBadBlock good={x.inThisChart.good} bad={x.inThisChart.bad} />
+            <GoodBadBlock good={x.inThisChart.good} moderate={x.inThisChart.moderate} bad={x.inThisChart.bad} />
 
             <details className="mt-3 rounded-lg border border-stone-200 p-2 dark:border-slate-700">
               <summary className="cursor-pointer text-xs font-semibold">{tr('কেন এমন (বিচারের কারণ)')}</summary>
@@ -42,7 +42,7 @@ export default function HousesTab() {
               <summary className="cursor-pointer text-xs font-semibold">
                 {tr('সাধারণ শুভ ও অশুভ ফল (ভাবটি শক্তিশালী বা দুর্বল হলে)')}
               </summary>
-              <GoodBadBlock good={x.ifGood} bad={x.ifBad} />
+              <GoodBadBlock good={x.ifGood} moderate={x.ifModerate} bad={x.ifBad} />
             </details>
           </article>
         ))}

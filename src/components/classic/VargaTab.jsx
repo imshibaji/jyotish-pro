@@ -74,7 +74,16 @@ export default function VargaTab() {
             </div>
             <span className={`badge ${currentData.tone}`}>{tr(currentData.verdict)}</span>
           </div>
-          <p className="text-sm leading-relaxed text-stone-700 dark:text-slate-300">{tr(currentVarga.desc)}</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="flex-1 text-sm leading-relaxed text-stone-700 dark:text-slate-300">{liveDesc}</p>
+            <button
+              type="button"
+              onClick={() => openTutorialSlug(`varga-${currentVarga.id.toLowerCase()}`)}
+              className="btn-ghost shrink-0 border border-saffron-300 px-2.5 py-1 text-xs font-semibold text-saffron-700 dark:border-saffron-700 dark:text-saffron-300"
+            >
+              {tr('এই চার্টের টিউটোরিয়াল পড়ুন')} →
+            </button>
+          </div>
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm leading-relaxed dark:border-slate-700 dark:bg-slate-800/60">
             <div className={`mb-1 text-xs font-bold uppercase tracking-wide ${MUTED}`}>
               {tr('এই চার্ট অনুযায়ী পূর্বাভাস')}

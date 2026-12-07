@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getJSON, postJSON } from '../api/client';
 import { TABS } from '../utils/constants';
 import { useI18n } from './I18nContext';
@@ -75,6 +75,76 @@ export function AppProvider({ children }) {
   const [activeVarga, setActiveVarga] = useState('D9');
   const [printMode, setPrintMode] = useState(null);
   const [showRashiExplorer, setShowRashiExplorer] = useState(false);
+  const [tutorialModules, setTutorialModules] = useState(() => {
+    if (typeof window !== 'undefined' && window.__SSR_TUTORIALS__ && Array.isArray(window.__SSR_TUTORIALS__.modules)) {
+      return window.__SSR_TUTORIALS__.modules;
+    }
+    return [];
+  });
+  const [tutorialOpen, setTutorialOpen] = useState(() => {
+    if (typeof window !== 'undefined' && /^\/tutorials(\/|$)/.test(window.location.pathname)) {
+      return true;
+    }
+    return false;
+  });
+  const [tutorialSlug, setTutorialSlug] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const m = window.location.pathname.match(/^\/tutorials\/([^/]+)/);
+      if (m) return decodeURIComponent(m[1]);
+      if (window.__SSR_TUTORIALS__ && window.__SSR_TUTORIALS__.activeSlug) {
+        return window.__SSR_TUTORIALS__.activeSlug;
+      }
+    }
+    return '';
+  });
+
+  const refreshTutorials = useCallback(async () => {
+    try {
+      const res = await fetch('/api/tutorials');
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.modules)) {
+        setTutorialModules(data.modules);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    refreshTutorials();
+    const onUpd = () => refreshTutorials();
+    window.addEventListener('jyotish:tutorials-updated', onUpd);
+    return () => window.removeEventListener('jyotish:tutorials-updated', onUpd);
+  }, [refreshTutorials]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const p = window.location.pathname;
+      const m = p.match(/^\/tutorials\/([^/]+)/);
+      if (p === '/tutorials' || m) {
+        setTutorialOpen(true);
+        if (m) setTutorialSlug(decodeURIComponent(m[1]));
+      } else {
+        setTutorialOpen(false);
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const tutorialBySlug = useMemo(() => {
+    const map = {};
+    for (const m of tutorialModules || []) {
+      for (const l of (m && m.lessons) || []) {
+        if (l && l.id) map[l.id] = l;
+      }
+    }
+    return map;
+  }, [tutorialModules]);
+
+  const openTutorialSlug = useCallback((slug = '') => {
+    if (slug) setTutorialSlug(slug);
+    setTutorialOpen(true);
+  }, []);
+
   const [sidebarOpen, setSidebarOpenState] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_KEY) === 'true';
@@ -255,9 +325,11 @@ export function AppProvider({ children }) {
           );
         });
         if (!alreadySaved) {
+          const displayName = (d.name || '').trim() || locMeta.name || 'জাতক';
           const entry = {
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-            name: (d.name || '').trim() || locMeta.name || 'জাতক',
+            label: displayName,
+            name: displayName,
             gender: d.gender || '',
             date: d.date,
             time: normTime,
@@ -287,6 +359,34 @@ export function AppProvider({ children }) {
     },
     [form, buildBaseParams, persistProfiles, resetKp, tr]
   );
+
+  useEffect(() => {
+    const onRulesUpdated = async () => {
+      if (!params || !profileSnapshot) return;
+      try {
+        const [lifeRes, predRes, askRes] = await Promise.all([
+          getJSON('life-report', params),
+          getJSON('prediction', params),
+          postJSON('ask', {
+            ...params,
+            topics: 'all',
+            status: profileSnapshot.status,
+            marriageDate: profileSnapshot.marriageDate,
+          }),
+        ]);
+        if (lifeRes && lifeRes.success) setLife(lifeRes);
+        if (predRes && predRes.success) setPred(predRes);
+        if (askRes && askRes.success) setAsk(askRes);
+        resetKp();
+        setNumero(null);
+        numeroPromiseRef.current = null;
+      } catch {
+        // ignore background refresh error
+      }
+    };
+    window.addEventListener('jyotish:prediction-rules-updated', onRulesUpdated);
+    return () => window.removeEventListener('jyotish:prediction-rules-updated', onRulesUpdated);
+  }, [params, profileSnapshot, resetKp]);
 
   const ensureKp = useCallback(async () => {
     if (kp) return kp;
@@ -514,6 +614,14 @@ export function AppProvider({ children }) {
         setShowRashiExplorer,
         sidebarOpen,
         setSidebarOpen,
+        tutorialModules,
+        tutorialBySlug,
+        refreshTutorials,
+        tutorialOpen,
+        setTutorialOpen,
+        tutorialSlug,
+        setTutorialSlug,
+        openTutorialSlug,
         compute,
         makePdf,
         buildPlaceParams,
