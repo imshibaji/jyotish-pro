@@ -101,6 +101,46 @@ export function loadAiConfig() {
   };
 }
 
+export async function hydrateAiConfigFromDesktop() {
+  if (typeof window === 'undefined' || !window.desktop || !window.desktop.loadSettings) return null;
+  try {
+    const s = await window.desktop.loadSettings();
+    if (s && s.aiConfig && Array.isArray(s.aiConfig.providers) && s.aiConfig.providers.length > 0) {
+      localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(s.aiConfig));
+      window.dispatchEvent(new Event('jyotish:ai-config-updated'));
+      return s.aiConfig;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export async function hydrateChatsFromDesktop() {
+  if (typeof window === 'undefined' || !window.desktop || !window.desktop.loadAiChats) return null;
+  try {
+    const diskMap = await window.desktop.loadAiChats();
+    if (diskMap && typeof diskMap === 'object' && Object.keys(diskMap).length > 0) {
+      let localMap = {};
+      try {
+        localMap = JSON.parse(localStorage.getItem(AI_CHATS_BY_KUNDALI_KEY)) || {};
+      } catch {}
+      const merged = { ...diskMap, ...localMap };
+      for (const k of Object.keys(diskMap)) {
+        if (!localMap[k] || (Array.isArray(diskMap[k]) && diskMap[k].length > (localMap[k]?.length || 0))) {
+          merged[k] = diskMap[k];
+        }
+      }
+      localStorage.setItem(AI_CHATS_BY_KUNDALI_KEY, JSON.stringify(merged));
+      window.dispatchEvent(new Event('jyotish:ai-chats-updated'));
+      return merged;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 export function saveAiConfig(cfg) {
   try {
     localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(cfg));
@@ -270,6 +310,9 @@ export function saveChatsForKundali(kundaliKey, chats) {
     const map = JSON.parse(localStorage.getItem(AI_CHATS_BY_KUNDALI_KEY)) || {};
     map[kundaliKey] = (chats || []).slice(0, 50);
     localStorage.setItem(AI_CHATS_BY_KUNDALI_KEY, JSON.stringify(map));
+    if (typeof window !== 'undefined' && window.desktop && window.desktop.saveAiChats) {
+      window.desktop.saveAiChats(map).catch(() => {});
+    }
   } catch {
     // ignore
   }

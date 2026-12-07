@@ -83,9 +83,19 @@ export default function AiChatView({ onExit, onOpenDev }) {
     const sync = () => setAiCfg(loadAiConfig());
     window.addEventListener('focus', sync);
     window.addEventListener('jyotish:ai-config-updated', sync);
+    const syncChats = () => {
+      if (!kundaliKey) return;
+      const existing = loadChatsForKundali(kundaliKey);
+      if (existing.length > 0) {
+        setChats(existing);
+        setActiveChatId((cur) => cur || existing[0].id);
+      }
+    };
+    window.addEventListener('jyotish:ai-chats-updated', syncChats);
     return () => {
       window.removeEventListener('focus', sync);
       window.removeEventListener('jyotish:ai-config-updated', sync);
+      window.removeEventListener('jyotish:ai-chats-updated', syncChats);
     };
   }, []);
 

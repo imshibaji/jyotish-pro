@@ -1149,5 +1149,7 @@ window.LOCALES.en = {
     ["আপডেট চেক ব্যর্থ হয়েছে", "Update check failed"],
     ["চেক হচ্ছে…", "Checking…"],
     ["এখনই আপডেট চেক করুন", "Check for Updates Now"],
+    ["অ্যাপ চালু হলেই স্বয়ংক্রিয়ভাবে নতুন ভার্সন চেক ও ডাউনলোড করা হয়।", "Automatically checks and downloads new versions whenever the app launches."],
+    ["আপডেট ডাউনলোড ও ইনস্টল করুন", "Download & Install Update"],
   ],
 };

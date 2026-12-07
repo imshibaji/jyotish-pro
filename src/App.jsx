@@ -7,6 +7,7 @@ import { MUTED, TABS, getNakshatraGana } from './utils/constants';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import { APP_META } from './config/appMeta';
+import { hydrateAiConfigFromDesktop, hydrateChatsFromDesktop } from './utils/aiProviders';
 import Sidebar from './components/layout/Sidebar';
 import PrintHeader from './components/layout/PrintHeader';
 import ModeTabs from './components/layout/ModeTabs';
@@ -160,7 +161,7 @@ function UpdateBanner() {
     if (typeof window === 'undefined' || !window.desktop || !window.desktop.onUpdateStatus) return;
     return window.desktop.onUpdateStatus((data) => {
       if (!data) return;
-      if (['available', 'progress', 'downloaded', 'error'].includes(data.status)) {
+      if (['available', 'progress', 'downloaded', 'fallback-available'].includes(data.status)) {
         setDismissed(false);
         setUpd(data);
       }
@@ -178,7 +179,7 @@ function UpdateBanner() {
             ? `${tr('নতুন আপডেট প্রস্তুত')} (v${upd.version})`
             : upd.status === 'progress'
               ? `${tr('আপডেট ডাউনলোড হচ্ছে…')} ${upd.percent}%`
-              : upd.status === 'available'
+              : (upd.status === 'available' || upd.status === 'fallback-available')
                 ? `${tr('নতুন ভার্সন পাওয়া গেছে')} (v${upd.version})`
                 : tr('আপডেট পাওয়া গেছে')}
         </div>
@@ -197,6 +198,21 @@ function UpdateBanner() {
             className="h-full bg-saffron-600 transition-all"
             style={{ width: `${Math.min(100, Math.max(0, upd.percent || 0))}%` }}
           />
+        </div>
+      )}
+
+      {upd.status === 'fallback-available' && (
+        <div className="mt-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              const url = upd.releaseUrl || `${APP_META.githubRepoUrl}/releases/latest`;
+              if (window.desktop?.openExternal) window.desktop.openExternal(url);
+            }}
+            className="btn-primary w-full py-1.5 text-xs"
+          >
+            {tr('আপডেট ডাউনলোড ও ইনস্টল করুন')} ↗
+          </button>
         </div>
       )}
 
@@ -386,6 +402,11 @@ class RootErrorBoundary extends React.Component {
 }
 
 export default function App() {
+  useEffect(() => {
+    hydrateAiConfigFromDesktop();
+    hydrateChatsFromDesktop();
+  }, []);
+
   return (
     <RootErrorBoundary>
     <ThemeProvider>

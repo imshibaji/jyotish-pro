@@ -305,6 +305,27 @@ function readSettings() {
 
 ipcMain.handle('load-settings', () => readSettings());
 
+function aiChatsFilePath() {
+  return path.join(app.getPath('userData'), 'ai-chats.json');
+}
+
+ipcMain.handle('load-ai-chats', () => {
+  try {
+    const raw = fs.readFileSync(aiChatsFilePath(), 'utf8');
+    const data = JSON.parse(raw);
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+});
+
+ipcMain.handle('save-ai-chats', (_event, chatsMap) => {
+  const safe = chatsMap && typeof chatsMap === 'object' ? chatsMap : {};
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(aiChatsFilePath(), JSON.stringify(safe, null, 2), 'utf8');
+  return { saved: true };
+});
+
 ipcMain.handle('save-settings', (_event, settings) => {
   const cur = readSettings();
   const merged = { ...cur, ...(settings || {}) };
@@ -341,29 +362,53 @@ try {
   autoUpdater = null;
 }
 
-function parseGithubRepo(repoUrl) {
-  const m = String(repoUrl || '').match(/github\.com[/:]([^/]+)\/([^/.#?]+)/i);
-  if (m) return { owner: m[1], repo: m[2] };
-  return { owner: 'imshibaji', repo: 'jyotish-pro' };
+const UPDATE_OWNER = 'imshibaji';
+const UPDATE_REPO = 'jyotish-pro';
+
+function isNewerSemver(remoteVer, localVer) {
+  const a = String(remoteVer || '').replace(/^v/i, '').split('-')[0].split('.').map(Number);
+  const b = String(localVer || '').replace(/^v/i, '').split('-')[0].split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return false;
+}
+
+async function checkGithubFallback() {
+  try {
+    const apiRes = await fetch(`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`, {
+      headers: { 'User-Agent': 'JyotishPro-Updater' },
+    });
+    if (!apiRes.ok) return null;
+    const rel = await apiRes.json();
+    const tagVer = String(rel.tag_name || '').replace(/^v/i, '').split('-')[0];
+    if (tagVer && isNewerSemver(tagVer, app.getVersion())) {
+      return {
+        version: tagVer,
+        releaseUrl: rel.html_url || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
+      };
+    }
+  } catch {}
+  return null;
 }
 
 function applyUpdateFeed() {
-  if (!autoUpdater) return null;
-  const s = readSettings();
-  const repoInfo = parseGithubRepo(s.updateRepoUrl || 'https://github.com/imshibaji/jyotish-pro');
+  if (!autoUpdater) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   try {
     autoUpdater.setFeedURL({
       provider: 'github',
-      owner: repoInfo.owner,
-      repo: repoInfo.repo,
+      owner: UPDATE_OWNER,
+      repo: UPDATE_REPO,
       releaseType: 'release',
     });
   } catch (e) {
     console.warn('[updater] setFeedURL warning:', e.message);
   }
-  return repoInfo;
 }
 
 function sendUpdateStatus(payload) {
@@ -393,74 +438,59 @@ function initAutoUpdater() {
   autoUpdater.on('update-downloaded', (info) =>
     sendUpdateStatus({ status: 'downloaded', version: info?.version || '' })
   );
-  autoUpdater.on('error', (err) =>
-    sendUpdateStatus({ status: 'error', message: err?.message || String(err) })
-  );
+  autoUpdater.on('error', async (err) => {
+    const fb = await checkGithubFallback();
+    if (fb) {
+      sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+    } else {
+      sendUpdateStatus({ status: 'error', message: err?.message || String(err) });
+    }
+  });
 
   if (app.isPackaged) {
     setTimeout(() => {
-      autoUpdater.checkForUpdates().catch((e) => {
-        console.warn('[updater] initial check failed:', e.message);
+      autoUpdater.checkForUpdates().catch(async () => {
+        const fb = await checkGithubFallback();
+        if (fb) {
+          sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+        }
       });
-    }, 5000);
+    }, 1500);
     setInterval(() => {
       autoUpdater.checkForUpdates().catch(() => {});
     }, 6 * 60 * 60 * 1000);
   }
 }
 
-ipcMain.handle('get-app-version', () => {
-  const s = readSettings();
-  return {
-    version: app.getVersion(),
-    isPackaged: app.isPackaged,
-    repoUrl: s.updateRepoUrl || 'https://github.com/imshibaji/jyotish-pro',
-  };
-});
-
-ipcMain.handle('set-update-repo', (_event, repoUrl) => {
-  const clean = String(repoUrl || '').trim() || 'https://github.com/imshibaji/jyotish-pro';
-  const cur = readSettings();
-  fs.mkdirSync(app.getPath('userData'), { recursive: true });
-  fs.writeFileSync(settingsFilePath(), JSON.stringify({ ...cur, updateRepoUrl: clean }, null, 2), 'utf8');
-  const info = applyUpdateFeed();
-  return { ok: true, repoUrl: clean, ...info };
-});
+ipcMain.handle('get-app-version', () => ({
+  version: app.getVersion(),
+  isPackaged: app.isPackaged,
+}));
 
 ipcMain.handle('check-for-updates', async () => {
   if (!autoUpdater) return { ok: false, error: 'Updater module not available' };
   if (!app.isPackaged) {
     return { ok: false, dev: true, version: app.getVersion(), error: 'Auto-update runs in packaged/installed app builds.' };
   }
-  const repoInfo = applyUpdateFeed() || { owner: 'imshibaji', repo: 'jyotish-pro' };
   try {
+    applyUpdateFeed();
     const res = await autoUpdater.checkForUpdates();
     return { ok: true, version: res?.updateInfo?.version || app.getVersion() };
   } catch (e) {
-    const msg = e?.message || String(e);
-    // Fallback to GitHub Releases API if latest-*.yml is missing (e.g. older release builds)
-    try {
-      const apiRes = await fetch(`https://api.github.com/repos/${repoInfo.owner}/${repoInfo.repo}/releases/latest`, {
-        headers: { 'User-Agent': 'JyotishDesktop-Updater' },
-      });
-      if (apiRes.ok) {
-        const rel = await apiRes.json();
-        const tagVer = String(rel.tag_name || '').replace(/^v/, '').split('-')[0];
-        return {
-          ok: true,
-          fallback: true,
-          version: tagVer || rel.tag_name || app.getVersion(),
-          releaseUrl: rel.html_url || `https://github.com/${repoInfo.owner}/${repoInfo.repo}/releases/latest`,
-        };
-      }
-    } catch {}
-    return { ok: false, error: msg };
+    const fb = await checkGithubFallback();
+    if (fb) {
+      sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+      return { ok: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
+    }
+    return { ok: false, error: e.message || String(e) };
   }
 });
 
 ipcMain.handle('install-update', () => {
   if (autoUpdater) {
-    autoUpdater.quitAndInstall(false, true);
+    try { if (httpServer) httpServer.close(); } catch {}
+    try { if (devServer) devServer.close(); } catch {}
+    setImmediate(() => autoUpdater.quitAndInstall(false, true));
     return { ok: true };
   }
   return { ok: false };

@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('desktop', {
   saveProfiles: (profiles) => ipcRenderer.invoke('save-profiles', profiles),
   loadSettings: () => ipcRenderer.invoke('load-settings'),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
+  loadAiChats: () => ipcRenderer.invoke('load-ai-chats'),
+  saveAiChats: (chatsMap) => ipcRenderer.invoke('save-ai-chats', chatsMap),
   devServerStatus: () => ipcRenderer.invoke('dev-server-status'),
   devServerStart: (port) => ipcRenderer.invoke('dev-server-start', port),
   devServerStop: () => ipcRenderer.invoke('dev-server-stop'),
@@ -16,7 +18,6 @@ contextBridge.exposeInMainWorld('desktop', {
   aiModels: (payload) => ipcRenderer.invoke('ai-models', payload),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
-  setUpdateRepo: (repoUrl) => ipcRenderer.invoke('set-update-repo', repoUrl),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   onUpdateStatus: (cb) => {
     const handler = (_e, data) => cb(data);
