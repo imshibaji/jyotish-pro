@@ -3,6 +3,8 @@
 //  Covers: Vedic (Parashari), KP Astrology, Numerology, Matchmaking
 // =====================================================================
 
+import { VARGA_TUTORIAL_MODULE } from './vargaTutorials';
+
 export const TUTORIAL_MODULES = [
   {
     id: 'vedic',
@@ -607,5 +609,6 @@ export const TUTORIAL_MODULES = [
         },
       },
     ],
-  },
+  },,
+  VARGA_TUTORIAL_MODULE,
 ];

@@ -1206,5 +1206,8 @@ window.LOCALES.en = {
     ["পূর্ববর্তী", "Previous"],
     ["সম্পন্ন ও পরবর্তী:", "Complete & Next:"],
     ["সব অধ্যায় সম্পন্ন হয়েছে", "All Lessons Completed"],
+    ["D-8 · অষ্টমাংশ", "D-8 · Ashtamsha"],
+    ["আয়ু, আকস্মিক পরিবর্তন ও গবেষণা", "Longevity, Sudden Shifts & Research"],
+    ["আকস্মিক উত্থান-পতন, উত্তরাধিকার, গূঢ় বিদ্যা ও আয়ুষ্কাল নির্দেশ করে।", "Indicates sudden ups and downs, inheritance, occult research, and longevity."],
   ],
 };
