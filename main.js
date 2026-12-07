@@ -11,6 +11,7 @@ if (process.platform === 'linux') {
 }
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 // Identifying User-Agent per OpenStreetMap policy (must be set before loading server/constants.js)
 process.env.GEOCODER_UA = process.env.GEOCODER_UA || `JyotishDesktop/${app.getVersion()} (desktop app)`;
@@ -96,6 +97,12 @@ async function createWindow() {
   win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
     if (level >= 2) {
       console.error(`[renderer] ${message} (${sourceId}:${line})`);
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('bug-captured', {
+          source: 'renderer.console',
+          message: `${message} (${path.basename(sourceId || '')}:${line})`,
+        });
+      }
     }
   });
 
@@ -474,6 +481,43 @@ function initAutoUpdater() {
     }, 6 * 60 * 60 * 1000);
   }
 }
+
+ipcMain.handle('get-system-info', () => ({
+  version: app.getVersion(),
+  platform: process.platform,
+  arch: process.arch,
+  osRelease: os.release(),
+  electron: process.versions.electron,
+  node: process.versions.node,
+}));
+
+ipcMain.handle('submit-github-issue', async (_event, payload) => {
+  try {
+    const { title, body, labels, token } = payload || {};
+    if (!token) return { ok: false, error: 'Missing GitHub token' };
+    const res = await fetch(`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/issues`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'JyotishPro-BugReporter',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: String(title || 'Bug Report').slice(0, 200),
+        body: String(body || ''),
+        labels: Array.isArray(labels) ? labels : ['bug'],
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.message || `HTTP ${res.status}` };
+    }
+    return { ok: true, number: data.number, url: data.html_url };
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+});
 
 ipcMain.handle('get-app-version', () => ({
   version: app.getVersion(),

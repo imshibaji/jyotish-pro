@@ -20,6 +20,13 @@ contextBridge.exposeInMainWorld('desktop', {
   downloadUpdate: () => ipcRenderer.invoke('download-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  getSystemInfo: () => ipcRenderer.invoke('get-system-info'),
+  submitGithubIssue: (payload) => ipcRenderer.invoke('submit-github-issue', payload),
+  onBugCaptured: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('bug-captured', handler);
+    return () => ipcRenderer.removeListener('bug-captured', handler);
+  },
   onUpdateStatus: (cb) => {
     const handler = (_e, data) => cb(data);
     ipcRenderer.on('update-status', handler);

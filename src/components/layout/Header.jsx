@@ -1,10 +1,17 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { getCapturedBugs } from '../../utils/bugTracker';
 import logoImg from '../../assets/logo.png';
 import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 
-export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev }) {
+export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenBug }) {
+  const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
+  useEffect(() => {
+    const sync = () => setBugCount(getCapturedBugs().length);
+    window.addEventListener('jyotish:bug-captured', sync);
+    return () => window.removeEventListener('jyotish:bug-captured', sync);
+  }, []);
   const { lang, setLang, t, tr } = useI18n();
   const { toggleTheme } = useTheme();
   const {
@@ -72,6 +79,20 @@ export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev }) {
             }`}
           >
             {tr('AI চ্যাটবট')}
+          </button>
+          <button
+            id="btn-bug-report"
+            type="button"
+            onClick={onOpenBug}
+            title={tr('বাগ রিপোর্ট ও GitHub ইস্যু ট্র্যাকার')}
+            className="btn-ghost relative py-1 text-xs font-semibold"
+          >
+            <span>{tr('বাগ রিপোর্ট')}</span>
+            {bugCount > 0 && (
+              <span className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                {bugCount}
+              </span>
+            )}
           </button>
           <button
             id="btn-dev-opts"

@@ -14,6 +14,8 @@ import ModeTabs from './components/layout/ModeTabs';
 import SubTabs from './components/layout/SubTabs';
 import RashiTransitExplorer from './components/common/RashiTransitExplorer';
 import DeveloperModal from './components/modals/DeveloperModal';
+import BugReportModal from './components/modals/BugReportModal';
+import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
 
 import ChartTab from './components/classic/ChartTab';
@@ -293,6 +295,7 @@ function UpdateBanner() {
 
 function MainWorkspace() {
   const [devOpen, setDevOpen] = useState(false);
+  const [bugOpen, setBugOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const { t, tr } = useI18n();
   const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
@@ -305,6 +308,7 @@ function MainWorkspace() {
       <Header
         aiOpen={aiOpen}
         onOpenDev={() => setDevOpen(true)}
+        onOpenBug={() => setBugOpen(true)}
         onOpenAi={() => { if (life) setAiOpen((v) => !v); }}
         onCloseAi={() => setAiOpen(false)}
       />
@@ -409,6 +413,8 @@ function MainWorkspace() {
 
       <UpdateBanner />
 
+      <BugReportModal open={bugOpen} onClose={() => setBugOpen(false)} />
+
       <DeveloperModal
         open={devOpen}
         onClose={() => setDevOpen(false)}
@@ -426,6 +432,9 @@ class RootErrorBoundary extends React.Component {
   static getDerivedStateFromError(error) {
     return { error };
   }
+  componentDidCatch(error, info) {
+    captureBug('React.ErrorBoundary', error, { stack: info?.componentStack || error?.stack });
+  }
   render() {
     if (this.state.error) {
       return (
@@ -435,13 +444,27 @@ class RootErrorBoundary extends React.Component {
             <pre className="mb-4 max-h-48 overflow-auto rounded bg-stone-100 p-3 text-xs dark:bg-slate-950">
               {String(this.state.error?.stack || this.state.error?.message || this.state.error)}
             </pre>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="rounded-lg bg-saffron-600 px-4 py-2 text-xs font-semibold text-white"
-            >
-              Reload App
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="rounded-lg bg-saffron-600 px-4 py-2 text-xs font-semibold text-white"
+              >
+                Reload App
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const errText = String(this.state.error?.stack || this.state.error?.message || this.state.error);
+                  const url = `${APP_META.githubRepoUrl}/issues/new?title=${encodeURIComponent('[Crash] ' + String(this.state.error?.message || 'App Error').slice(0, 80))}&labels=bug&body=${encodeURIComponent('### Crash Report (v' + APP_META.version + ')\n```\n' + errText.slice(0, 2000) + '\n```')}`;
+                  if (window.desktop?.openExternal) window.desktop.openExternal(url);
+                  else window.open(url, '_blank', 'noopener,noreferrer');
+                }}
+                className="rounded-lg border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-800 dark:border-slate-700 dark:text-slate-200"
+              >
+                Report Bug on GitHub ↗
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -452,6 +475,7 @@ class RootErrorBoundary extends React.Component {
 
 export default function App() {
   useEffect(() => {
+    initBugTracker();
     hydrateAiConfigFromDesktop();
     hydrateChatsFromDesktop();
   }, []);
