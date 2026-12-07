@@ -232,8 +232,9 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
     {
       mcpServers: {
         jyotish: {
-          command: 'node',
+          command: status.mcpCommand || 'node',
           args: [status.mcpScriptPath || 'server/mcp.js'],
+          ...(status.mcpEnv ? { env: status.mcpEnv } : {}),
         },
       },
     },

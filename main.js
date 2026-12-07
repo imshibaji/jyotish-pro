@@ -118,7 +118,9 @@ function getDevServerInfo() {
     port,
     url,
     mcpUrl: `${url}/mcp`,
+    mcpCommand: app.isPackaged ? process.execPath : 'node',
     mcpScriptPath: path.join(__dirname, 'server', 'mcp.js'),
+    mcpEnv: app.isPackaged ? { ELECTRON_RUN_AS_NODE: '1' } : undefined,
   };
 }
 
