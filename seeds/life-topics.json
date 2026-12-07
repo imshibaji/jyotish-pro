@@ -1,0 +1,351 @@
+[
+  {
+    "key": "marriage",
+    "label": {
+      "bn": "Marriage Timing",
+      "hi": "Marriage Timing",
+      "en": "Marriage Timing"
+    },
+    "houses": [
+      2,
+      7,
+      11
+    ],
+    "karakas": [
+      "Shukra",
+      "Guru"
+    ],
+    "practicalAdvice": {
+      "bn": [
+        "Expand introductions through family and trusted friends or relatives",
+        "Clarify your own expectations along with financial and emotional readiness",
+        "Have open conversations about values, family, and career before marriage",
+        "Make decisions based on character and behavior, not charts alone"
+      ],
+      "hi": [
+        "Expand introductions through family and trusted friends or relatives",
+        "Clarify your own expectations along with financial and emotional readiness",
+        "Have open conversations about values, family, and career before marriage",
+        "Make decisions based on character and behavior, not charts alone"
+      ],
+      "en": [
+        "Expand introductions through family and trusted friends or relatives",
+        "Clarify your own expectations along with financial and emotional readiness",
+        "Have open conversations about values, family, and career before marriage",
+        "Make decisions based on character and behavior, not charts alone"
+      ]
+    }
+  },
+  {
+    "key": "spouse",
+    "label": {
+      "bn": "spouse",
+      "hi": "spouse",
+      "en": "spouse"
+    },
+    "houses": [],
+    "karakas": [],
+    "practicalAdvice": {
+      "bn": [],
+      "hi": [],
+      "en": []
+    }
+  },
+  {
+    "key": "children",
+    "label": {
+      "bn": "Favorable Time for Children",
+      "hi": "Favorable Time for Children",
+      "en": "Favorable Time for Children"
+    },
+    "houses": [
+      5,
+      9,
+      2
+    ],
+    "karakas": [
+      "Guru"
+    ],
+    "practicalAdvice": {
+      "bn": [
+        "Both partners should maintain regular health checkups and a healthy lifestyle",
+        "If delayed, consult a gynecologist or fertility specialist rather than relying solely on astrology",
+        "Reduce mental stress and maintain regular sleep and exercise"
+      ],
+      "hi": [
+        "Both partners should maintain regular health checkups and a healthy lifestyle",
+        "If delayed, consult a gynecologist or fertility specialist rather than relying solely on astrology",
+        "Reduce mental stress and maintain regular sleep and exercise"
+      ],
+      "en": [
+        "Both partners should maintain regular health checkups and a healthy lifestyle",
+        "If delayed, consult a gynecologist or fertility specialist rather than relying solely on astrology",
+        "Reduce mental stress and maintain regular sleep and exercise"
+      ]
+    }
+  },
+  {
+    "key": "career",
+    "label": {
+      "bn": "Career Growth / Transition Period",
+      "hi": "Career Growth / Transition Period",
+      "en": "Career Growth / Transition Period"
+    },
+    "houses": [
+      10,
+      6,
+      11
+    ],
+    "karakas": [
+      "Shani",
+      "Surya"
+    ],
+    "practicalAdvice": {
+      "bn": [
+        "Upgrade skills and keep your resume or portfolio up to date",
+        "Prepare steadily for government exams while keeping private-sector or business options open",
+        "Submit a set number of applications and network every week",
+        "If starting a business, test it on a small scale with limited risk first"
+      ],
+      "hi": [
+        "Upgrade skills and keep your resume or portfolio up to date",
+        "Prepare steadily for government exams while keeping private-sector or business options open",
+        "Submit a set number of applications and network every week",
+        "If starting a business, test it on a small scale with limited risk first"
+      ],
+      "en": [
+        "Upgrade skills and keep your resume or portfolio up to date",
+        "Prepare steadily for government exams while keeping private-sector or business options open",
+        "Submit a set number of applications and network every week",
+        "If starting a business, test it on a small scale with limited risk first"
+      ]
+    }
+  },
+  {
+    "key": "health",
+    "label": {
+      "bn": "Period of Health Stress",
+      "hi": "Period of Health Stress",
+      "en": "Period of Health Stress"
+    },
+    "houses": [
+      6,
+      8,
+      12
+    ],
+    "karakas": [],
+    "practicalAdvice": {
+      "bn": [
+        "Get regular health checkups and follow medical advice",
+        "Maintain regular sleep, diet, and exercise habits",
+        "Talk to a counselor or someone you trust during mental stress",
+        "Never stop medical treatment to rely only on remedies"
+      ],
+      "hi": [
+        "Get regular health checkups and follow medical advice",
+        "Maintain regular sleep, diet, and exercise habits",
+        "Talk to a counselor or someone you trust during mental stress",
+        "Never stop medical treatment to rely only on remedies"
+      ],
+      "en": [
+        "Get regular health checkups and follow medical advice",
+        "Maintain regular sleep, diet, and exercise habits",
+        "Talk to a counselor or someone you trust during mental stress",
+        "Never stop medical treatment to rely only on remedies"
+      ]
+    }
+  },
+  {
+    "key": "father",
+    "label": {
+      "bn": "Period of Stress Concerning Father / Father's Health",
+      "hi": "Period of Stress Concerning Father / Father's Health",
+      "en": "Period of Stress Concerning Father / Father's Health"
+    },
+    "houses": [
+      2,
+      4,
+      8
+    ],
+    "karakas": [],
+    "practicalAdvice": {
+      "bn": [
+        "Ensure father gets regular checkups and takes prescribed medications",
+        "Spend quality time together and offer emotional companionship",
+        "Keep health insurance and emergency contacts ready"
+      ],
+      "hi": [
+        "Ensure father gets regular checkups and takes prescribed medications",
+        "Spend quality time together and offer emotional companionship",
+        "Keep health insurance and emergency contacts ready"
+      ],
+      "en": [
+        "Ensure father gets regular checkups and takes prescribed medications",
+        "Spend quality time together and offer emotional companionship",
+        "Keep health insurance and emergency contacts ready"
+      ]
+    }
+  },
+  {
+    "key": "mother",
+    "label": {
+      "bn": "Period of Stress Concerning Mother / Mother's Health",
+      "hi": "Period of Stress Concerning Mother / Mother's Health",
+      "en": "Period of Stress Concerning Mother / Mother's Health"
+    },
+    "houses": [
+      9,
+      11,
+      3
+    ],
+    "karakas": [],
+    "practicalAdvice": {
+      "bn": [
+        "Ensure mother gets regular checkups and takes prescribed medications",
+        "Spend quality time together and offer emotional companionship",
+        "Keep health insurance and emergency contacts ready"
+      ],
+      "hi": [
+        "Ensure mother gets regular checkups and takes prescribed medications",
+        "Spend quality time together and offer emotional companionship",
+        "Keep health insurance and emergency contacts ready"
+      ],
+      "en": [
+        "Ensure mother gets regular checkups and takes prescribed medications",
+        "Spend quality time together and offer emotional companionship",
+        "Keep health insurance and emergency contacts ready"
+      ]
+    }
+  },
+  {
+    "key": "friends",
+    "label": {
+      "bn": "Time of New Friendships & Social Support",
+      "hi": "Time of New Friendships & Social Support",
+      "en": "Time of New Friendships & Social Support"
+    },
+    "houses": [
+      11,
+      7
+    ],
+    "karakas": [
+      "Budha"
+    ],
+    "practicalAdvice": {
+      "bn": [
+        "Stay in regular touch and express gratitude",
+        "Keep financial transactions with friends clear and documented",
+        "When misunderstandings arise, talk directly and calmly"
+      ],
+      "hi": [
+        "Stay in regular touch and express gratitude",
+        "Keep financial transactions with friends clear and documented",
+        "When misunderstandings arise, talk directly and calmly"
+      ],
+      "en": [
+        "Stay in regular touch and express gratitude",
+        "Keep financial transactions with friends clear and documented",
+        "When misunderstandings arise, talk directly and calmly"
+      ]
+    }
+  },
+  {
+    "key": "siblings",
+    "label": {
+      "bn": "ভালো Harmony & Support with Siblings",
+      "hi": "अच्छा Harmony & Support with Siblings",
+      "en": "Good Harmony & Support with Siblings"
+    },
+    "houses": [
+      3,
+      11
+    ],
+    "karakas": [
+      "Mangal"
+    ],
+    "practicalAdvice": {
+      "bn": [
+        "Keep property or financial matters clear and documented in advance",
+        "In disputes, involve a neutral elder as mediator",
+        "Check in regularly and share small gifts or time together"
+      ],
+      "hi": [
+        "Keep property or financial matters clear and documented in advance",
+        "In disputes, involve a neutral elder as mediator",
+        "Check in regularly and share small gifts or time together"
+      ],
+      "en": [
+        "Keep property or financial matters clear and documented in advance",
+        "In disputes, involve a neutral elder as mediator",
+        "Check in regularly and share small gifts or time together"
+      ]
+    }
+  },
+  {
+    "key": "relatives",
+    "label": {
+      "bn": "Increased Support & Bonding with Relatives",
+      "hi": "Increased Support & Bonding with Relatives",
+      "en": "Increased Support & Bonding with Relatives"
+    },
+    "houses": [
+      3,
+      4,
+      11
+    ],
+    "karakas": [],
+    "practicalAdvice": {
+      "bn": [
+        "Avoid unnecessary arguments and family gossip",
+        "Set clear boundaries: help when possible, but think carefully before lending or co-signing",
+        "Attending family gatherings helps keep relationships cordial"
+      ],
+      "hi": [
+        "Avoid unnecessary arguments and family gossip",
+        "Set clear boundaries: help when possible, but think carefully before lending or co-signing",
+        "Attending family gatherings helps keep relationships cordial"
+      ],
+      "en": [
+        "Avoid unnecessary arguments and family gossip",
+        "Set clear boundaries: help when possible, but think carefully before lending or co-signing",
+        "Attending family gatherings helps keep relationships cordial"
+      ]
+    }
+  },
+  {
+    "key": "foreign",
+    "label": {
+      "bn": "Opportunities for Foreign Travel or Work Abroad",
+      "hi": "Opportunities for Foreign Travel or Work Abroad",
+      "en": "Opportunities for Foreign Travel or Work Abroad"
+    },
+    "houses": [
+      12,
+      9,
+      3
+    ],
+    "karakas": [
+      "Rahu"
+    ],
+    "practicalAdvice": {
+      "bn": [
+        "Keep your passport and required documents ready in advance",
+        "Focus on language tests (such as IELTS), skills, and certifications",
+        "Verify visa rules on official government or embassy websites",
+        "Be cautious of agents promising guarantees or demanding large upfront fees"
+      ],
+      "hi": [
+        "Keep your passport and required documents ready in advance",
+        "Focus on language tests (such as IELTS), skills, and certifications",
+        "Verify visa rules on official government or embassy websites",
+        "Be cautious of agents promising guarantees or demanding large upfront fees"
+      ],
+      "en": [
+        "Keep your passport and required documents ready in advance",
+        "Focus on language tests (such as IELTS), skills, and certifications",
+        "Verify visa rules on official government or embassy websites",
+        "Be cautious of agents promising guarantees or demanding large upfront fees"
+      ]
+    }
+  }
+]

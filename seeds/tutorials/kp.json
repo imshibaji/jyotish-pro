@@ -1,0 +1,178 @@
+{
+  "id": "kp",
+  "title": {
+    "bn": "KP জ্যোতিষ (কৃষ্ণমূর্তি পদ্ধতি)",
+    "en": "KP Astrology (Krishnamurti Paddhati)",
+    "hi": "KP ज्योतिष (कृष्णमूर्ति पद्धति)"
+  },
+  "lessons": [
+    {
+      "id": "kp-basics",
+      "step": 1,
+      "title": {
+        "bn": "KP পদ্ধতি ও প্ল্যানেট-স্টার-সাব নীতি",
+        "en": "KP Basics & the Planet–Star–Sub Rule",
+        "hi": "KP मूल नियम और ग्रह–नक्षत्र–सब सिद्धांत"
+      },
+      "summary": {
+        "bn": "KP জ্যোতিষে প্রতিটি রাশি ও নক্ষত্রকে ৯টি সাব-ডিভিশনে ভাগ করা হয়। সাব-লর্ডই চূড়ান্ত ফলাফল নির্ধারণ করে।",
+        "en": "KP divides each Nakshatra into 9 unequal Sub-divisions. The Sub-Lord is the final decision maker.",
+        "hi": "KP में प्रत्येक नक्षत्र को 9 असमान सब-भागों में बाँटा जाता है। सब-लॉर्ड ही अंतिम परिणाम तय करता है।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "KP-এর সোনালি সূত্র (Golden Rule)",
+            "en": "The Golden Rule of KP",
+            "hi": "KP का स्वर्णिम नियम"
+          },
+          "points": {
+            "bn": [
+              "১. গ্রহ (Planet): কোন বিষয়ে বা কোন উৎস থেকে ফল আসবে তা দেখায়।",
+              "২. নক্ষত্রপতি (Star-Lord): গ্রহটি বাস্তবে কোন ভাবের ফল দেবে তা নির্ধারণ করে।",
+              "৩. সাব-লর্ড (Sub-Lord): সেই ফলটি হ্যাঁ হবে না না হবে (শুভ না অশুভ)—তা চূড়ান্ত করে।",
+              "প্লাসিডাস কাস্প: সমান ৩০° ঘরের বদলে KP-তে অক্ষাংশ অনুযায়ী অসম কাস্প (Cusp) ব্যবহার হয়।"
+            ],
+            "en": [
+              "1. Planet: Indicates the source or nature of the result.",
+              "2. Star-Lord (Nakshatra Lord): Delivers the actual houses signified.",
+              "3. Sub-Lord: Decides the final quality—Yes (supportive) or No (denial/obstacle).",
+              "Placidus Cusps: KP uses latitude-adjusted unequal house cusps rather than equal 30° houses."
+            ],
+            "hi": [
+              "1. ग्रह: परिणाम के स्रोत को दर्शाता है।",
+              "2. नक्षत्र स्वामी (Star-Lord): वास्तविक फल किन भावों का मिलेगा, यह तय करता है।",
+              "3. सब-लॉर्ड (Sub-Lord): अंतिम निर्णय (हाँ या ना, शुभ या अशुभ) देता है।",
+              "प्लैसिडस कस्प: KP में समान 30° भावों के बजाय अक्षांश आधारित कस्प उपयोग होते हैं।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "অ্যাপে \"KP পদ্ধতি → KP চার্ট\" ট্যাবে গিয়ে লগ্ন ও ৭ম কাস্পের স্টার-লর্ড এবং সাব-লর্ড দেখুন।",
+        "en": "Open \"KP System → KP Chart\" and inspect the Star-Lord and Sub-Lord of the 1st and 7th cusps.",
+        "hi": "\"KP पद्धति → KP चार्ट\" में जाकर 1ले और 7वें कस्प के स्टार-लॉर्ड व सब-लॉर्ड देखें।"
+      }
+    },
+    {
+      "id": "kp-significators",
+      "step": 2,
+      "title": {
+        "bn": "৪-স্তরের সিগনিফিকেটর ও বিষয়ভিত্তিক নিয়ম",
+        "en": "4-Fold Significators & Topic House Groups",
+        "hi": "4-स्तरीय कारक और विषयवार भाव नियम"
+      },
+      "summary": {
+        "bn": "কোন গ্রহ কোন ভাবের সূচক তা ৪টি স্তরে বিচার হয় এবং প্রতিটি প্রশ্নের জন্য নির্দিষ্ট অনুকূল ও প্রতিকূল ভাব থাকে।",
+        "en": "Significators are ranked in 4 levels of strength, and each life topic has specific favorable and opposing houses.",
+        "hi": "ग्रह किन भावों के कारक हैं यह 4 स्तरों में देखा जाता है, और हर विषय के अनुकूल व प्रतिकूल भाव तय होते हैं।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "সিগনিফিকেটরের ৪টি স্তর (শক্তিশালী থেকে সাধারণ)",
+            "en": "4 Levels of Significators (Strongest to Weakest)",
+            "hi": "कारकों के 4 स्तर (प्रबल से सामान्य)"
+          },
+          "points": {
+            "bn": [
+              "১ম স্তর: কোনো ভাবে স্থিত গ্রহের নক্ষত্রে থাকা গ্রহ (সবচেয়ে শক্তিশালী)।",
+              "২য় স্তর: সেই ভাবে নিজে স্থিত গ্রহ।",
+              "৩য় স্তর: ভাবপতির নক্ষত্রে থাকা গ্রহ।",
+              "৪র্থ স্তর: নিজেই সেই ভাবের অধিপতি।"
+            ],
+            "en": [
+              "Level 1: Planet in the star of an occupant of that house (Strongest).",
+              "Level 2: Planet occupying that house.",
+              "Level 3: Planet in the star of the house owner.",
+              "Level 4: Owner of that house."
+            ],
+            "hi": [
+              "स्तर 1: किसी भाव में स्थित ग्रह के नक्षत्र में स्थित ग्रह (सबसे प्रबल)।",
+              "स्तर 2: उस भाव में स्वयं स्थित ग्रह।",
+              "स्तर 3: भावेश के नक्षत्र में स्थित ग्रह।",
+              "स्तर 4: स्वयं उस भाव का स्वामी।"
+            ]
+          }
+        },
+        {
+          "heading": {
+            "bn": "প্রধান বিষয়ের KP ভাব সংমিশ্রণ",
+            "en": "Key KP House Combinations",
+            "hi": "प्रमुख विषयों के KP भाव संयोजन"
+          },
+          "points": {
+            "bn": [
+              "বিবাহ: ২, ৭, ১১ (অনুকূল) | ১, ৬, ১০ (বাধা/বিচ্ছেদ)",
+              "কর্ম ও চাকরি: ২, ৬, ১০, ১১ (অনুকূল) | ৫, ৮, ১২ (পরিবর্তন/চাপ)",
+              "বিদেশ যাত্রা: ৩, ৯, ১২ (অনুকূল) | ২, ৪, ১১ (স্বদেশে থাকা)",
+              "সন্তান: ২, ৫, ১১ (অনুকূল) | ১, ৪, ১০ (বিলম্ব)"
+            ],
+            "en": [
+              "Marriage: 2, 7, 11 (Supportive) | 1, 6, 10 (Delay/Separation)",
+              "Career & Job: 2, 6, 10, 11 (Supportive) | 5, 8, 12 (Job change/Pressure)",
+              "Foreign Travel: 3, 9, 12 (Supportive) | 2, 4, 11 (Home settlement)",
+              "Children: 2, 5, 11 (Supportive) | 1, 4, 10 (Delay)"
+            ],
+            "hi": [
+              "विवाह: 2, 7, 11 (अनुकूल) | 1, 6, 10 (बाधा/अलगाव)",
+              "करियर/नौकरी: 2, 6, 10, 11 (अनुकूल) | 5, 8, 12 (बदलाव/दबाव)",
+              "विदेश यात्रा: 3, 9, 12 (अनुकूल) | 2, 4, 11 (स्वदेश निवास)",
+              "संतान: 2, 5, 11 (अनुकूल) | 1, 4, 10 (विलंब)"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "\"KP সিগনিফিকেটর\" ও \"KP ভবিষ্যৎফল\" ট্যাবে গিয়ে কোন কোন বিষয় সবুজ (প্রতিশ্রুত) তা দেখুন।",
+        "en": "Check \"KP Significators\" and \"KP Prediction\" to see which life topics are promised in green.",
+        "hi": "\"KP कारक\" और \"KP भविष्यफल\" टैब में देखें कि कौन से विषय हरे (शुभ) दिख रहे हैं।"
+      }
+    },
+    {
+      "id": "kp-horary",
+      "step": 3,
+      "title": {
+        "bn": "KP হোরারি (১–২৪৯) ও রুলিং প্ল্যানেটস",
+        "en": "KP Horary (1–249) & Ruling Planets",
+        "hi": "KP होरेरी (1–249) और शासक ग्रह"
+      },
+      "summary": {
+        "bn": "জন্মসময় না থাকলেও ১ থেকে ২৪৯-এর মধ্যে যেকোনো নম্বর দিয়ে তাৎক্ষণিক প্রশ্ন-কুণ্ডলী বিচার করা যায়।",
+        "en": "Even without birth details, any number from 1 to 249 generates an instant Horary chart for Yes/No answers.",
+        "hi": "जन्म समय न होने पर भी 1 से 249 के बीच कोई भी संख्या चुनकर प्रश्न कुंडली से तुरंत उत्तर पाया जा सकता है।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "হোরারি বিচারের ধাপ",
+            "en": "Steps to Judge a Horary Chart",
+            "hi": "होरेरी कुंडली देखने के चरण"
+          },
+          "points": {
+            "bn": [
+              "১. মনে মনে স্পষ্ট প্রশ্ন ভেবে ১–২৪৯-এর মধ্যে একটি সংখ্যা বেছে নিন।",
+              "২. প্রশ্নের বিষয় অনুযায়ী মূল কাস্প (যেমন বিবাহের জন্য ৭ম, চাকরির জন্য ৬ষ্ঠ/১০ম) দেখুন।",
+              "৩. সেই কাস্পের সাব-লর্ড অনুকূল ভাবের সূচক হলে উত্তর \"হ্যাঁ\", এবং চলমান দশা-অন্তর রুলিং প্ল্যানেটের সাথে মিললে দ্রুত ফল মেলে।"
+            ],
+            "en": [
+              "1. Think clearly of one specific question and pick a number from 1 to 249.",
+              "2. Check the primary cusp for that topic (e.g., 7th for marriage, 6th/10th for job).",
+              "3. If that cusp’s Sub-Lord signifies favorable houses, the answer is Yes; Ruling Planets confirm timing."
+            ],
+            "hi": [
+              "1. मन में एक स्पष्ट प्रश्न सोचें और 1 से 249 के बीच एक संख्या चुनें।",
+              "2. विषय के अनुसार मुख्य कस्प (जैसे विवाह के लिए 7वाँ, नौकरी के लिए 6ठा/10वाँ) देखें।",
+              "3. यदि उस कस्प का सब-लॉर्ड अनुकूल भावों का कारक है तो उत्तर हाँ होगा, और शासक ग्रह समय तय करते हैं।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "\"KP হোরারি\" ট্যাবে গিয়ে যেকোনো একটি নম্বর (যেমন ১০৮) ও বিষয় বেছে নিয়ে ফলাফল পরীক্ষা করুন।",
+        "en": "Open the \"KP Horary\" tab, enter a number like 108, choose a topic, and examine the verdict.",
+        "hi": "\"KP होरेरी\" टैब में 108 जैसी कोई संख्या और विषय चुनकर परिणाम देखें।"
+      }
+    }
+  ]
+}

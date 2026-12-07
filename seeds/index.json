@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "app": "Jyotish Pro",
+    "version": "1.0.38",
+    "languages": [
+      "bn",
+      "hi",
+      "en"
+    ],
+    "generatedAt": "2026-12-07T19:14:52.008Z",
+    "counts": {
+      "rashis": 12,
+      "planets": 9,
+      "houses": 12,
+      "nakshatras": 27,
+      "nakshatraPadas": 108,
+      "lifeTopics": 11,
+      "kpTopics": 8,
+      "transits": 9,
+      "numerologyNumbers": 9,
+      "numerologyPlanes": 8,
+      "tutorialModules": 5,
+      "tutorialLessons": 30
+    }
+  },
+  "files": {
+    "rashis": "rashis.json",
+    "planets": "planets.json",
+    "houses": "houses.json",
+    "nakshatras": "nakshatras.json",
+    "lifeTopics": "life-topics.json",
+    "kpTopics": "kp-topics.json",
+    "transits": "transits.json",
+    "numerology": "numerology.json",
+    "tutorials": [
+      "tutorials/vedic.json",
+      "tutorials/kp.json",
+      "tutorials/numerology.json",
+      "tutorials/matchmaking.json",
+      "tutorials/vargas.json"
+    ]
+  }
+}

@@ -58,6 +58,7 @@ export const TOPIC_TITLE = {
   spouse: 'জীবনসঙ্গী',
   children: 'সন্তান',
   career: 'কর্ম ও জীবিকা',
+  education: 'শিক্ষা ও পড়াশোনার বিষয়',
   health: 'স্বাস্থ্য',
   father: 'বাবা',
   mother: 'মা',

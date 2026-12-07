@@ -1,0 +1,197 @@
+[
+  {
+    "key": "marriage",
+    "label": {
+      "bn": "Marriage",
+      "hi": "Marriage",
+      "en": "Marriage"
+    },
+    "cusp": 7,
+    "goodHouses": [
+      2,
+      7,
+      11
+    ],
+    "badHouses": [
+      1,
+      6,
+      10
+    ],
+    "rule": {
+      "bn": "7th cusp Sub-Lord signifying houses 2, 7, 11 promises marriage; 1, 6, 10 indicates obstacles or delay",
+      "hi": "7th cusp Sub-Lord signifying houses 2, 7, 11 promises marriage; 1, 6, 10 indicates obstacles or delay",
+      "en": "7th cusp Sub-Lord signifying houses 2, 7, 11 promises marriage; 1, 6, 10 indicates obstacles or delay"
+    }
+  },
+  {
+    "key": "children",
+    "label": {
+      "bn": "Children",
+      "hi": "Children",
+      "en": "Children"
+    },
+    "cusp": 5,
+    "goodHouses": [
+      2,
+      5,
+      11
+    ],
+    "badHouses": [
+      1,
+      4,
+      10
+    ],
+    "rule": {
+      "bn": "5th cusp Sub-Lord signifying houses 2, 5, 11 promises children; 1, 4, 10 indicates obstacles",
+      "hi": "5th cusp Sub-Lord signifying houses 2, 5, 11 promises children; 1, 4, 10 indicates obstacles",
+      "en": "5th cusp Sub-Lord signifying houses 2, 5, 11 promises children; 1, 4, 10 indicates obstacles"
+    }
+  },
+  {
+    "key": "career",
+    "label": {
+      "bn": "Career & Work",
+      "hi": "Career & Work",
+      "en": "Career & Work"
+    },
+    "cusp": 10,
+    "goodHouses": [
+      2,
+      6,
+      10,
+      11
+    ],
+    "badHouses": [
+      5,
+      8,
+      9,
+      12
+    ],
+    "rule": {
+      "bn": "10th cusp Sub-Lord signifying houses 2, 6, 10, 11 brings career success; 5, 8, 9, 12 indicates setbacks or job change",
+      "hi": "10th cusp Sub-Lord signifying houses 2, 6, 10, 11 brings career success; 5, 8, 9, 12 indicates setbacks or job change",
+      "en": "10th cusp Sub-Lord signifying houses 2, 6, 10, 11 brings career success; 5, 8, 9, 12 indicates setbacks or job change"
+    }
+  },
+  {
+    "key": "money",
+    "label": {
+      "bn": "Wealth & Income",
+      "hi": "Wealth & Income",
+      "en": "Wealth & Income"
+    },
+    "cusp": 2,
+    "goodHouses": [
+      2,
+      6,
+      10,
+      11
+    ],
+    "badHouses": [
+      5,
+      8,
+      12
+    ],
+    "rule": {
+      "bn": "2nd cusp Sub-Lord signifying houses 2, 6, 10, 11 indicates wealth and income; 5, 8, 12 indicates loss or excess expense",
+      "hi": "2nd cusp Sub-Lord signifying houses 2, 6, 10, 11 indicates wealth and income; 5, 8, 12 indicates loss or excess expense",
+      "en": "2nd cusp Sub-Lord signifying houses 2, 6, 10, 11 indicates wealth and income; 5, 8, 12 indicates loss or excess expense"
+    }
+  },
+  {
+    "key": "foreign",
+    "label": {
+      "bn": "Foreign Travel",
+      "hi": "Foreign Travel",
+      "en": "Foreign Travel"
+    },
+    "cusp": 12,
+    "goodHouses": [
+      3,
+      9,
+      12
+    ],
+    "badHouses": [
+      2,
+      4,
+      11
+    ],
+    "rule": {
+      "bn": "12th cusp Sub-Lord signifying houses 3, 9, 12 supports foreign travel; 2, 4, 11 favors staying in homeland",
+      "hi": "12th cusp Sub-Lord signifying houses 3, 9, 12 supports foreign travel; 2, 4, 11 favors staying in homeland",
+      "en": "12th cusp Sub-Lord signifying houses 3, 9, 12 supports foreign travel; 2, 4, 11 favors staying in homeland"
+    }
+  },
+  {
+    "key": "education",
+    "label": {
+      "bn": "Education",
+      "hi": "Education",
+      "en": "Education"
+    },
+    "cusp": 4,
+    "goodHouses": [
+      4,
+      9,
+      11
+    ],
+    "badHouses": [
+      3,
+      8,
+      12
+    ],
+    "rule": {
+      "bn": "4th cusp Sub-Lord signifying houses 4, 9, 11 brings academic success; 3, 8, 12 indicates breaks or obstacles",
+      "hi": "4th cusp Sub-Lord signifying houses 4, 9, 11 brings academic success; 3, 8, 12 indicates breaks or obstacles",
+      "en": "4th cusp Sub-Lord signifying houses 4, 9, 11 brings academic success; 3, 8, 12 indicates breaks or obstacles"
+    }
+  },
+  {
+    "key": "property",
+    "label": {
+      "bn": "Home, Land & Property",
+      "hi": "Home, Land & Property",
+      "en": "Home, Land & Property"
+    },
+    "cusp": 4,
+    "goodHouses": [
+      4,
+      11,
+      12
+    ],
+    "badHouses": [
+      3,
+      5,
+      10
+    ],
+    "rule": {
+      "bn": "4th cusp Sub-Lord signifying houses 4, 11, 12 indicates acquiring property; 3, 5, 10 indicates selling or loss",
+      "hi": "4th cusp Sub-Lord signifying houses 4, 11, 12 indicates acquiring property; 3, 5, 10 indicates selling or loss",
+      "en": "4th cusp Sub-Lord signifying houses 4, 11, 12 indicates acquiring property; 3, 5, 10 indicates selling or loss"
+    }
+  },
+  {
+    "key": "health",
+    "label": {
+      "bn": "Health",
+      "hi": "Health",
+      "en": "Health"
+    },
+    "cusp": 1,
+    "goodHouses": [
+      1,
+      5,
+      11
+    ],
+    "badHouses": [
+      6,
+      8,
+      12
+    ],
+    "rule": {
+      "bn": "1st cusp Sub-Lord signifying houses 1, 5, 11 indicates good health; 6, 8, 12 calls for extra health care (not a medical diagnosis)",
+      "hi": "1st cusp Sub-Lord signifying houses 1, 5, 11 indicates good health; 6, 8, 12 calls for extra health care (not a medical diagnosis)",
+      "en": "1st cusp Sub-Lord signifying houses 1, 5, 11 indicates good health; 6, 8, 12 calls for extra health care (not a medical diagnosis)"
+    }
+  }
+]

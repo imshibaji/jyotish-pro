@@ -1,0 +1,103 @@
+{
+  "id": "numerology",
+  "title": {
+    "bn": "সংখ্যাতত্ত্ব (লু-শু ও বৈদিক)",
+    "en": "Numerology (Lo Shu & Vedic)",
+    "hi": "अंकज्योतिष (लो-शू और वैदिक)"
+  },
+  "lessons": [
+    {
+      "id": "num-driver-conductor",
+      "step": 1,
+      "title": {
+        "bn": "মূলাঙ্ক (Driver) ও ভাগ্যাঙ্ক (Conductor)",
+        "en": "Root (Driver) & Destiny (Conductor) Numbers",
+        "hi": "मूलांक (Driver) और भाग्यांक (Conductor)"
+      },
+      "summary": {
+        "bn": "জন্মদিনের তারিখ থেকে মূলাঙ্ক এবং সম্পূর্ণ জন্মতারিখের যোগফল থেকে ভাগ্যাঙ্ক নির্ণয় করা হয়।",
+        "en": "Root number comes from your birth day; Destiny number comes from summing your full birth date.",
+        "hi": "जन्म दिन से मूलांक और पूरी जन्म तिथि के योग से भाग्यांक निकाला जाता है।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "গণনা ও গ্রহ অধিপতি (১–৯)",
+            "en": "Calculation & Planetary Rulers (1–9)",
+            "hi": "गणना और ग्रह स्वामी (1–9)"
+          },
+          "points": {
+            "bn": [
+              "মূলাঙ্ক: শুধু দিনের সংখ্যা যোগ করে ১ অঙ্কে আনুন (যেমন ১৪ তারিখ → ১+৪ = ৫)।",
+              "ভাগ্যাঙ্ক: দিন + মাস + বছর সব অঙ্ক যোগ করে ১ অঙ্কে আনুন।",
+              "১ = সূর্য · ২ = চন্দ্র · ৩ = বৃহস্পতি · ৪ = রাহু · ৫ = বুধ · ৬ = শুক্র · ৭ = কেতু · ৮ = শনি · ৯ = মঙ্গল।"
+            ],
+            "en": [
+              "Root (Driver): Reduce only the birth day to a single digit (e.g., 14th → 1+4 = 5).",
+              "Destiny (Conductor): Sum all digits of DD + MM + YYYY to a single digit.",
+              "1 = Sun · 2 = Moon · 3 = Jupiter · 4 = Rahu · 5 = Mercury · 6 = Venus · 7 = Ketu · 8 = Saturn · 9 = Mars."
+            ],
+            "hi": [
+              "मूलांक: केवल जन्म दिवस के अंकों को जोड़कर एक अंक बनाएँ (जैसे 14 → 1+4 = 5)।",
+              "भाग्यांक: दिन + माह + वर्ष के सभी अंकों का कुल योग करें।",
+              "1 = सूर्य · 2 = चंद्र · 3 = बृहस्पति · 4 = राहु · 5 = बुध · 6 = शुक्र · 7 = केतु · 8 = शनि · 9 = मंगल।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "\"সংখ্যাতত্ত্ব\" ট্যাবে গিয়ে আপনার মূলাঙ্ক, ভাগ্যাঙ্ক ও কুয়া নম্বর (Kua) মিলিয়ে দেখুন।",
+        "en": "Open the \"Numerology\" tab to view your Driver, Conductor, and Kua numbers.",
+        "hi": "\"अंकज्योतिष\" टैब में अपना मूलांक, भाग्यांक और कुआ नंबर देखें।"
+      }
+    },
+    {
+      "id": "num-loshu",
+      "step": 2,
+      "title": {
+        "bn": "লু-শু গ্রিড, রাজযোগ ও নাম সংখ্যাতত্ত্ব",
+        "en": "Lo Shu Grid, Rajyogs & Name Numerology",
+        "hi": "लो-शू ग्रिड, राजयोग और नाम अंकज्योतिष"
+      },
+      "summary": {
+        "bn": "লু-শু গ্রিডের ৩×৩ ছকে সংখ্যাগুলোর উপস্থিতি মানসিক, আবেগীয় ও ব্যবহারিক শক্তি এবং রাজযোগ দেখায়।",
+        "en": "The 3×3 Lo Shu Grid reveals your planes of strength, Rajyogs, and missing number remedies.",
+        "hi": "3×3 लो-शू ग्रिड आपकी मानसिक, भावनात्मक और व्यावहारिक शक्ति तथा राजयोग दर्शाता है।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "লু-শু গ্রিডের ছক ও রাজযোগ",
+            "en": "Lo Shu Layout & Key Planes",
+            "hi": "लो-शू ग्रिड की संरचना और राजयोग"
+          },
+          "points": {
+            "bn": [
+              "ছক: প্রথম সারি [৪, ৯, ২] (মানসিক) · দ্বিতীয় সারি [৩, ৫, ৭] (আবেগ) · তৃতীয় সারি [৮, ১, ৬] (ব্যবহারিক)।",
+              "গোল্ডেন রাজযোগ (৪-৫-৬): প্রচুর সাফল্য, সৃজনশীলতা ও সম্পদ।",
+              "সিলভার রাজযোগ (২-৫-৮): ভূমি, বাড়ি, স্থাবর সম্পত্তি ও ধৈর্য।",
+              "নামাঙ্ক (Chaldean): নামের বানানের যোগফল মূলাঙ্ক/ভাগ্যাঙ্কের মিত্র সংখ্যায় রাখলে কর্ম ও ব্যবসায় উন্নতি হয়।"
+            ],
+            "en": [
+              "Layout: Top [4, 9, 2] (Mental) · Middle [3, 5, 7] (Emotional) · Bottom [8, 1, 6] (Practical).",
+              "Golden Rajyog (4-5-6): Leadership, creativity, and strong material success.",
+              "Silver Rajyog (2-5-8): Real estate, property, patience, and stability.",
+              "Name Number (Chaldean): Aligning name/business spelling with friendly numbers boosts career & trade."
+            ],
+            "hi": [
+              "संरचना: ऊपर [4, 9, 2] (मानसिक) · मध्य [3, 5, 7] (भावनात्मक) · नीचे [8, 1, 6] (व्यावहारिक)।",
+              "गोल्डन राजयोग (4-5-6): नेतृत्व, रचनात्मकता और भौतिक सफलता।",
+              "सिल्वर राजयोग (2-5-8): भूमि, संपत्ति और स्थिरता।",
+              "नामांक (कैल्डियन): नाम/व्यवसाय की वर्तनी को मित्र अंकों के अनुकूल रखने से प्रगति होती है।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "\"ব্যবসা ও নম্বর মিলান\" ট্যাবে আপনার ফোন নম্বর, গাড়ির নম্বর বা ব্যবসার নাম মিলিয়ে দেখুন।",
+        "en": "Try the \"Business & Number Match\" tab to test your phone, vehicle, or business name compatibility.",
+        "hi": "\"व्यवसाय व नंबर मिलान\" टैब में अपना फ़ोन, वाहन या व्यवसाय का नाम मिलाकर देखें।"
+      }
+    }
+  ]
+}

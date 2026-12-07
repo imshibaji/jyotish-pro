@@ -627,21 +627,80 @@ function childrenNatal(natal) {
 function careerNatal(natal) {
   const l10 = lordOfHouse(natal, 10);
   const h10 = hOf(natal, l10);
-  let govt = 0, priv = 0;
+  const l6 = lordOfHouse(natal, 6);
+  const h6 = hOf(natal, l6);
+  const l7 = lordOfHouse(natal, 7);
+  const h7 = hOf(natal, l7);
+  let govt = 0, priv = 0, jobScore = 0, bizScore = 0;
   const why = [];
+  const jbWhy = [];
   const sunH = hOf(natal, "Surya");
+
   if (["Surya", "Mangal", "Guru", "Chandra"].includes(l10)) { govt++; why.push(`10th lord ${l10} is a royal/authority planet`); }
   if (["Budha", "Shukra", "Rahu", "Shani"].includes(l10)) { priv++; why.push(`10th lord ${l10} leans toward business/service/technology`); }
-  if ([1, 9, 10, 11].includes(sunH) || dignityCode("Surya", natal.bodies.Surya.rashiIdx) !== "normal") { govt++; why.push("Sun is in a strong position"); }
+  if ([1, 9, 10, 11].includes(sunH) || dignityCode("Surya", natal.bodies.Surya.rashiIdx) !== "normal") { govt++; jobScore++; why.push("Sun is in a strong position"); }
   if (occupants(natal, 10).includes("Rahu") || [6, 7, 11].includes(h10)) { priv++; why.push("Rahu / 10th lord placement favors private sector or business"); }
-  if (hOf(natal, "Shani") === 10) { govt++; priv++; why.push("Saturn's 10th house influence: long-term service or high responsibility"); }
+  if (hOf(natal, "Shani") === 10) { govt++; priv++; jobScore++; why.push("Saturn's 10th house influence: long-term service or high responsibility"); }
+
+  // Job (6th) vs Business (7th + Mercury)
+  if ([1, 6, 10, 11].includes(h6) || dignityCode(l6, natal.bodies[l6].rashiIdx) !== "normal") {
+    jobScore += 2;
+    jbWhy.push(`6th lord ${l6} in ${ord(h6)} house supports structured service/employment`);
+  }
+  if (h10 === 6 || occupants(natal, 6).length > 0) {
+    jobScore++;
+    jbWhy.push("Active 6th house favors salaried job or institutional service");
+  }
+  if ([1, 2, 7, 10, 11].includes(h7) || dignityCode(l7, natal.bodies[l7].rashiIdx) !== "normal") {
+    bizScore += 2;
+    jbWhy.push(`7th lord ${l7} in ${ord(h7)} house supports independent business or partnership`);
+  }
+  if (h10 === 7 || h10 === 11 || [1, 2, 5, 7, 10, 11].includes(hOf(natal, "Budha"))) {
+    bizScore++;
+    jbWhy.push(`Mercury (trade Karaka) in ${ord(hOf(natal, "Budha"))} house favors commerce/business`);
+  }
+
   const tendency = govt > priv ? "Stronger inclination toward government or institutional service"
     : priv > govt ? "Stronger inclination toward private sector or business" : "Balanced prospects for both government and private/business roles";
+  const jbVerdict = bizScore > jobScore
+    ? "Job vs Business Verdict: Business / Independent Venture is stronger than a regular salaried Job."
+    : jobScore > bizScore
+    ? "Job vs Business Verdict: Salaried Job / Service is stronger than Business."
+    : "Job vs Business Verdict: Both Job and Business are equally supported (you can start with a job and grow an independent venture).";
+
   return [
     `10th lord ${l10} in ${ord(h10)} house: primary career theme is ${HOUSE_THEME[h10]}.`,
     `${tendency}.`,
+    jbVerdict,
+    ...jbWhy.map(w => `Why (Job/Business): ${w}.`),
     ...why.map(w => `Reason: ${w}.`),
     "Securing government employment also depends on exam performance and job market conditions, not the chart alone.",
+  ];
+}
+
+function educationNatal(natal) {
+  const l4 = lordOfHouse(natal, 4);
+  const l5 = lordOfHouse(natal, 5);
+  const l9 = lordOfHouse(natal, 9);
+  const STREAM_MAP = {
+    Budha: "Commerce, Accounting, Finance, IT, Data Science & Communication",
+    Guru: "Law, Teaching, Management, Economics, Banking & Philosophy",
+    Mangal: "Engineering, Technology, Medicine/Surgery, Defense & Technical Sciences",
+    Shukra: "Arts, Design, Architecture, Media, Literature & Hospitality",
+    Surya: "Administration, Political Science, Medicine & Leadership Studies",
+    Chandra: "Psychology, Biology, Nursing, Hospitality & Social Sciences",
+    Shani: "Civil/Mechanical Engineering, Law, Geology, History & Research",
+    Rahu: "Computer Science, AI, Electronics, Aviation & Foreign Languages",
+    Ketu: "Pure Sciences, Research, Medicine, Mathematics & Spiritual/Occult Studies",
+  };
+  const candidates = [l5, l4, ...occupants(natal, 5), ...occupants(natal, 4), l9];
+  const primary = candidates.find((p) => STREAM_MAP[p]) || "Budha";
+  const secondary = candidates.find((p) => p !== primary && STREAM_MAP[p]);
+  const sText = STREAM_MAP[primary] + (secondary ? ` · Secondary: ${STREAM_MAP[secondary]}` : "");
+  return [
+    `Recommended Study Streams: ${sText}.`,
+    `Why: 5th lord (intellect/degree) is ${l5} in ${ord(hOf(natal, l5))} house and 4th lord (foundation) is ${l4} in ${ord(hOf(natal, l4))} house.`,
+    `Higher education (9th lord ${l9} in ${ord(hOf(natal, l9))} house): supports ${HOUSE_THEME[hOf(natal, l9)]}.`,
   ];
 }
 
@@ -1375,6 +1434,93 @@ function detectTopics(q) {
   return found;
 }
 
+function computeVedicNearTerm(cfg, natal, timeline, nowMs, gender) {
+  const DAY = 86400000;
+  const roles = buildRoles(cfg, natal, gender);
+  const scanEnd = nowMs + 365 * DAY;
+  const allSookshmas = [];
+  const allPratyantars = [];
+
+  for (const per of timeline.periods) {
+    if (per.end <= nowMs || per.start >= scanEnd) continue;
+    const rAn = roles[per.antar];
+    for (const pr of kids(antarNode(per))) {
+      if (pr.end <= nowMs || pr.start >= scanEnd) continue;
+      const rPr = roles[pr.lord];
+      allPratyantars.push({
+        startMs: Math.max(pr.start, nowMs),
+        endMs: Math.min(pr.end, scanEnd),
+        from: fmtDate(Math.max(pr.start, nowMs)),
+        to: fmtDate(Math.min(pr.end, scanEnd)),
+        shortPath: `${per.maha}›${per.antar}›${pr.lord}`,
+        lord: pr.lord,
+        qualifies: Boolean(rPr || (rAn && roles[per.maha])),
+      });
+      for (const sk of kids(pr)) {
+        if (sk.end <= nowMs || sk.start >= scanEnd) continue;
+        const rSk = roles[sk.lord];
+        allSookshmas.push({
+          startMs: Math.max(sk.start, nowMs),
+          endMs: Math.min(sk.end, scanEnd),
+          from: fmtDT(Math.max(sk.start, nowMs)),
+          to: fmtDT(Math.min(sk.end, scanEnd)),
+          shortPath: `${per.antar}›${pr.lord}›${sk.lord}`,
+          lord: sk.lord,
+          qualifies: Boolean(rSk),
+        });
+      }
+    }
+  }
+
+  const nearest = allSookshmas.find((x) => x.qualifies) || allPratyantars.find((x) => x.qualifies) || null;
+  const stripTimes = ({ startMs, endMs, ...rest }) => rest;
+
+  const buildBucket = (days, label, sourceArr, usePratyantar) => {
+    const hEnd = nowMs + days * DAY;
+    const items = sourceArr.filter((x) => x.startMs < hEnd && x.endMs > nowMs);
+    const goodItems = items.filter((x) => x.qualifies);
+    let ratingCode = 'moderate';
+    let verdict = 'Moderate / Mixed';
+    if (goodItems.length > 0 && goodItems.length >= Math.ceil(items.length / 2)) {
+      ratingCode = 'good';
+      verdict = 'Favorable';
+    } else if (goodItems.length === 0) {
+      ratingCode = 'bad';
+      verdict = 'Challenging / Wait';
+    }
+    const unit = usePratyantar ? 'Pratyantar' : 'Sookshma';
+    const summary =
+      ratingCode === 'good'
+        ? `${goodItems.length} favorable ${unit} periods support this topic within the next ${days} days.`
+        : ratingCode === 'moderate'
+        ? `${goodItems.length} supportive ${unit} periods appear alongside mixed phases over the next ${days} days.`
+        : `Current ${unit} periods in the next ${days} days show slower activation; steady effort advised.`;
+
+    return {
+      days,
+      label,
+      ratingCode,
+      verdict,
+      summary,
+      goodCount: goodItems.length,
+      totalCount: items.length,
+      periods: items.slice(0, usePratyantar ? 10 : 8).map(stripTimes),
+    };
+  };
+
+  return {
+    nearest: nearest ? stripTimes(nearest) : null,
+    horizons: {
+      '7d': buildBucket(7, 'Next 1 Week (7 Days)', allSookshmas, false),
+      '14d': buildBucket(14, 'Next 2 Weeks (14 Days)', allSookshmas, false),
+      '30d': buildBucket(30, 'Next 1 Month (30 Days)', allSookshmas, false),
+      '90d': buildBucket(90, 'Next 3 Months (90 Days)', allPratyantars, true),
+      '180d': buildBucket(180, 'Next 6 Months (180 Days)', allPratyantars, true),
+      '365d': buildBucket(365, 'Next 1 Year (365 Days)', allPratyantars, true),
+    },
+  };
+}
+
 function answerTopic(key, ctx) {
   const { natal, timeline, birthMs, nowMs, gender, status, marriageMs } = ctx;
   const cfg = TOPICS[key];
@@ -1385,6 +1531,7 @@ function answerTopic(key, ctx) {
     case "spouse": res.indication = spouseNatal(natal); return res;
     case "children": res.indication = childrenNatal(natal); break;
     case "career": res.indication = careerNatal(natal); break;
+    case "education": res.indication = educationNatal(natal); break;
     case "health": res.indication = healthNatal(natal); break;
     case "father": res.indication = parentNatal(natal, 9, "Father", "Surya"); break;
     case "mother": res.indication = parentNatal(natal, 4, "Mother", "Chandra"); break;
@@ -1430,6 +1577,7 @@ function answerTopic(key, ctx) {
     res.stressPast = s.past;
   }
 
+  res.nearTerm = computeVedicNearTerm(cfg, natal, timeline, nowMs, gender);
   res.remedies = buildRemedies(key, cfg, natal, gender, timeline, nowMs);
   return res;
 }

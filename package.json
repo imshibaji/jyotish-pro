@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.0.38",
+  "version": "1.0.52",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -15,7 +15,7 @@
     "start": "electron .",
     "server": "node server/server.js",
     "dist": "npm run build && electron-builder",
-    "test": "node test/kp-subtable.test.js && node test/kp-chart.test.js && node test/kp-timing.test.js && node test/kp-horary.test.js && node test/numerology-match.test.js",
+    "test": "node test/e2e-integrity.test.js && node test/kp-subtable.test.js && node test/kp-chart.test.js && node test/kp-timing.test.js && node test/kp-horary.test.js && node test/numerology-match.test.js",
     "test:ui": "npm run build && cross-env DBUS_SESSION_BUS_ADDRESS=/dev/null xvfb-run -a electron --no-sandbox --disable-gpu test/electron-kp-test.js",
     "mcp": "node server/mcp.js",
     "start:web": "npm run build && node server/server.js"
@@ -56,7 +56,8 @@
       "dist/**",
       "package.json",
       "build/icon.png",
-      "src/data/**"
+      "src/data/**",
+      "seeds/**"
     ],
     "asarUnpack": [
       "**/node_modules/sweph/**",

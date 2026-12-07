@@ -150,7 +150,7 @@ export default function RashiTransitExplorer() {
 
           <div className="md:col-span-4">
             <span className="label">{tr('সময়ের ব্যবধান (পূর্বাভাস)')}</span>
-            <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {RANGES.map((r) => (
                 <button
                   key={r.id}

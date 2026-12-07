@@ -1,0 +1,269 @@
+[
+  {
+    "planet": {
+      "bn": "Surya",
+      "hi": "Surya",
+      "en": "Surya"
+    },
+    "planetKey": "Surya",
+    "goodHousesFromMoon": [
+      3,
+      6,
+      10,
+      11
+    ],
+    "goodNote": {
+      "bn": "সূর্য in a favorable house boosts confidence, authority, and recognition.",
+      "hi": "सूर्य in a favorable house boosts confidence, authority, and recognition.",
+      "en": "Sun in a favorable house boosts confidence, authority, and recognition."
+    },
+    "moderateNote": {
+      "bn": "মিশ্র authority & workload — steady effort keeps recognition balanced.",
+      "hi": "मिश्रित authority & workload — steady effort keeps recognition balanced.",
+      "en": "Mixed authority & workload — steady effort keeps recognition balanced."
+    },
+    "badNote": {
+      "bn": "সূর্য in a challenging house: avoid ego clashes and take care of vitality.",
+      "hi": "सूर्य in a challenging house: avoid ego clashes and take care of vitality.",
+      "en": "Sun in a challenging house: avoid ego clashes and take care of vitality."
+    }
+  },
+  {
+    "planet": {
+      "bn": "Chandra",
+      "hi": "Chandra",
+      "en": "Chandra"
+    },
+    "planetKey": "Chandra",
+    "goodHousesFromMoon": [
+      1,
+      3,
+      6,
+      7,
+      10,
+      11
+    ],
+    "goodNote": {
+      "bn": "চন্দ্র in a favorable house supports mental peace and emotional balance.",
+      "hi": "चंद्र in a favorable house supports mental peace and emotional balance.",
+      "en": "Moon in a favorable house supports mental peace and emotional balance."
+    },
+    "moderateNote": {
+      "bn": "Neutral emotional pace — routine rest keeps mood steady.",
+      "hi": "Neutral emotional pace — routine rest keeps mood steady.",
+      "en": "Neutral emotional pace — routine rest keeps mood steady."
+    },
+    "badNote": {
+      "bn": "চন্দ্র in a challenging house: guard against restlessness and hasty decisions.",
+      "hi": "चंद्र in a challenging house: guard against restlessness and hasty decisions.",
+      "en": "Moon in a challenging house: guard against restlessness and hasty decisions."
+    }
+  },
+  {
+    "planet": {
+      "bn": "Mangal",
+      "hi": "Mangal",
+      "en": "Mangal"
+    },
+    "planetKey": "Mangal",
+    "goodHousesFromMoon": [
+      3,
+      6,
+      11
+    ],
+    "goodNote": {
+      "bn": "মঙ্গল in a favorable house gives energy, courage, and victory over obstacles.",
+      "hi": "मंगल in a favorable house gives energy, courage, and victory over obstacles.",
+      "en": "Mars in a favorable house gives energy, courage, and victory over obstacles."
+    },
+    "moderateNote": {
+      "bn": "Moderate drive — channel energy into planned tasks rather than debates.",
+      "hi": "Moderate drive — channel energy into planned tasks rather than debates.",
+      "en": "Moderate drive — channel energy into planned tasks rather than debates."
+    },
+    "badNote": {
+      "bn": "মঙ্গল in a challenging house: control anger and avoid unnecessary conflicts.",
+      "hi": "मंगल in a challenging house: control anger and avoid unnecessary conflicts.",
+      "en": "Mars in a challenging house: control anger and avoid unnecessary conflicts."
+    }
+  },
+  {
+    "planet": {
+      "bn": "Budha",
+      "hi": "Budha",
+      "en": "Budha"
+    },
+    "planetKey": "Budha",
+    "goodHousesFromMoon": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      11
+    ],
+    "goodNote": {
+      "bn": "বুধ in a favorable house sharpens intellect, communication, and trade.",
+      "hi": "बुध in a favorable house sharpens intellect, communication, and trade.",
+      "en": "Mercury in a favorable house sharpens intellect, communication, and trade."
+    },
+    "moderateNote": {
+      "bn": "Average communication flow — review details before key agreements.",
+      "hi": "Average communication flow — review details before key agreements.",
+      "en": "Average communication flow — review details before key agreements."
+    },
+    "badNote": {
+      "bn": "বুধ in a challenging house: double-check finances and communication.",
+      "hi": "बुध in a challenging house: double-check finances and communication.",
+      "en": "Mercury in a challenging house: double-check finances and communication."
+    }
+  },
+  {
+    "planet": {
+      "bn": "Guru",
+      "hi": "Guru",
+      "en": "Guru"
+    },
+    "planetKey": "Guru",
+    "goodHousesFromMoon": [
+      2,
+      5,
+      7,
+      9,
+      11
+    ],
+    "goodNote": {
+      "bn": "বৃহস্পতি in a favorable house brings wisdom, luck, growth, and financial support.",
+      "hi": "बृहस्पति in a favorable house brings wisdom, luck, growth, and financial support.",
+      "en": "Jupiter in a favorable house brings wisdom, luck, growth, and financial support."
+    },
+    "moderateNote": {
+      "bn": "Gradual growth — patience and steady learning bring quiet progress.",
+      "hi": "Gradual growth — patience and steady learning bring quiet progress.",
+      "en": "Gradual growth — patience and steady learning bring quiet progress."
+    },
+    "badNote": {
+      "bn": "বৃহস্পতি in a challenging house: plan expenses carefully and stay patient.",
+      "hi": "बृहस्पति in a challenging house: plan expenses carefully and stay patient.",
+      "en": "Jupiter in a challenging house: plan expenses carefully and stay patient."
+    }
+  },
+  {
+    "planet": {
+      "bn": "Shukra",
+      "hi": "Shukra",
+      "en": "Shukra"
+    },
+    "planetKey": "Shukra",
+    "goodHousesFromMoon": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      8,
+      9,
+      11,
+      12
+    ],
+    "goodNote": {
+      "bn": "শুক্র in a favorable house enhances comfort, harmony, and relationships.",
+      "hi": "शुक्र in a favorable house enhances comfort, harmony, and relationships.",
+      "en": "Venus in a favorable house enhances comfort, harmony, and relationships."
+    },
+    "moderateNote": {
+      "bn": "Balanced comfort & ties — avoid overspending while enjoying simple joys.",
+      "hi": "Balanced comfort & ties — avoid overspending while enjoying simple joys.",
+      "en": "Balanced comfort & ties — avoid overspending while enjoying simple joys."
+    },
+    "badNote": {
+      "bn": "শুক্র in a challenging house: maintain patience in relationships and spending.",
+      "hi": "शुक्र in a challenging house: maintain patience in relationships and spending.",
+      "en": "Venus in a challenging house: maintain patience in relationships and spending."
+    }
+  },
+  {
+    "planet": {
+      "bn": "Shani",
+      "hi": "Shani",
+      "en": "Shani"
+    },
+    "planetKey": "Shani",
+    "goodHousesFromMoon": [
+      3,
+      6,
+      11
+    ],
+    "goodNote": {
+      "bn": "শনি in a favorable house rewards steady hard work and long-term gains.",
+      "hi": "शनि in a favorable house rewards steady hard work and long-term gains.",
+      "en": "Saturn in a favorable house rewards steady hard work and long-term gains."
+    },
+    "moderateNote": {
+      "bn": "Steady discipline — consistent work prevents delays.",
+      "hi": "Steady discipline — consistent work prevents delays.",
+      "en": "Steady discipline — consistent work prevents delays."
+    },
+    "badNote": {
+      "bn": "শনি in a challenging house: expect slower progress; stay disciplined.",
+      "hi": "शनि in a challenging house: expect slower progress; stay disciplined.",
+      "en": "Saturn in a challenging house: expect slower progress; stay disciplined."
+    }
+  },
+  {
+    "planet": {
+      "bn": "রাহু",
+      "hi": "राहु",
+      "en": "Rahu"
+    },
+    "planetKey": "Rahu",
+    "goodHousesFromMoon": [
+      3,
+      6,
+      11
+    ],
+    "goodNote": {
+      "bn": "রাহু in a favorable house brings sudden opportunities and bold breakthroughs.",
+      "hi": "राहु in a favorable house brings sudden opportunities and bold breakthroughs.",
+      "en": "Rahu in a favorable house brings sudden opportunities and bold breakthroughs."
+    },
+    "moderateNote": {
+      "bn": "মিশ্র ambition — stay grounded and verify plans carefully.",
+      "hi": "मिश्रित ambition — stay grounded and verify plans carefully.",
+      "en": "Mixed ambition — stay grounded and verify plans carefully."
+    },
+    "badNote": {
+      "bn": "রাহু in a challenging house: avoid shortcuts and watch for confusion.",
+      "hi": "राहु in a challenging house: avoid shortcuts and watch for confusion.",
+      "en": "Rahu in a challenging house: avoid shortcuts and watch for confusion."
+    }
+  },
+  {
+    "planet": {
+      "bn": "কেতু",
+      "hi": "केतु",
+      "en": "Ketu"
+    },
+    "planetKey": "Ketu",
+    "goodHousesFromMoon": [
+      3,
+      6,
+      11
+    ],
+    "goodNote": {
+      "bn": "কেতু in a favorable house supports focus, research, and spiritual insight.",
+      "hi": "केतु in a favorable house supports focus, research, and spiritual insight.",
+      "en": "Ketu in a favorable house supports focus, research, and spiritual insight."
+    },
+    "moderateNote": {
+      "bn": "Reflective phase — balance quiet introspection with daily duties.",
+      "hi": "Reflective phase — balance quiet introspection with daily duties.",
+      "en": "Reflective phase — balance quiet introspection with daily duties."
+    },
+    "badNote": {
+      "bn": "কেতু in a challenging house: avoid detachment or neglecting routine duties.",
+      "hi": "केतु in a challenging house: avoid detachment or neglecting routine duties.",
+      "en": "Ketu in a challenging house: avoid detachment or neglecting routine duties."
+    }
+  }
+]

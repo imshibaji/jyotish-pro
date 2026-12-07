@@ -139,8 +139,8 @@ async function computeMatchmaking(boyInput, girlInput) {
     : (verdictCode === 'good' ? 'Good & Acceptable Match' : 'Average / Remedies Advised');
 
   return {
-    boy: { name: boyInput.name || 'Boy', chart: chartPayload(bChart), manglik: bManglik, kp: bMar, num: bNum },
-    girl: { name: girlInput.name || 'Girl', chart: chartPayload(gChart), manglik: gManglik, kp: gMar, num: gNum },
+    boy: { name: boyInput.name || 'Boy', chart: chartPayload(bChart), kpChart: bKp.bhavaChart, manglik: bManglik, kp: bMar, num: bNum },
+    girl: { name: girlInput.name || 'Girl', chart: chartPayload(gChart), kpChart: gKp.bhavaChart, manglik: gManglik, kp: gMar, num: gNum },
     vedic: { ...ashtakoota, verdict: vedicVerdict, verdictCode, manglikNote, manglikCode },
     kpMatch: {
       compatible: kpGood,

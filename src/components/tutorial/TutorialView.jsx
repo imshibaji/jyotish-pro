@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { useApp } from '../../context/AppContext';
 import { TUTORIAL_MODULES } from '../../data/tutorials';
@@ -35,6 +35,8 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
   const [newModName, setNewModName] = useState('');
   const [showNewMod, setShowNewMod] = useState(false);
   const [cmsTab, setCmsTab] = useState('tutorials');
+  const [cmsNotice, setCmsNotice] = useState('');
+  const importInputRef = useRef(null);
 
   const fetchTutorials = useCallback(async () => {
     try {
@@ -204,6 +206,56 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
     await fetchTutorials();
   };
 
+  const handleExportCms = async () => {
+    setCmsNotice('');
+    try {
+      const res = await fetch('/api/admin/export', {
+        headers: { Authorization: `Bearer ${adminToken || ''}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Export failed');
+      const { success: _s, ...bundle } = data;
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jyotish-cms-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setCmsNotice(tr('✓ ডেটাবেস ব্যাকআপ ডাউনলোড হয়েছে।'));
+    } catch (e) {
+      setCmsNotice(e.message || tr('এক্সপোর্ট করা যায়নি।'));
+    }
+  };
+
+  const handleImportCms = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setCmsNotice('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await fetch('/api/admin/import', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(parsed),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Import failed');
+      await fetchTutorials();
+      window.dispatchEvent(new Event('jyotish:prediction-rules-updated'));
+      const imp = data.imported || {};
+      setCmsNotice(
+        `✓ ${tr('ইমপোর্ট সম্পন্ন:')} ${imp.modules || 0} ${tr('মডিউল')}, ${imp.lessons || 0} ${tr('অধ্যায়')}, ${imp.predictionRules || 0} ${tr('প্রেডিকশন রুল')}`
+      );
+    } catch (err) {
+      setCmsNotice(err.message || tr('ইমপোর্ট করা যায়নি।'));
+    }
+  };
+
   const handleDeleteModule = async (mod) => {
     if (!mod.dbId || !window.confirm(tr('এই মডিউল ও এর সব অধ্যায় মুছে ফেলবেন?'))) return;
     await fetch(`/api/tutorials/modules/${mod.dbId}`, { method: 'DELETE', headers: authHeaders });
@@ -289,6 +341,34 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
                 {tr('প্রেডিকশন ডেটা')}
               </button>
             </div>
+            <div className="flex items-center gap-1 pt-0.5">
+              <button
+                type="button"
+                onClick={handleExportCms}
+                className="flex-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                ⬇ {tr('এক্সপোর্ট')}
+              </button>
+              <button
+                type="button"
+                onClick={() => importInputRef.current && importInputRef.current.click()}
+                className="flex-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                ⬆ {tr('ইমপোর্ট')}
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleImportCms}
+              />
+            </div>
+            {cmsNotice && (
+              <div className="rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-slate-900 dark:text-emerald-400">
+                {cmsNotice}
+              </div>
+            )}
             {showNewMod && (
               <div className="flex gap-1">
                 <input

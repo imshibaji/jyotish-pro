@@ -1,6 +1,7 @@
 import React from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
+import { formatExactAge } from '../../utils/age';
 import { Chip, InfoRow } from '../common/UiPrimitives';
 import { KpChartSvg, KpCuspTable, KpPanelGate, KpPlanetTable } from './KpShared';
 
@@ -37,6 +38,7 @@ export default function KpChartTab() {
                   <h3 className="card-title">{tr('KP গণনার তথ্য')}</h3>
                   <dl>
                     <InfoRow label="জন্ম (স্থানীয় সময়)" value={m.birthLocal} />
+                    {formatExactAge(m.birthLocal, tr) && <InfoRow label="বর্তমান বয়স" value={formatExactAge(m.birthLocal, tr)} />}
                     <InfoRow label="স্থান" value={bn([loc.name, loc.state, loc.country].filter(Boolean).join(', '))} />
                     <InfoRow label="অয়নাংশ" value={`${m.ayanamsa.label} · ${m.ayanamsa.value}°`} />
                     <InfoRow label="রাহু-কেতু" value={m.node === 'true' ? tr('True (প্রকৃত)') : tr('Mean (গড়)')} />

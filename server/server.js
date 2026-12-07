@@ -42,7 +42,7 @@ function createApp(opts = {}) {
       next();
     });
   }
-  app.use(express.json());
+  app.use(express.json({ limit: '10mb' }));
   app.use((req, res, next) => {
     if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules')) {
       return next();
@@ -54,13 +54,26 @@ function createApp(opts = {}) {
   });
 
   // Translation tables (English -> Bengali / Hindi) shared with the UI: the UI always asks for English and translates it itself
+  let SEED_TR_CACHE = null;
+  const getSeedLabels = (langKey) => {
+    if (!SEED_TR_CACHE) {
+      try { SEED_TR_CACHE = require('./seedTranslations.json'); } catch { SEED_TR_CACHE = {}; }
+    }
+    return Object.entries(SEED_TR_CACHE)
+      .filter(([, v]) => v && v[langKey])
+      .map(([k, v]) => [k, v[langKey]]);
+  };
   const buildI18nPack = () => {
-    const pack = (l, pairs) => ({ pairs, labels: l.TEXT_FROM_EN.labels, templates: l.TEXT_FROM_EN.templates });
+    const pack = (l, pairs, langKey) => ({
+      pairs,
+      labels: [...l.TEXT_FROM_EN.labels, ...getSeedLabels(langKey)],
+      templates: l.TEXT_FROM_EN.templates,
+    });
     return {
       ver: Date.now(),
       customI18n: tutorialDb.getCustomI18n(),
-      bn: pack(BN_LOCALE, BN_LOCALE.BN_FROM_EN),
-      hi: pack(HI_LOCALE, HI_LOCALE.HI_FROM_EN),
+      bn: pack(BN_LOCALE, BN_LOCALE.BN_FROM_EN, 'bn'),
+      hi: pack(HI_LOCALE, HI_LOCALE.HI_FROM_EN, 'hi'),
       keywords: { bn: BN_LOCALE.keywords.kpTopics, hi: HI_LOCALE.keywords.kpTopics, death: [...(BN_LOCALE.keywords.death || []), ...(HI_LOCALE.keywords.death || [])] },
     };
   };
@@ -68,12 +81,7 @@ function createApp(opts = {}) {
     res.json(buildI18nPack());
   });
   app.get('/api/i18n.js', (req, res) => {
-    const pack = (l, pairs) => ({ pairs, labels: l.TEXT_FROM_EN.labels, templates: l.TEXT_FROM_EN.templates });
-    res.type('application/javascript').send('window.I18N_SERVER = ' + JSON.stringify({
-      bn: pack(BN_LOCALE, BN_LOCALE.BN_FROM_EN),
-      hi: pack(HI_LOCALE, HI_LOCALE.HI_FROM_EN),
-      keywords: { bn: BN_LOCALE.keywords.kpTopics, hi: HI_LOCALE.keywords.kpTopics, death: [...(BN_LOCALE.keywords.death || []), ...(HI_LOCALE.keywords.death || [])] },
-    }) + ';');
+    res.type('application/javascript').send('window.I18N_SERVER = ' + JSON.stringify(buildI18nPack()) + ';');
   });
 
   const fail = (res, status, message, extra = {}) => res.status(status).json({ success: false, message, ...extra });
@@ -562,6 +570,24 @@ function createApp(opts = {}) {
     const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     await tutorialDb.logoutAdmin(token);
     res.json({ success: true });
+  });
+
+  app.get('/api/admin/export', requireAdmin, async (_req, res) => {
+    try {
+      const bundle = await tutorialDb.exportAllCmsData();
+      res.json({ success: true, ...bundle });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/admin/import', requireAdmin, async (req, res) => {
+    try {
+      const imported = await tutorialDb.importAllCmsData(req.body || {});
+      res.json({ success: true, imported });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
   });
 
   app.get('/api/tutorials', async (_req, res) => {

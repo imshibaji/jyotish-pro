@@ -3,6 +3,7 @@ import { useI18n } from '../../context/I18nContext';
 import { MUTED, STRENGTH_TONE, TONE, VERDICT_TONE } from '../../utils/constants';
 import { BulletList, Chip } from '../common/UiPrimitives';
 import { HouseChips, KpPanelGate, KpPromiseTable, KpRulingPlanetsBlock, KpWinBlock } from './KpShared';
+import NearTermTimingBlock from '../common/NearTermTimingBlock';
 
 const EXAMPLES = [
   'কবে বিয়ে হবে?',
@@ -11,6 +12,7 @@ const EXAMPLES = [
   'বিদেশ যাওয়ার সুযোগ আছে কি?',
   'নিজের বাড়ি বা জমি হবে কি?',
   'পড়াশোনায় সাফল্য আসবে কি?',
+  'চাকরি হবে না ব্যবসা হবে? কোন বিষয়ে পড়াশোনা ভালো হবে?',
 ];
 const DEATH_WORDS = ['মৃত্যু', 'মারা', 'আয়ু', 'death', 'die', 'lifespan', 'मृत्यु', 'मौत'];
 
@@ -45,8 +47,10 @@ function KpTopicCard({ a, open, onToggle }) {
   const { tr, bn } = useI18n();
 
   const getTeaser = () => {
+    const near = a.nearTerm && a.nearTerm.nearest;
     const w = a.windows.future[0];
     if (w) return `${bn(w.from)} → ${bn(w.to)} (${tr(w.strength)})`;
+    if (near) return `${tr('নিকটতম:')} ${bn(near.from)} → ${bn(near.to)}`;
     if (a.note) return tr('সময় বলা হয়নি, নোট দেখুন');
     const p = a.windows.past[0];
     return p ? `${tr('অতীত:')} ${bn(p.from)} → ${bn(p.to)}` : '';
@@ -90,7 +94,8 @@ function KpTopicCard({ a, open, onToggle }) {
             {tr(a.futureNote)}
           </div>
         )}
-        <KpWinBlock title={a.windowsLabel} arr={a.windows.future} cls="text-emerald-700 dark:text-emerald-400" />
+                <NearTermTimingBlock nearTerm={a.nearTerm} />
+                <KpWinBlock title={a.windowsLabel} arr={a.windows.future} cls="text-emerald-700 dark:text-emerald-400" />
         <KpWinBlock
           title="অতীতে এই বিষয়ে সম্ভাব্য সময় (নিজের জীবনের সাথে মিলিয়ে দেখুন)"
           arr={a.windows.past}
@@ -249,7 +254,8 @@ export default function KpPredictTab() {
                   ) : (
                     askOut.topics.map((k) => {
                       const a = d.answers[k];
-                      const t = d.meta.topics.find((x) => x.key === a.topic);
+                      if (!a) return null;
+                      const t = d.meta.topics.find((x) => x.key === a.topic) || { good: [], bad: [] };
                       const p = a.promise;
                       const top = a.windows.future.slice(0, 3);
                       const pastTop = !top.length ? a.windows.past.slice(0, 2) : [];
@@ -290,6 +296,7 @@ export default function KpPredictTab() {
                             </p>
                           )}
 
+                          <NearTermTimingBlock nearTerm={a.nearTerm} />
                           {top.length > 0 && (
                             <>
                               <div className="mt-3 text-sm font-bold">{tr('সম্ভাব্য সময়')}</div>

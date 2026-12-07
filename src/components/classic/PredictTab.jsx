@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED, TOPIC_TITLE } from '../../utils/constants';
 import { BulletList, Chip } from '../common/UiPrimitives';
+import NearTermTimingBlock from '../common/NearTermTimingBlock';
 
 function WindowCard({ w }) {
   const { tr, bn } = useI18n();
@@ -135,6 +136,8 @@ export function TopicCard({ a, open, onToggle }) {
             {tr(a.futureNote)}
           </div>
         )}
+
+        <NearTermTimingBlock nearTerm={a.nearTerm} />
 
         <WindowsBlock
           title={a.windowsLabel || 'সম্ভাব্য সময়'}

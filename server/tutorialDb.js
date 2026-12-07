@@ -12,6 +12,7 @@ const constants = require('./constants');
 const rashiTransit = require('./rashiTransit');
 const nakshatraData = require('./nakshatraData');
 const numerology = require('./numerology');
+const { translatePayload } = require('./i18n');
 
 const DATA_DIR = process.env.JYOTISH_DATA_DIR || path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'tutorials.sqlite');
@@ -76,6 +77,85 @@ function runSql(sql, params = []) {
   stmt.bind(params);
   stmt.step();
   stmt.free();
+}
+
+const NON_TEXT_KEYS = new Set(['houses', 'karakas', 'cusp', 'nums', 'index', 'padas', 'i18n', 'friends', 'enemies']);
+const { bn: BN_LOCALE_DATA, hi: HI_LOCALE_DATA } = require('./locales');
+const SEED_TR = require('./seedTranslations.json');
+const BN_LABEL_MAP = new Map((BN_LOCALE_DATA.TEXT_FROM_EN && BN_LOCALE_DATA.TEXT_FROM_EN.labels) || []);
+const HI_LABEL_MAP = new Map((HI_LOCALE_DATA.TEXT_FROM_EN && HI_LOCALE_DATA.TEXT_FROM_EN.labels) || []);
+
+function trSeed(val, lang) {
+  if (typeof val === 'string') {
+    const s = val.trim();
+    if (!s) return val;
+    if (SEED_TR[s] && SEED_TR[s][lang]) return SEED_TR[s][lang];
+    const map = lang === 'bn' ? BN_LABEL_MAP : HI_LABEL_MAP;
+    if (map.has(s)) return map.get(s);
+    return translatePayload(s, lang);
+  }
+  if (Array.isArray(val)) return val.map((x) => trSeed(x, lang));
+  return val;
+}
+
+const needsUpgrade = (cur, target, lang) => {
+  if (!cur) return true;
+  if (Array.isArray(cur)) {
+    if (cur.length === 0) return true;
+    return cur.some((x, idx) => needsUpgrade(x, Array.isArray(target) ? target[idx] : '', lang));
+  }
+  if (typeof cur !== 'string' || !cur.trim()) return true;
+  const re = lang === 'bn' ? /[\u0980-\u09FF]/ : /[\u0900-\u097F]/;
+  if (!re.test(cur) && typeof target === 'string' && re.test(target)) return true;
+  return false;
+};
+
+function populateRuleI18n(category, dataObj) {
+  if (!dataObj || typeof dataObj !== 'object') return false;
+  let changed = false;
+  if (!dataObj.i18n || typeof dataObj.i18n !== 'object') {
+    dataObj.i18n = { bn: {}, hi: {} };
+    changed = true;
+  }
+  if (!dataObj.i18n.bn) { dataObj.i18n.bn = {}; changed = true; }
+  if (!dataObj.i18n.hi) { dataObj.i18n.hi = {}; changed = true; }
+
+  for (const [k, v] of Object.entries(dataObj)) {
+    if (NON_TEXT_KEYS.has(k)) continue;
+    if (typeof v === 'string' && v.trim()) {
+      const bnVal = trSeed(v, 'bn');
+      const hiVal = trSeed(v, 'hi');
+      if (needsUpgrade(dataObj.i18n.bn[k], bnVal, 'bn')) { dataObj.i18n.bn[k] = bnVal; changed = true; }
+      if (needsUpgrade(dataObj.i18n.hi[k], hiVal, 'hi')) { dataObj.i18n.hi[k] = hiVal; changed = true; }
+    } else if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'string') {
+      const bnArr = trSeed(v, 'bn');
+      const hiArr = trSeed(v, 'hi');
+      if (needsUpgrade(dataObj.i18n.bn[k], bnArr, 'bn')) { dataObj.i18n.bn[k] = bnArr; changed = true; }
+      if (needsUpgrade(dataObj.i18n.hi[k], hiArr, 'hi')) { dataObj.i18n.hi[k] = hiArr; changed = true; }
+    }
+  }
+
+  if (category === 'nakshatra' && dataObj.padas && typeof dataObj.padas === 'object') {
+    for (const pNum of ['1', '2', '3', '4']) {
+      const pd = dataObj.padas[pNum];
+      if (!pd || typeof pd !== 'object') continue;
+      if (!pd.i18n || typeof pd.i18n !== 'object') {
+        pd.i18n = { bn: {}, hi: {} };
+        changed = true;
+      }
+      if (!pd.i18n.bn) { pd.i18n.bn = {}; changed = true; }
+      if (!pd.i18n.hi) { pd.i18n.hi = {}; changed = true; }
+      for (const pk of ['good', 'moderate', 'bad']) {
+        if (typeof pd[pk] === 'string' && pd[pk].trim()) {
+          const bnVal = trSeed(pd[pk], 'bn');
+          const hiVal = trSeed(pd[pk], 'hi');
+          if (needsUpgrade(pd.i18n.bn[pk], bnVal, 'bn')) { pd.i18n.bn[pk] = bnVal; changed = true; }
+          if (needsUpgrade(pd.i18n.hi[pk], hiVal, 'hi')) { pd.i18n.hi[pk] = hiVal; changed = true; }
+        }
+      }
+    }
+  }
+  return changed;
 }
 
 function toArr(val) {
@@ -202,9 +282,11 @@ function applyPredictionRuleLive(category, ruleKey, data) {
 function seedPredictionRulesIfEmpty() {
   const now = new Date().toISOString();
   const insertIgnore = (cat, key, title, dataObj) => {
+    const cloned = JSON.parse(JSON.stringify(dataObj));
+    populateRuleI18n(cat, cloned);
     runSql(
       'INSERT OR IGNORE INTO prediction_rules (category, rule_key, title, is_system, data_json, updated_at) VALUES (?, ?, ?, 1, ?, ?)',
-      [cat, key, title, JSON.stringify(dataObj), now]
+      [cat, key, title, JSON.stringify(cloned), now]
     );
   };
 
@@ -310,6 +392,17 @@ function seedPredictionRulesIfEmpty() {
       bad: pl.bad || '',
     };
     insertIgnore('numerology_plane', pl.key, `Plane: ${pl.name}`, data);
+  }
+
+  // Backfill BN/HI i18n for any existing rows created before v1.0.40
+  const allRules = queryAll('SELECT id, category, data_json FROM prediction_rules');
+  for (const row of allRules) {
+    try {
+      const parsed = JSON.parse(row.data_json || '{}');
+      if (populateRuleI18n(row.category, parsed)) {
+        runSql('UPDATE prediction_rules SET data_json = ? WHERE id = ?', [JSON.stringify(parsed), row.id]);
+      }
+    } catch {}
   }
 
   persistDb();
@@ -788,6 +881,189 @@ async function updatePredictionRule(id, payload) {
   };
 }
 
+
+async function exportAllCmsData() {
+  await ensureDb();
+  const tutorialModules = await getAllTutorials();
+  const predictionRules = await getAllPredictionRules();
+  return {
+    meta: {
+      app: 'Jyotish Pro',
+      exportedAt: new Date().toISOString(),
+      counts: {
+        tutorialModules: tutorialModules.length,
+        tutorialLessons: tutorialModules.reduce((s, m) => s + (m.lessons ? m.lessons.length : 0), 0),
+        predictionRules: predictionRules.length,
+      },
+    },
+    tutorialModules,
+    predictionRules,
+  };
+}
+
+async function importAllCmsData(payload = {}) {
+  await ensureDb();
+  const now = new Date().toISOString();
+  let modCount = 0;
+  let lessonCount = 0;
+  let ruleCount = 0;
+
+  const mods = Array.isArray(payload.tutorialModules)
+    ? payload.tutorialModules
+    : Array.isArray(payload.tutorials)
+    ? payload.tutorials
+    : [];
+
+  for (let mIdx = 0; mIdx < mods.length; mIdx++) {
+    const mod = mods[mIdx];
+    if (!mod || !mod.id) continue;
+    const slug = String(mod.id).trim();
+    const isSys = SYSTEM_MODULE_SLUGS.includes(slug) || mod.isSystem ? 1 : 0;
+    const t = mod.title || {};
+    const existingMod = queryOne('SELECT id FROM tutorial_modules WHERE slug = ?', [slug]);
+    let modDbId;
+    if (existingMod) {
+      modDbId = existingMod.id;
+      runSql(
+        `UPDATE tutorial_modules
+         SET sort_order = ?, is_system = ?, title_bn = ?, title_en = ?, title_hi = ?, updated_at = ?
+         WHERE id = ?`,
+        [
+          mod.sortOrder || mIdx + 1,
+          isSys,
+          t.bn || t.en || slug,
+          t.en || t.bn || slug,
+          t.hi || t.en || slug,
+          now,
+          modDbId,
+        ]
+      );
+    } else {
+      runSql(
+        `INSERT INTO tutorial_modules (slug, sort_order, is_system, title_bn, title_en, title_hi, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          slug,
+          mod.sortOrder || mIdx + 1,
+          isSys,
+          t.bn || t.en || slug,
+          t.en || t.bn || slug,
+          t.hi || t.en || slug,
+          now,
+          now,
+        ]
+      );
+      const inserted = queryOne('SELECT id FROM tutorial_modules WHERE slug = ?', [slug]);
+      modDbId = inserted ? inserted.id : null;
+    }
+    if (!modDbId) continue;
+    modCount++;
+
+    const lessons = Array.isArray(mod.lessons) ? mod.lessons : [];
+    for (let lIdx = 0; lIdx < lessons.length; lIdx++) {
+      const les = lessons[lIdx];
+      if (!les || !les.id) continue;
+      const lSlug = String(les.id).trim();
+      const lt = les.title || {};
+      const ls = les.summary || {};
+      const lp = les.practice || {};
+      const existingLes = queryOne('SELECT id FROM tutorial_lessons WHERE slug = ?', [lSlug]);
+      if (existingLes) {
+        runSql(
+          `UPDATE tutorial_lessons
+           SET module_id = ?, step_order = ?,
+               title_bn = ?, title_en = ?, title_hi = ?,
+               summary_bn = ?, summary_en = ?, summary_hi = ?,
+               content_json = ?, chart_json = ?, video_url = ?,
+               practice_bn = ?, practice_en = ?, practice_hi = ?,
+               updated_at = ?
+           WHERE id = ?`,
+          [
+            modDbId,
+            les.step || lIdx + 1,
+            lt.bn || lt.en || lSlug,
+            lt.en || lt.bn || lSlug,
+            lt.hi || lt.en || lSlug,
+            ls.bn || '',
+            ls.en || '',
+            ls.hi || '',
+            JSON.stringify(les.sections || []),
+            JSON.stringify(les.chart || null),
+            String(les.videoUrl || '').trim(),
+            lp.bn || '',
+            lp.en || '',
+            lp.hi || '',
+            now,
+            existingLes.id,
+          ]
+        );
+      } else {
+        runSql(
+          `INSERT INTO tutorial_lessons (
+            module_id, slug, step_order,
+            title_bn, title_en, title_hi,
+            summary_bn, summary_en, summary_hi,
+            content_json, chart_json, video_url,
+            practice_bn, practice_en, practice_hi,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            modDbId,
+            lSlug,
+            les.step || lIdx + 1,
+            lt.bn || lt.en || lSlug,
+            lt.en || lt.bn || lSlug,
+            lt.hi || lt.en || lSlug,
+            ls.bn || '',
+            ls.en || '',
+            ls.hi || '',
+            JSON.stringify(les.sections || []),
+            JSON.stringify(les.chart || null),
+            String(les.videoUrl || '').trim(),
+            lp.bn || '',
+            lp.en || '',
+            lp.hi || '',
+            now,
+            now,
+          ]
+        );
+      }
+      lessonCount++;
+    }
+  }
+
+  const rules = Array.isArray(payload.predictionRules) ? payload.predictionRules : [];
+  for (const r of rules) {
+    if (!r || !r.category || r.ruleKey === undefined) continue;
+    const cat = String(r.category);
+    const key = String(r.ruleKey);
+    const dataObj = r.data || {};
+    const title = r.title || `${cat}: ${key}`;
+    const existingRule = queryOne(
+      'SELECT id FROM prediction_rules WHERE category = ? AND rule_key = ?',
+      [cat, key]
+    );
+    if (existingRule) {
+      runSql('UPDATE prediction_rules SET title = ?, data_json = ?, updated_at = ? WHERE id = ?', [
+        title,
+        JSON.stringify(dataObj),
+        now,
+        existingRule.id,
+      ]);
+    } else {
+      runSql(
+        'INSERT INTO prediction_rules (category, rule_key, title, is_system, data_json, updated_at) VALUES (?, ?, ?, 1, ?, ?)',
+        [cat, key, title, JSON.stringify(dataObj), now]
+      );
+    }
+    applyPredictionRuleLive(cat, key, dataObj);
+    ruleCount++;
+  }
+
+  persistDb();
+  return { modules: modCount, lessons: lessonCount, predictionRules: ruleCount };
+}
+
 module.exports = {
   DB_PATH,
   ensureDb,
@@ -806,4 +1082,6 @@ module.exports = {
   getAllPredictionRules,
   updatePredictionRule,
   getCustomI18n,
+  exportAllCmsData,
+  importAllCmsData,
 };

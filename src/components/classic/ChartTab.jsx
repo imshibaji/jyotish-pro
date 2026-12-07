@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED, RASHI_EN, getNakshatraGana } from '../../utils/constants';
+import { formatExactAge } from '../../utils/age';
 import NorthChart from '../common/NorthChart';
 import { BulletList, Chip, InfoRow, RatingChip } from '../common/UiPrimitives';
 
@@ -111,6 +112,7 @@ export default function ChartTab() {
             </h3>
             <dl>
               <InfoRow label="জন্ম (স্থানীয় সময়)" value={m.birthLocal} />
+              {formatExactAge(m.birthLocal, tr) && <InfoRow label="বর্তমান বয়স" value={formatExactAge(m.birthLocal, tr)} />}
               <InfoRow label="স্থান" value={bn([loc.name, loc.state, loc.country].filter(Boolean).join(', '))} />
               <InfoRow label="অক্ষাংশ, দ্রাঘিমাংশ" value={`${Number(loc.latitude).toFixed(4)}, ${Number(loc.longitude).toFixed(4)}`} />
               <InfoRow label="Time zone" value={loc.timezone} />

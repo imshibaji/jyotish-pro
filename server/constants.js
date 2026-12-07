@@ -140,10 +140,17 @@ const TOPICS = {
     stress: { houses: [6, 8, 12], target: [3], mode: "bad", min: 0, label: "Possible Differences or Stress Involving Siblings" },
   },
   relatives: {
-    kw: ["relative", "relatives", "uncle", "aunt", "family", "cousin", "in-laws", "home", "house", "property", "land", "vehicle", "education", "study", "exam"],
+    kw: ["relative", "relatives", "uncle", "aunt", "family", "cousin", "in-laws", "home", "house", "property", "land", "vehicle"],
     houses: [3, 4, 11], target: [4], mode: "good", min: 0,
     label: "Increased Support & Bonding with Relatives",
     stress: { houses: [6, 8, 12], target: [4], mode: "bad", min: 0, label: "Possible Friction or Issues with Relatives" },
+  },
+  education: {
+    kw: ["education", "study", "studies", "exam", "degree", "college", "school", "subject", "stream", "course", "science", "commerce", "arts", "engineering", "medical"],
+    houses: [4, 5, 9, 2], target: [4, 5, 9], mode: "good", min: 5, max: 35,
+    karakas: () => ["Budha", "Guru"],
+    label: "Education & Study Stream",
+    pastLabel: "Education & Academic Milestones (In Past)",
   },
   foreign: {
     kw: ["abroad", "foreign", "visa", "overseas", "immigration", "settle", "passport", "travel"],
@@ -182,6 +189,7 @@ const TOPIC_PRACTICAL = {
   friends: ["Stay in regular touch and express gratitude", "Keep financial transactions with friends clear and documented", "When misunderstandings arise, talk directly and calmly"],
   siblings: ["Keep property or financial matters clear and documented in advance", "In disputes, involve a neutral elder as mediator", "Check in regularly and share small gifts or time together"],
   relatives: ["Avoid unnecessary arguments and family gossip", "Set clear boundaries: help when possible, but think carefully before lending or co-signing", "Attending family gatherings helps keep relationships cordial"],
+  education: ["Choose subjects aligned with both your natural interest and planetary strengths", "Follow a consistent daily study schedule with regular mock tests or practice", "Seek guidance from experienced teachers or mentors before finalizing a specialization"],
   foreign: ["Keep your passport and required documents ready in advance", "Focus on language tests (such as IELTS), skills, and certifications", "Verify visa rules on official government or embassy websites", "Be cautious of agents promising guarantees or demanding large upfront fees"],
 };
 

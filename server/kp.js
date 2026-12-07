@@ -448,14 +448,198 @@ function topicIndications(key, chart, sig, promise) {
   if (key === 'career') {
     const hs = promise.signifies;
     const svc = hs.includes(6), biz = hs.includes(7);
-    lines.push(svc && biz ? 'Indicators support both employment and business.' : svc ? 'Stronger inclination toward employment/service (6th house).' : biz ? 'Stronger inclination toward business/partnership (7th house).' : 'No distinct dominance between employment and business.');
+    const sig6 = PLANET_ORDER.filter((p) => (sig.byPlanet[p]?.houses || []).some((x) => x.house === 6)).length;
+    const sig7 = PLANET_ORDER.filter((p) => (sig.byPlanet[p]?.houses || []).some((x) => x.house === 7)).length;
+    if (svc && !biz) {
+      lines.push('Job vs Business Verdict: Salaried Job / Service is strongly favored over Business.');
+      lines.push(`Why: 10th cusp Sub-Lord ${promise.csl} signifies house 6 (service/employment) without house 7 (business), and ${sig6} planets activate the 6th house.`);
+    } else if (biz && !svc) {
+      lines.push('Job vs Business Verdict: Business / Independent Venture is strongly favored over regular Job.');
+      lines.push(`Why: 10th cusp Sub-Lord ${promise.csl} signifies house 7 (trade/business) without house 6 (service), and ${sig7} planets activate the 7th house.`);
+    } else if (svc && biz) {
+      const winner = sig7 > sig6 ? 'Business / Consulting alongside Job' : 'Salaried Job with scope for independent growth';
+      lines.push(`Job vs Business Verdict: Both Job and Business are supported (${winner}).`);
+      lines.push(`Why: 10th cusp Sub-Lord ${promise.csl} links both 6th (service) and 7th (business) houses (${sig6} planets signify H6 vs ${sig7} planets signify H7).`);
+    } else {
+      const winner = sig6 >= sig7 ? 'Job / Service' : 'Business / Self-Employment';
+      lines.push(`Job vs Business Verdict: Mild inclination toward ${winner}.`);
+      lines.push(`Why: 10th cusp Sub-Lord ${promise.csl} signifies [${nums(hs)}]; overall chart shows ${sig6} planets for H6 (job) vs ${sig7} for H7 (business).`);
+    }
     if (promise.csl === 'Surya' || promise.cslStar === 'Surya') lines.push('Sub-Lord or its Star-Lord is Sun: suggests government or institutional roles (not guaranteed).');
+  }
+  if (key === 'education') {
+    const STREAM_BY_PLANET = {
+      Budha: 'Commerce, Accounting, Finance, IT, Data Science & Communication',
+      Guru: 'Law, Teaching, Management, Economics, Banking & Philosophy',
+      Mangal: 'Engineering, Technology, Medicine/Surgery, Defense & Technical Sciences',
+      Shukra: 'Arts, Design, Architecture, Media, Literature & Hospitality',
+      Surya: 'Administration, Political Science, Medicine & Leadership Studies',
+      Chandra: 'Psychology, Biology, Nursing, Hospitality & Social Sciences',
+      Shani: 'Civil/Mechanical Engineering, Law, Geology, History & Research',
+      Rahu: 'Computer Science, AI, Electronics, Aviation & Foreign Languages',
+      Ketu: 'Pure Sciences, Research, Medicine, Mathematics & Spiritual/Occult Studies',
+    };
+    const p1 = promise.csl;
+    const p2 = promise.cslStar;
+    const s1 = STREAM_BY_PLANET[p1] || 'General Academic & Analytical Studies';
+    const s2 = p2 !== p1 && STREAM_BY_PLANET[p2] ? ` & ${STREAM_BY_PLANET[p2]}` : '';
+    lines.push(`Recommended Study Streams: ${s1}${s2}.`);
+    lines.push(`Why: 4th cusp Sub-Lord ${p1} (in ${p2} star) governs your academic direction and signifies houses [${nums(promise.signifies)}].`);
   }
   if (key === 'children') lines.push('Exact number of children cannot be reliably determined even in KP, so no count is stated.');
   if (key === 'health') lines.push('This reflects wellness and care tendencies only. No medical diagnosis or recovery date is predicted; consult a doctor when unwell.');
   if (key === 'foreign') lines.push('Foreign travel also depends on visa rules and job market conditions.');
   lines.push(`Position of ${promise.csl}: ${ord(csl.house)} house, in ${csl.starLord} star, Sub-Lord ${csl.subLord}.`);
   return lines;
+}
+
+function computeNearTermTiming(chart, sig, topic, ctx, st, rp) {
+  const nowMs = ctx.nowMs;
+  const view = topic.dual ? { good: topic.good, bad: topic.bad } : topic;
+  const Q = {};
+  PLANET_ORDER.forEach((p) => { Q[p] = planetTopic(sig, p, view); });
+
+  const scanEnd = nowMs + 365 * DAY;
+  const allSookshmas = [];
+  for (const per of ctx.timeline.periods) {
+    if (per.end <= nowMs || per.start >= scanEnd) continue;
+    for (const pr of kids(antarNode(per))) {
+      if (pr.end <= nowMs || pr.start >= scanEnd) continue;
+      for (const sk of kids(pr)) {
+        if (sk.end <= nowMs || sk.start >= scanEnd) continue;
+        const s = Math.max(sk.start, nowMs);
+        const e = Math.min(sk.end, scanEnd);
+        const qSk = Q[sk.lord];
+        const qPr = Q[pr.lord];
+        const qAn = Q[per.antar];
+        const score = (qSk.qualifies ? 2 : 0) + (qPr.qualifies ? 1 : 0) + (qAn.qualifies ? 1 : 0);
+        allSookshmas.push({
+          startMs: s,
+          endMs: e,
+          from: fmtDT(s),
+          to: fmtDT(e),
+          days: Math.max(1, Math.round((e - s) / DAY)),
+          path: `${per.maha}›${per.antar}›${pr.lord}›${sk.lord}`,
+          shortPath: `${per.antar}›${pr.lord}›${sk.lord}`,
+          lord: sk.lord,
+          qualifies: qSk.qualifies,
+          favorableHouses: qSk.f || [],
+          badHouses: qSk.d || [],
+          score,
+          ongoing: sk.start <= nowMs && sk.end >= nowMs,
+        });
+      }
+    }
+  }
+
+  const nearest = allSookshmas.find((x) => x.score >= 2) || allSookshmas.find((x) => x.qualifies) || null;
+  const stripTimes = ({ startMs, endMs, ...rest }) => rest;
+
+  const buildHorizon = (days, label) => {
+    const hEnd = nowMs + days * DAY;
+    const items = allSookshmas.filter((x) => x.startMs < hEnd && x.endMs > nowMs);
+    const goodItems = items.filter((x) => x.qualifies);
+    const badItems = items.filter((x) => !x.qualifies && x.badHouses.length > 0);
+    const bestScore = items.reduce((mx, x) => Math.max(mx, x.score), 0);
+
+    let ratingCode = 'moderate';
+    let verdict = 'Moderate / Mixed';
+    if (goodItems.length > 0 && (bestScore >= 3 || goodItems.length >= Math.ceil(items.length / 2))) {
+      ratingCode = 'good';
+      verdict = 'Favorable';
+    } else if (goodItems.length === 0 && badItems.length > 0) {
+      ratingCode = 'bad';
+      verdict = 'Challenging / Wait';
+    }
+
+    const summary =
+      ratingCode === 'good'
+        ? `${goodItems.length} favorable sub-periods (Sookshma) activate supporting houses within the next ${days} days.`
+        : ratingCode === 'moderate'
+        ? `${goodItems.length} supportive sub-periods appear alongside neutral/mixed phases over the next ${days} days.`
+        : `Current sub-periods in the next ${days} days lack strong favorable house activation; patience advised.`;
+
+    return {
+      days,
+      label,
+      ratingCode,
+      verdict,
+      summary,
+      goodCount: goodItems.length,
+      totalCount: items.length,
+      periods: items.slice(0, 8).map(stripTimes),
+    };
+  };
+
+  const allPratyantars = [];
+  for (const per of ctx.timeline.periods) {
+    if (per.end <= nowMs || per.start >= scanEnd) continue;
+    for (const pr of kids(antarNode(per))) {
+      if (pr.end <= nowMs || pr.start >= scanEnd) continue;
+      const s = Math.max(pr.start, nowMs);
+      const e = Math.min(pr.end, scanEnd);
+      const qPr = Q[pr.lord];
+      const qAn = Q[per.antar];
+      allPratyantars.push({
+        startMs: s,
+        endMs: e,
+        from: fmtDate(s),
+        to: fmtDate(e),
+        days: Math.max(1, Math.round((e - s) / DAY)),
+        shortPath: `${per.maha}›${per.antar}›${pr.lord}`,
+        lord: pr.lord,
+        qualifies: qPr.qualifies || (qAn.qualifies && qPr.f.length >= 1),
+        favorableHouses: qPr.f || [],
+        badHouses: qPr.d || [],
+        score: (qPr.qualifies ? 2 : 0) + (qAn.qualifies ? 1 : 0),
+      });
+    }
+  }
+
+  const buildLongHorizon = (days, label) => {
+    const hEnd = nowMs + days * DAY;
+    const items = allPratyantars.filter((x) => x.startMs < hEnd && x.endMs > nowMs);
+    const goodItems = items.filter((x) => x.qualifies);
+    const badItems = items.filter((x) => !x.qualifies && x.badHouses.length > 0);
+    let ratingCode = 'moderate';
+    let verdict = 'Moderate / Mixed';
+    if (goodItems.length > 0 && goodItems.length >= Math.ceil(items.length / 2)) {
+      ratingCode = 'good';
+      verdict = 'Favorable';
+    } else if (goodItems.length === 0 && badItems.length > 0) {
+      ratingCode = 'bad';
+      verdict = 'Challenging / Wait';
+    }
+    const summary =
+      ratingCode === 'good'
+        ? `${goodItems.length} favorable Pratyantar periods activate supporting houses over the next ${days} days.`
+        : ratingCode === 'moderate'
+        ? `${goodItems.length} supportive Pratyantar periods appear alongside mixed phases over the next ${days} days.`
+        : `Pratyantar periods in the next ${days} days show slower house activation; steady effort advised.`;
+
+    return {
+      days,
+      label,
+      ratingCode,
+      verdict,
+      summary,
+      goodCount: goodItems.length,
+      totalCount: items.length,
+      periods: items.slice(0, 10).map(stripTimes),
+    };
+  };
+
+  return {
+    nearest: nearest ? stripTimes(nearest) : null,
+    horizons: {
+      '7d': buildHorizon(7, 'Next 1 Week (7 Days)'),
+      '14d': buildHorizon(14, 'Next 2 Weeks (14 Days)'),
+      '30d': buildHorizon(30, 'Next 1 Month (30 Days)'),
+      '90d': buildLongHorizon(90, 'Next 3 Months (90 Days)'),
+      '180d': buildLongHorizon(180, 'Next 6 Months (180 Days)'),
+      '365d': buildLongHorizon(365, 'Next 1 Year (365 Days)'),
+    },
+  };
 }
 
 function answerKPTopic(key, chart, sig, ctx, st, rp, extra) {
@@ -491,6 +675,7 @@ function answerKPTopic(key, chart, sig, ctx, st, rp, extra) {
   if (!ctx.horary && promise.code !== 'no' && !res.windows.future.length && !topic.dual && extra && extra.status !== 'married') {
     res.futureNote = `No strong, good, or moderate windows found within age ${topic.max}.`;
   }
+  res.nearTerm = withSid(st.ayanamsa, () => computeNearTermTiming(chart, sig, topic, ctx, st, rp));
   return res;
 }
 

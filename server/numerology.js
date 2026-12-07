@@ -107,20 +107,57 @@ function computeNumerologyReport({ date, gender, name }) {
   const letters = rawName.toLowerCase().replace(/[^a-z]/g, '').split('');
   let nameReport = null;
   if (letters.length > 0) {
-    const chSum = letters.reduce((a, c) => a + (CHALDEAN[c] || 0), 0);
+    const mkBreakdown = (arr, tbl) => arr.map((c) => ({ letter: c.toUpperCase(), value: tbl[c] || 0 }));
+    const mkFormula = (bd, sum, num) => {
+      if (!bd.length) return '';
+      const left = bd.map((x) => `${x.letter}(${x.value})`).join(' + ');
+      return sum > 9 ? `${left} = ${sum} → ${num}` : `${left} = ${sum}`;
+    };
+
+    const chBd = mkBreakdown(letters, CHALDEAN);
+    const chSum = chBd.reduce((a, x) => a + x.value, 0);
     const chNum = reduceNum(chSum);
-    const pySum = letters.reduce((a, c) => a + (PYTHAGOREAN[c] || 0), 0);
+
+    const pyBd = mkBreakdown(letters, PYTHAGOREAN);
+    const pySum = pyBd.reduce((a, x) => a + x.value, 0);
     const pyNum = reduceNum(pySum);
+
     const vowels = letters.filter((c) => 'aeiou'.includes(c));
+    const soulBd = mkBreakdown(vowels, PYTHAGOREAN);
+    const soulSum = soulBd.reduce((a, x) => a + x.value, 0);
+    const soulNum = reduceNum(soulSum);
+
     const cons = letters.filter((c) => !'aeiou'.includes(c));
-    const soulNum = reduceNum(vowels.reduce((a, c) => a + (PYTHAGOREAN[c] || 0), 0));
-    const persNum = reduceNum(cons.reduce((a, c) => a + (PYTHAGOREAN[c] || 0), 0));
+    const persBd = mkBreakdown(cons, PYTHAGOREAN);
+    const persSum = persBd.reduce((a, x) => a + x.value, 0);
+    const persNum = reduceNum(persSum);
+
     nameReport = {
       name: rawName,
-      chaldean: { sum: chSum, number: chNum, info: NUM_DATA[chNum] || NUM_DATA[1] },
-      pythagorean: { sum: pySum, number: pyNum },
+      chaldean: {
+        sum: chSum,
+        number: chNum,
+        breakdown: chBd,
+        formula: mkFormula(chBd, chSum, chNum),
+        info: NUM_DATA[chNum] || NUM_DATA[1],
+      },
+      pythagorean: {
+        sum: pySum,
+        number: pyNum,
+        breakdown: pyBd,
+        formula: mkFormula(pyBd, pySum, pyNum),
+        info: NUM_DATA[pyNum] || NUM_DATA[1],
+      },
       soulNumber: soulNum,
+      soulSum,
+      soulBreakdown: soulBd,
+      soulFormula: mkFormula(soulBd, soulSum, soulNum),
+      soulInfo: soulNum ? (NUM_DATA[soulNum] || NUM_DATA[1]) : null,
       personalityNumber: persNum,
+      personalitySum: persSum,
+      personalityBreakdown: persBd,
+      personalityFormula: mkFormula(persBd, persSum, persNum),
+      personalityInfo: persNum ? (NUM_DATA[persNum] || NUM_DATA[1]) : null,
       compatibleWithMulank: M.friends.includes(chNum),
     };
   }

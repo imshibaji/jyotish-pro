@@ -123,6 +123,8 @@ function englishMatchers(serverPack, l) {
 
 function translateEnglish(str, l, serverPack) {
   const M = englishMatchers(serverPack, l);
+  if (M.full && M.full.map.has(str)) return M.full.map.get(str);
+  if (M.full && M.full.map.has(str.trim())) return M.full.map.get(str.trim());
   const fullLabels = (t) => (M.full ? t.replace(M.full.re, (m) => M.full.map.get(m)) : t);
   const withTemplates = (t, depth) => {
     M.templates.forEach((tp) => {

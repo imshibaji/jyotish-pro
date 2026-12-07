@@ -1,0 +1,662 @@
+[
+  {
+    "house": 1,
+    "theme": {
+      "bn": "Personality & Health",
+      "hi": "Personality & Health",
+      "en": "Personality & Health"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Healthy body and vitality",
+          "Confidence and an attractive personality",
+          "Ability to forge one's own path"
+        ],
+        "hi": [
+          "Healthy body and vitality",
+          "Confidence and an attractive personality",
+          "Ability to forge one's own path"
+        ],
+        "en": [
+          "Healthy body and vitality",
+          "Confidence and an attractive personality",
+          "Ability to forge one's own path"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Steady energy with occasional tiredness; routine self-care keeps vitality balanced"
+        ],
+        "hi": [
+          "Steady energy with occasional tiredness; routine self-care keeps vitality balanced"
+        ],
+        "en": [
+          "Steady energy with occasional tiredness; routine self-care keeps vitality balanced"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Physical weakness or frequent fatigue",
+          "Lack of confidence or excessive ego",
+          "Uncertainty about life direction"
+        ],
+        "hi": [
+          "Physical weakness or frequent fatigue",
+          "Lack of confidence or excessive ego",
+          "Uncertainty about life direction"
+        ],
+        "en": [
+          "Physical weakness or frequent fatigue",
+          "Lack of confidence or excessive ego",
+          "Uncertainty about life direction"
+        ]
+      }
+    }
+  },
+  {
+    "house": 2,
+    "theme": {
+      "bn": "Wealth & Family",
+      "hi": "Wealth & Family",
+      "en": "Wealth & Family"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Steady savings and income",
+          "Pleasant speech and family happiness",
+          "Family support and heritage"
+        ],
+        "hi": [
+          "Steady savings and income",
+          "Pleasant speech and family happiness",
+          "Family support and heritage"
+        ],
+        "en": [
+          "Steady savings and income",
+          "Pleasant speech and family happiness",
+          "Family support and heritage"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Balanced income and expenses; mindful budgeting keeps family harmony steady"
+        ],
+        "hi": [
+          "Balanced income and expenses; mindful budgeting keeps family harmony steady"
+        ],
+        "en": [
+          "Balanced income and expenses; mindful budgeting keeps family harmony steady"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Difficulty retaining money",
+          "Harsh words straining relationships",
+          "Family disagreements"
+        ],
+        "hi": [
+          "Difficulty retaining money",
+          "Harsh words straining relationships",
+          "Family disagreements"
+        ],
+        "en": [
+          "Difficulty retaining money",
+          "Harsh words straining relationships",
+          "Family disagreements"
+        ]
+      }
+    }
+  },
+  {
+    "house": 3,
+    "theme": {
+      "bn": "Initiative, Courage & Siblings",
+      "hi": "Initiative, Courage & Siblings",
+      "en": "Initiative, Courage & Siblings"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Courage and initiative",
+          "Support from siblings",
+          "Success in writing, communication, and skills"
+        ],
+        "hi": [
+          "Courage and initiative",
+          "Support from siblings",
+          "Success in writing, communication, and skills"
+        ],
+        "en": [
+          "Courage and initiative",
+          "Support from siblings",
+          "Success in writing, communication, and skills"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Moderate drive; consistent communication and small steps bring steady progress"
+        ],
+        "hi": [
+          "Moderate drive; consistent communication and small steps bring steady progress"
+        ],
+        "en": [
+          "Moderate drive; consistent communication and small steps bring steady progress"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Low drive or hesitation",
+          "Distance from siblings",
+          "Misunderstandings in communication"
+        ],
+        "hi": [
+          "Low drive or hesitation",
+          "Distance from siblings",
+          "Misunderstandings in communication"
+        ],
+        "en": [
+          "Low drive or hesitation",
+          "Distance from siblings",
+          "Misunderstandings in communication"
+        ]
+      }
+    }
+  },
+  {
+    "house": 4,
+    "theme": {
+      "bn": "Home, Mother & Peace of Mind",
+      "hi": "Home, Mother & Peace of Mind",
+      "en": "Home, Mother & Peace of Mind"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Prospects of home, land, or vehicles",
+          "Mother's affection and peace of mind",
+          "Steady education"
+        ],
+        "hi": [
+          "Prospects of home, land, or vehicles",
+          "Mother's affection and peace of mind",
+          "Steady education"
+        ],
+        "en": [
+          "Prospects of home, land, or vehicles",
+          "Mother's affection and peace of mind",
+          "Steady education"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Average domestic comfort; patience with property and family matters maintains peace"
+        ],
+        "hi": [
+          "Average domestic comfort; patience with property and family matters maintains peace"
+        ],
+        "en": [
+          "Average domestic comfort; patience with property and family matters maintains peace"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Mental restlessness",
+          "Issues with relocation or property",
+          "Stress involving mother's health or relationship"
+        ],
+        "hi": [
+          "Mental restlessness",
+          "Issues with relocation or property",
+          "Stress involving mother's health or relationship"
+        ],
+        "en": [
+          "Mental restlessness",
+          "Issues with relocation or property",
+          "Stress involving mother's health or relationship"
+        ]
+      }
+    }
+  },
+  {
+    "house": 5,
+    "theme": {
+      "bn": "Education, Children & Creativity",
+      "hi": "Education, Children & Creativity",
+      "en": "Education, Children & Creativity"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Sharp intellect and academic success",
+          "Happiness through children",
+          "Success in romance and creativity"
+        ],
+        "hi": [
+          "Sharp intellect and academic success",
+          "Happiness through children",
+          "Success in romance and creativity"
+        ],
+        "en": [
+          "Sharp intellect and academic success",
+          "Happiness through children",
+          "Success in romance and creativity"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Steady learning and creativity; avoiding speculative risks keeps results balanced"
+        ],
+        "hi": [
+          "Steady learning and creativity; avoiding speculative risks keeps results balanced"
+        ],
+        "en": [
+          "Steady learning and creativity; avoiding speculative risks keeps results balanced"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Lack of focus in studies",
+          "Delays or worries regarding children",
+          "Disappointment in romance or speculative risk"
+        ],
+        "hi": [
+          "Lack of focus in studies",
+          "Delays or worries regarding children",
+          "Disappointment in romance or speculative risk"
+        ],
+        "en": [
+          "Lack of focus in studies",
+          "Delays or worries regarding children",
+          "Disappointment in romance or speculative risk"
+        ]
+      }
+    }
+  },
+  {
+    "house": 6,
+    "theme": {
+      "bn": "Competition, Job & Debt",
+      "hi": "Competition, Job & Debt",
+      "en": "Competition, Job & Debt"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Victory in competition",
+          "Overcoming debts and rivals",
+          "Stability in job or service"
+        ],
+        "hi": [
+          "Victory in competition",
+          "Overcoming debts and rivals",
+          "Stability in job or service"
+        ],
+        "en": [
+          "Victory in competition",
+          "Overcoming debts and rivals",
+          "Stability in job or service"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Manageable work pressure; disciplined routines help overcome routine competition"
+        ],
+        "hi": [
+          "Manageable work pressure; disciplined routines help overcome routine competition"
+        ],
+        "en": [
+          "Manageable work pressure; disciplined routines help overcome routine competition"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Pressure from debts or legal disputes",
+          "Rivalry or competition at work",
+          "Tendency toward health issues"
+        ],
+        "hi": [
+          "Pressure from debts or legal disputes",
+          "Rivalry or competition at work",
+          "Tendency toward health issues"
+        ],
+        "en": [
+          "Pressure from debts or legal disputes",
+          "Rivalry or competition at work",
+          "Tendency toward health issues"
+        ]
+      }
+    }
+  },
+  {
+    "house": 7,
+    "theme": {
+      "bn": "Marriage & Partnership",
+      "hi": "Marriage & Partnership",
+      "en": "Marriage & Partnership"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Supportive life partner",
+          "Successful partnerships and business",
+          "ভালো reputation in social ties"
+        ],
+        "hi": [
+          "Supportive life partner",
+          "Successful partnerships and business",
+          "अच्छा reputation in social ties"
+        ],
+        "en": [
+          "Supportive life partner",
+          "Successful partnerships and business",
+          "Good reputation in social ties"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Balanced partnerships; open dialogue prevents minor misunderstandings"
+        ],
+        "hi": [
+          "Balanced partnerships; open dialogue prevents minor misunderstandings"
+        ],
+        "en": [
+          "Balanced partnerships; open dialogue prevents minor misunderstandings"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Delay in marriage or understanding gaps",
+          "Conflict or betrayal in partnerships",
+          "Over-dependence in relationships"
+        ],
+        "hi": [
+          "Delay in marriage or understanding gaps",
+          "Conflict or betrayal in partnerships",
+          "Over-dependence in relationships"
+        ],
+        "en": [
+          "Delay in marriage or understanding gaps",
+          "Conflict or betrayal in partnerships",
+          "Over-dependence in relationships"
+        ]
+      }
+    }
+  },
+  {
+    "house": 8,
+    "theme": {
+      "bn": "Sudden Change & Secrets",
+      "hi": "Sudden Change & Secrets",
+      "en": "Sudden Change & Secrets"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Inheritance or sudden financial gains",
+          "Skill in research and hidden subjects",
+          "Resilience to bounce back from crises"
+        ],
+        "hi": [
+          "Inheritance or sudden financial gains",
+          "Skill in research and hidden subjects",
+          "Resilience to bounce back from crises"
+        ],
+        "en": [
+          "Inheritance or sudden financial gains",
+          "Skill in research and hidden subjects",
+          "Resilience to bounce back from crises"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Gradual transformation; careful financial planning avoids unexpected surprises"
+        ],
+        "hi": [
+          "Gradual transformation; careful financial planning avoids unexpected surprises"
+        ],
+        "en": [
+          "Gradual transformation; careful financial planning avoids unexpected surprises"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Sudden obstacles or changes",
+          "Hidden losses or breach of trust",
+          "Mental stress and worry"
+        ],
+        "hi": [
+          "Sudden obstacles or changes",
+          "Hidden losses or breach of trust",
+          "Mental stress and worry"
+        ],
+        "en": [
+          "Sudden obstacles or changes",
+          "Hidden losses or breach of trust",
+          "Mental stress and worry"
+        ]
+      }
+    }
+  },
+  {
+    "house": 9,
+    "theme": {
+      "bn": "Fortune, Elders & Long Travel",
+      "hi": "Fortune, Elders & Long Travel",
+      "en": "Fortune, Elders & Long Travel"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Support of fortune",
+          "Blessings of elders and father",
+          "Higher education and long-distance travel"
+        ],
+        "hi": [
+          "Support of fortune",
+          "Blessings of elders and father",
+          "Higher education and long-distance travel"
+        ],
+        "en": [
+          "Support of fortune",
+          "Blessings of elders and father",
+          "Higher education and long-distance travel"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Luck supports steady effort; guidance from mentors brings gradual growth"
+        ],
+        "hi": [
+          "Luck supports steady effort; guidance from mentors brings gradual growth"
+        ],
+        "en": [
+          "Luck supports steady effort; guidance from mentors brings gradual growth"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Less luck, requiring heavier effort",
+          "Differences with elders or father",
+          "Doubt regarding beliefs"
+        ],
+        "hi": [
+          "Less luck, requiring heavier effort",
+          "Differences with elders or father",
+          "Doubt regarding beliefs"
+        ],
+        "en": [
+          "Less luck, requiring heavier effort",
+          "Differences with elders or father",
+          "Doubt regarding beliefs"
+        ]
+      }
+    }
+  },
+  {
+    "house": 10,
+    "theme": {
+      "bn": "Career & Social Status",
+      "hi": "Career & Social Status",
+      "en": "Career & Social Status"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Career success and promotion",
+          "Social respect and status",
+          "Stable career trajectory"
+        ],
+        "hi": [
+          "Career success and promotion",
+          "Social respect and status",
+          "Stable career trajectory"
+        ],
+        "en": [
+          "Career success and promotion",
+          "Social respect and status",
+          "Stable career trajectory"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Steady career progress; persistence and skill upgrades bring recognition over time"
+        ],
+        "hi": [
+          "Steady career progress; persistence and skill upgrades bring recognition over time"
+        ],
+        "en": [
+          "Steady career progress; persistence and skill upgrades bring recognition over time"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Obstacles at work or frequent job changes",
+          "Friction with superiors",
+          "Delayed recognition"
+        ],
+        "hi": [
+          "Obstacles at work or frequent job changes",
+          "Friction with superiors",
+          "Delayed recognition"
+        ],
+        "en": [
+          "Obstacles at work or frequent job changes",
+          "Friction with superiors",
+          "Delayed recognition"
+        ]
+      }
+    }
+  },
+  {
+    "house": 11,
+    "theme": {
+      "bn": "Income & Fulfillment of Desires",
+      "hi": "Income & Fulfillment of Desires",
+      "en": "Income & Fulfillment of Desires"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Multiple sources of income",
+          "Fulfillment of desires and gains",
+          "Helpful friends and network"
+        ],
+        "hi": [
+          "Multiple sources of income",
+          "Fulfillment of desires and gains",
+          "Helpful friends and network"
+        ],
+        "en": [
+          "Multiple sources of income",
+          "Fulfillment of desires and gains",
+          "Helpful friends and network"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Moderate gains; realistic goals and reliable networks yield steady returns"
+        ],
+        "hi": [
+          "Moderate gains; realistic goals and reliable networks yield steady returns"
+        ],
+        "en": [
+          "Moderate gains; realistic goals and reliable networks yield steady returns"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Uncertainty in income",
+          "Letdowns from friends",
+          "Delays in reaching goals"
+        ],
+        "hi": [
+          "Uncertainty in income",
+          "Letdowns from friends",
+          "Delays in reaching goals"
+        ],
+        "en": [
+          "Uncertainty in income",
+          "Letdowns from friends",
+          "Delays in reaching goals"
+        ]
+      }
+    }
+  },
+  {
+    "house": 12,
+    "theme": {
+      "bn": "Expenses, Foreign & Rest",
+      "hi": "Expenses, Foreign & Rest",
+      "en": "Expenses, Foreign & Rest"
+    },
+    "predictions": {
+      "good": {
+        "bn": [
+          "Foreign connections or living afar",
+          "Peaceful sleep and spiritual growth",
+          "Charitable or noble expenses"
+        ],
+        "hi": [
+          "Foreign connections or living afar",
+          "Peaceful sleep and spiritual growth",
+          "Charitable or noble expenses"
+        ],
+        "en": [
+          "Foreign connections or living afar",
+          "Peaceful sleep and spiritual growth",
+          "Charitable or noble expenses"
+        ]
+      },
+      "moderate": {
+        "bn": [
+          "Controlled expenses and quiet reflection; balance rest with practical duties"
+        ],
+        "hi": [
+          "Controlled expenses and quiet reflection; balance rest with practical duties"
+        ],
+        "en": [
+          "Controlled expenses and quiet reflection; balance rest with practical duties"
+        ]
+      },
+      "bad": {
+        "bn": [
+          "Unnecessary expenses",
+          "Disturbed sleep or mental unease",
+          "Isolation or wasteful spending"
+        ],
+        "hi": [
+          "Unnecessary expenses",
+          "Disturbed sleep or mental unease",
+          "Isolation or wasteful spending"
+        ],
+        "en": [
+          "Unnecessary expenses",
+          "Disturbed sleep or mental unease",
+          "Isolation or wasteful spending"
+        ]
+      }
+    }
+  }
+]

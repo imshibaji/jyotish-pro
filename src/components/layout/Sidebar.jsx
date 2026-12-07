@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { useApp } from '../../context/AppContext';
 import { MUTED, profileGenderLabel, profileStatusLabel } from '../../utils/constants';
+import { formatExactAge } from '../../utils/age';
 import PlaceSearchField from '../common/PlaceSearchField';
 
 export default function Sidebar() {
@@ -261,6 +262,11 @@ export default function Sidebar() {
                     <span className={`block truncate text-xs ${MUTED}`}>
                       {p.date || '—'}{p.time ? ` · ${p.time}` : ''}{(p.place || (p.pick && p.pick.name)) ? ` · ${p.place || (p.pick && p.pick.name)}` : ''}
                     </span>
+                    {p.date && formatExactAge(p.date, tr) && (
+                      <span className="mt-0.5 block truncate text-[11px] font-medium text-saffron-700 dark:text-saffron-400">
+                        {tr('বয়স:')} {formatExactAge(p.date, tr)}
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"

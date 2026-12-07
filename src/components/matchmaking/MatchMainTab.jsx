@@ -3,7 +3,10 @@ import { postJSON } from '../../api/client';
 import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
+import { formatExactAge } from '../../utils/age';
 import NorthChart from '../common/NorthChart';
+import { Grid3x3 } from '../numerology/NumeroMainTab';
+import { KpChartSvg } from '../kp/KpShared';
 import PlaceSearchField from '../common/PlaceSearchField';
 
 function SideForm({
@@ -72,6 +75,11 @@ function SideForm({
             value={data.date}
             onChange={(e) => setData((prev) => ({ ...prev, date: e.target.value }))}
           />
+          {data.date && formatExactAge(data.date, tr) && (
+            <div className="mt-1 text-[11px] font-medium text-saffron-700 dark:text-saffron-400">
+              {tr('বয়স:')} {formatExactAge(data.date, tr)}
+            </div>
+          )}
         </div>
         <div>
           <label className="label">{tr('জন্ম সময়')}</label>
@@ -293,7 +301,7 @@ export default function MatchMainTab() {
             <div className="grid gap-6 md:grid-cols-2">
               <div className="flex flex-col items-center">
                 <div className="mb-1 text-sm font-bold">
-                  {result.boy.name} · {tr('লগ্ন')} {bn(result.boy.chart.lagnaName)}
+                  {result.boy.name}{formatExactAge(boy.date, tr) ? ` (${formatExactAge(boy.date, tr)})` : ''} · {tr('লগ্ন')} {bn(result.boy.chart.lagnaName)}
                 </div>
                 <div className="w-full max-w-[300px]">
                   <NorthChart
@@ -305,7 +313,7 @@ export default function MatchMainTab() {
               </div>
               <div className="flex flex-col items-center">
                 <div className="mb-1 text-sm font-bold">
-                  {result.girl.name} · {tr('লগ্ন')} {bn(result.girl.chart.lagnaName)}
+                  {result.girl.name}{formatExactAge(girl.date, tr) ? ` (${formatExactAge(girl.date, tr)})` : ''} · {tr('লগ্ন')} {bn(result.girl.chart.lagnaName)}
                 </div>
                 <div className="w-full max-w-[300px]">
                   <NorthChart
@@ -317,6 +325,72 @@ export default function MatchMainTab() {
               </div>
             </div>
           </div>
+
+          {/* SIDE-BY-SIDE KP BHAVA-CHALIT CHARTS */}
+          {result.boy.kpChart && result.girl.kpChart && (
+            <div className="card">
+              <h4 className="card-title">{tr('পাশাপাশি KP ভাব-চলিত কুণ্ডলী (ছেলে ও মেয়ে)')}</h4>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="flex flex-col items-center">
+                  <div className="mb-1 text-sm font-bold">
+                    {result.boy.name} · {tr('৭ম সাব-লর্ড:')} {bn(result.boy.kp?.csl || '—')}{' '}
+                    <span className={`text-xs font-normal ${MUTED}`}>({tr(result.boy.kp?.verdict || '—')})</span>
+                  </div>
+                  <div className="w-full max-w-[300px]">
+                    <KpChartSvg data={{ bhavaChart: result.boy.kpChart }} label={`${result.boy.name} KP`} />
+                  </div>
+                </div>
+                <div className="flex flex-col items-center">
+                  <div className="mb-1 text-sm font-bold">
+                    {result.girl.name} · {tr('৭ম সাব-লর্ড:')} {bn(result.girl.kp?.csl || '—')}{' '}
+                    <span className={`text-xs font-normal ${MUTED}`}>({tr(result.girl.kp?.verdict || '—')})</span>
+                  </div>
+                  <div className="w-full max-w-[300px]">
+                    <KpChartSvg data={{ bhavaChart: result.girl.kpChart }} label={`${result.girl.name} KP`} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SIDE-BY-SIDE LO SHU GRID CHARTS */}
+          {result.boy.num && result.girl.num && (
+            <div className="card">
+              <h4 className="card-title">{tr('পাশাপাশি লো-শু গ্রিড চার্ট (Lo Shu Grid — ছেলে ও মেয়ে)')}</h4>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="text-sm font-bold">
+                    {result.boy.name} · {tr('মূলাঙ্ক')} {result.boy.num.mulank}, {tr('ভাগ্যাঙ্ক')} {result.boy.num.bhagyank}, {tr('কুয়া')} {result.boy.num.kua}
+                  </div>
+                  <Grid3x3
+                    layout={[[4, 9, 2], [3, 5, 7], [8, 1, 6]]}
+                    countsMap={result.boy.num.loshuGridCounts || {}}
+                    title="লো-শু গ্রিড (পাত্র)"
+                  />
+                  {result.boy.num.activePlanes && result.boy.num.activePlanes.length > 0 && (
+                    <div className={`text-center text-xs ${MUTED}`}>
+                      <b>{tr('সক্রিয় প্লেন:')}</b> {result.boy.num.activePlanes.map((pl) => tr(pl.name)).join(', ')}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="text-sm font-bold">
+                    {result.girl.name} · {tr('মূলাঙ্ক')} {result.girl.num.mulank}, {tr('ভাগ্যাঙ্ক')} {result.girl.num.bhagyank}, {tr('কুয়া')} {result.girl.num.kua}
+                  </div>
+                  <Grid3x3
+                    layout={[[4, 9, 2], [3, 5, 7], [8, 1, 6]]}
+                    countsMap={result.girl.num.loshuGridCounts || {}}
+                    title="লো-শু গ্রিড (পাত্রী)"
+                  />
+                  {result.girl.num.activePlanes && result.girl.num.activePlanes.length > 0 && (
+                    <div className={`text-center text-xs ${MUTED}`}>
+                      <b>{tr('সক্রিয় প্লেন:')}</b> {result.girl.num.activePlanes.map((pl) => tr(pl.name)).join(', ')}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="card space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

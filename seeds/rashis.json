@@ -1,0 +1,230 @@
+[
+  {
+    "index": 1,
+    "key": "Mesh",
+    "name": {
+      "bn": "Mesh",
+      "hi": "Mesh",
+      "en": "Mesh"
+    },
+    "lord": {
+      "bn": "Mangal",
+      "hi": "Mangal",
+      "en": "Mangal"
+    },
+    "spouseNature": {
+      "bn": "Energetic, courageous & outspoken; slightly short-tempered",
+      "hi": "Energetic, courageous & outspoken; slightly short-tempered",
+      "en": "Energetic, courageous & outspoken; slightly short-tempered"
+    }
+  },
+  {
+    "index": 2,
+    "key": "Vrish",
+    "name": {
+      "bn": "Vrish",
+      "hi": "Vrish",
+      "en": "Vrish"
+    },
+    "lord": {
+      "bn": "Shukra",
+      "hi": "Shukra",
+      "en": "Shukra"
+    },
+    "spouseNature": {
+      "bn": "Calm, steady, comfort-loving & aesthetic",
+      "hi": "Calm, steady, comfort-loving & aesthetic",
+      "en": "Calm, steady, comfort-loving & aesthetic"
+    }
+  },
+  {
+    "index": 3,
+    "key": "Mithun",
+    "name": {
+      "bn": "Mithun",
+      "hi": "Mithun",
+      "en": "Mithun"
+    },
+    "lord": {
+      "bn": "Budha",
+      "hi": "Budha",
+      "en": "Budha"
+    },
+    "spouseNature": {
+      "bn": "Intelligent, articulate & lively",
+      "hi": "Intelligent, articulate & lively",
+      "en": "Intelligent, articulate & lively"
+    }
+  },
+  {
+    "index": 4,
+    "key": "Kark",
+    "name": {
+      "bn": "Kark",
+      "hi": "Kark",
+      "en": "Kark"
+    },
+    "lord": {
+      "bn": "Chandra",
+      "hi": "Chandra",
+      "en": "Chandra"
+    },
+    "spouseNature": {
+      "bn": "Caring, emotional & family-oriented",
+      "hi": "Caring, emotional & family-oriented",
+      "en": "Caring, emotional & family-oriented"
+    }
+  },
+  {
+    "index": 5,
+    "key": "Simh",
+    "name": {
+      "bn": "Simh",
+      "hi": "Simh",
+      "en": "Simh"
+    },
+    "lord": {
+      "bn": "Surya",
+      "hi": "Surya",
+      "en": "Surya"
+    },
+    "spouseNature": {
+      "bn": "Dignified, generous & natural leader",
+      "hi": "Dignified, generous & natural leader",
+      "en": "Dignified, generous & natural leader"
+    }
+  },
+  {
+    "index": 6,
+    "key": "Kanya",
+    "name": {
+      "bn": "Kanya",
+      "hi": "Kanya",
+      "en": "Kanya"
+    },
+    "lord": {
+      "bn": "Budha",
+      "hi": "Budha",
+      "en": "Budha"
+    },
+    "spouseNature": {
+      "bn": "Analytical, organized, service-minded & practical",
+      "hi": "Analytical, organized, service-minded & practical",
+      "en": "Analytical, organized, service-minded & practical"
+    }
+  },
+  {
+    "index": 7,
+    "key": "Tula",
+    "name": {
+      "bn": "Tula",
+      "hi": "Tula",
+      "en": "Tula"
+    },
+    "lord": {
+      "bn": "Shukra",
+      "hi": "Shukra",
+      "en": "Shukra"
+    },
+    "spouseNature": {
+      "bn": "Balanced, refined, social & artistic",
+      "hi": "Balanced, refined, social & artistic",
+      "en": "Balanced, refined, social & artistic"
+    }
+  },
+  {
+    "index": 8,
+    "key": "Vrishchik",
+    "name": {
+      "bn": "Vrishchik",
+      "hi": "Vrishchik",
+      "en": "Vrishchik"
+    },
+    "lord": {
+      "bn": "Mangal",
+      "hi": "Mangal",
+      "en": "Mangal"
+    },
+    "spouseNature": {
+      "bn": "Deep, intense, reserved yet fiercely loyal",
+      "hi": "Deep, intense, reserved yet fiercely loyal",
+      "en": "Deep, intense, reserved yet fiercely loyal"
+    }
+  },
+  {
+    "index": 9,
+    "key": "Dhanu",
+    "name": {
+      "bn": "Dhanu",
+      "hi": "Dhanu",
+      "en": "Dhanu"
+    },
+    "lord": {
+      "bn": "Guru",
+      "hi": "Guru",
+      "en": "Guru"
+    },
+    "spouseNature": {
+      "bn": "Open-minded, optimistic, loves knowledge & travel",
+      "hi": "Open-minded, optimistic, loves knowledge & travel",
+      "en": "Open-minded, optimistic, loves knowledge & travel"
+    }
+  },
+  {
+    "index": 10,
+    "key": "Makar",
+    "name": {
+      "bn": "Makar",
+      "hi": "Makar",
+      "en": "Makar"
+    },
+    "lord": {
+      "bn": "Shani",
+      "hi": "Shani",
+      "en": "Shani"
+    },
+    "spouseNature": {
+      "bn": "Serious, responsible, hardworking & realistic",
+      "hi": "Serious, responsible, hardworking & realistic",
+      "en": "Serious, responsible, hardworking & realistic"
+    }
+  },
+  {
+    "index": 11,
+    "key": "Kumbh",
+    "name": {
+      "bn": "Kumbh",
+      "hi": "Kumbh",
+      "en": "Kumbh"
+    },
+    "lord": {
+      "bn": "Shani",
+      "hi": "Shani",
+      "en": "Shani"
+    },
+    "spouseNature": {
+      "bn": "Independent, friendly & unconventional thinker",
+      "hi": "Independent, friendly & unconventional thinker",
+      "en": "Independent, friendly & unconventional thinker"
+    }
+  },
+  {
+    "index": 12,
+    "key": "Meen",
+    "name": {
+      "bn": "Meen",
+      "hi": "Meen",
+      "en": "Meen"
+    },
+    "lord": {
+      "bn": "Guru",
+      "hi": "Guru",
+      "en": "Guru"
+    },
+    "spouseNature": {
+      "bn": "Gentle, imaginative, compassionate & spiritually inclined",
+      "hi": "Gentle, imaginative, compassionate & spiritually inclined",
+      "en": "Gentle, imaginative, compassionate & spiritually inclined"
+    }
+  }
+]

@@ -1,0 +1,325 @@
+{
+  "id": "vedic",
+  "title": {
+    "bn": "বৈদিক জ্যোতিষ (পরাশরী)",
+    "en": "Vedic Astrology (Parashari)",
+    "hi": "वैदिक ज्योतिष (पराशरी)"
+  },
+  "lessons": [
+    {
+      "id": "vedic-rashis",
+      "step": 1,
+      "title": {
+        "bn": "১২ রাশি, তত্ত্ব ও অধিপতি গ্রহ",
+        "en": "12 Rashis, Elements & Planetary Lords",
+        "hi": "12 राशियाँ, तत्व और स्वामी ग्रह"
+      },
+      "summary": {
+        "bn": "রাশিচক্রের ৩৬০° ১২টি ভাগে বিভক্ত (প্রতিটি ৩০°)। রাশির স্বভাব ও অধিপতি জানা কুণ্ডলী পাঠের প্রথম ধাপ।",
+        "en": "The 360° zodiac is divided into 12 signs of 30° each. Knowing each sign’s nature and lord is the foundation of chart reading.",
+        "hi": "360° का राशिचक्र 30°-30° के 12 भागों में बँटा है। प्रत्येक राशि के स्वभाव और स्वामी को जानना कुंडली पढ़ने का पहला चरण है।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "রাশি ও তাদের অধিপতি গ্রহ",
+            "en": "Signs and Their Ruling Planets",
+            "hi": "राशियाँ और उनके स्वामी ग्रह"
+          },
+          "points": {
+            "bn": [
+              "১. মেষ (মঙ্গল) · ২. বৃষ (শুক্র) · ৩. মিথুন (বুধ) · ৪. কর্কট (চন্দ্র)",
+              "৫. সিংহ (সূর্য) · ৬. কন্যা (বুধ) · ৭. তুলা (শুক্র) · ৮. বৃশ্চিক (মঙ্গল)",
+              "৯. ধনু (বৃহস্পতি) · ১০. মকর (শনি) · ১১. কুম্ভ (শনি) · ১২. মীন (বৃহস্পতি)"
+            ],
+            "en": [
+              "1. Aries/Mesh (Mars) · 2. Taurus/Vrish (Venus) · 3. Gemini/Mithun (Mercury) · 4. Cancer/Kark (Moon)",
+              "5. Leo/Simh (Sun) · 6. Virgo/Kanya (Mercury) · 7. Libra/Tula (Venus) · 8. Scorpio/Vrishchik (Mars)",
+              "9. Sagittarius/Dhanu (Jupiter) · 10. Capricorn/Makar (Saturn) · 11. Aquarius/Kumbh (Saturn) · 12. Pisces/Meen (Jupiter)"
+            ],
+            "hi": [
+              "1. मेष (मंगल) · 2. वृषभ (शुक्र) · 3. मिथुन (बुध) · 4. कर्क (चंद्र)",
+              "5. सिंह (सूर्य) · 6. कन्या (बुध) · 7. तुला (शुक्र) · 8. वृश्चिक (मंगल)",
+              "9. धनु (बृहस्पति) · 10. मकर (शनि) · 11. कुंभ (शनि) · 12. मीन (बृहस्पति)"
+            ]
+          }
+        },
+        {
+          "heading": {
+            "bn": "তত্ত্ব ও স্বভাব অনুযায়ী বিভাগ",
+            "en": "Classification by Element & Modality",
+            "hi": "तत्व और स्वभाव के अनुसार विभाजन"
+          },
+          "points": {
+            "bn": [
+              "অগ্নি তত্ত্ব (মেষ, সিংহ, ধনু): উদ্যম, নেতৃত্ব ও উচ্চাকাঙ্ক্ষা।",
+              "পৃথিবী তত্ত্ব (বৃষ, কন্যা, মকর): বাস্তববাদী, সঞ্চয় ও স্থায়িত্ব।",
+              "বায়ু তত্ত্ব (মিথুন, তুলা, কুম্ভ): বুদ্ধি, যোগাযোগ ও সামাজিকতা।",
+              "জল তত্ত্ব (কর্কট, বৃশ্চিক, মীন): আবেগ, অন্তর্দৃষ্টি ও সংবেদনশীলতা।"
+            ],
+            "en": [
+              "Fire Signs (Aries, Leo, Sagittarius): Drive, leadership, and ambition.",
+              "Earth Signs (Taurus, Virgo, Capricorn): Practicality, wealth stability, and persistence.",
+              "Air Signs (Gemini, Libra, Aquarius): Intellect, communication, and networking.",
+              "Water Signs (Cancer, Scorpio, Pisces): Emotion, intuition, and empathy."
+            ],
+            "hi": [
+              "अग्नि तत्व (मेष, सिंह, धनु): उत्साह, नेतृत्व और महत्वाकांक्षा।",
+              "पृथ्वी तत्व (वृषभ, कन्या, मकर): व्यावहारिकता, संचय और स्थिरता।",
+              "वायु तत्व (मिथुन, तुला, कुंभ): बुद्धि, संवाद और सामाजिकता।",
+              "जल तत्व (कर्क, वृश्चिक, मीन): भावना, अंतर्ज्ञान और संवेदनशीलता।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "অ্যাপে আপনার জন্মকুণ্ডলী খুলুন এবং লগ্ন (১ম ভাব) ও চন্দ্র কোন রাশিতে আছে এবং তার অধিপতি কে তা মিলিয়ে দেখুন।",
+        "en": "Open your birth chart in the app and check which sign holds your Lagna (1st house) and Moon, and who rules them.",
+        "hi": "ऐप में अपनी जन्म कुंडली खोलें और देखें कि लग्न (1ला भाव) व चंद्र किस राशि में हैं और उनके स्वामी कौन हैं।"
+      },
+      "chart": {
+        "lagnaRashi": 1,
+        "label": "Sample Mesh Lagna (D-1)",
+        "planets": [
+          {
+            "name": "Surya",
+            "house": 1,
+            "degree": 14.5,
+            "retro": false,
+            "nakshatra": "Bharani",
+            "pada": 1
+          },
+          {
+            "name": "Chandra",
+            "house": 2,
+            "degree": 8.2,
+            "retro": false,
+            "nakshatra": "Krittika",
+            "pada": 4
+          },
+          {
+            "name": "Guru",
+            "house": 4,
+            "degree": 19.1,
+            "retro": false,
+            "nakshatra": "Ashlesha",
+            "pada": 1
+          },
+          {
+            "name": "Shukra",
+            "house": 7,
+            "degree": 22,
+            "retro": false,
+            "nakshatra": "Vishakha",
+            "pada": 1
+          },
+          {
+            "name": "Shani",
+            "house": 10,
+            "degree": 11.4,
+            "retro": false,
+            "nakshatra": "Shravana",
+            "pada": 1
+          },
+          {
+            "name": "Mangal",
+            "house": 10,
+            "degree": 25.8,
+            "retro": false,
+            "nakshatra": "Dhanishta",
+            "pada": 1
+          }
+        ],
+        "houseNotes": {
+          "1": "Lagna (Mesh) — Body, personality, self-expression",
+          "4": "Guru Exalted in Kark — Happiness, property & education",
+          "7": "Shukra in Tula (Swakshetra) — Marriage & partnership",
+          "10": "Mangal Exalted + Shani in Makar — Strong career & karma"
+        }
+      }
+    },
+    {
+      "id": "vedic-planets",
+      "step": 2,
+      "title": {
+        "bn": "৯ গ্রহ, উচ্চ-নীচ ও কারকত্ব",
+        "en": "9 Planets, Exaltation, Debilitation & Significations",
+        "hi": "9 ग्रह, उच्च-नीच और कारकत्व"
+      },
+      "summary": {
+        "bn": "নবগ্রহের প্রকৃতি, তাদের শুভ-অশুভ অবস্থান এবং কোন গ্রহ জীবনের কোন বিষয়ের কারক তা বুঝুন।",
+        "en": "Understand the 9 Vedic planets, their strong (exalted) vs weak (debilitated) signs, and what each planet signifies.",
+        "hi": "नवग्रहों की प्रकृति, उनकी उच्च-नीच राशियाँ और जीवन के किस क्षेत्र का कारक कौन सा ग्रह है, यह समझें।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "গ্রহের মূল কারকত্ব",
+            "en": "Core Significations of Each Planet",
+            "hi": "प्रत्येक ग्रह के मुख्य कारकत्व"
+          },
+          "points": {
+            "bn": [
+              "সূর্য: আত্মা, পিতা, সরকারি ক্ষমতা, সম্মান। (উচ্চ: মেষ, নীচ: তুলা)",
+              "চন্দ্র: মন, মাতা, আবেগ, জল ও ভ্রমণ। (উচ্চ: বৃষ, নীচ: বৃশ্চিক)",
+              "মঙ্গল: সাহস, ভাইবোন, জমি-সম্পত্তি, শক্তি। (উচ্চ: মকর, নীচ: কর্কট)",
+              "বুধ: বুদ্ধি, ব্যবসা, যোগাযোগ, গণিত। (উচ্চ: কন্যা, নীচ: মীন)",
+              "বৃহস্পতি: জ্ঞান, ভাগ্য, সন্তান, অর্থ ও গুরু। (উচ্চ: কর্কট, নীচ: মকর)",
+              "শুক্র: প্রেম, বিবাহ, বিলাসিতা, শিল্প। (উচ্চ: মীন, নীচ: কন্যা)",
+              "শনি: কর্ম, পরিশ্রম, শৃঙ্খলা, দীর্ঘায়ু। (উচ্চ: তুলা, নীচ: মেষ)",
+              "রাহু ও কেতু: ছায়া গ্রহ—রাহু আকস্মিক সাফল্য ও বিদেশ, কেতু আধ্যাত্মিকতা ও গবেষণা।"
+            ],
+            "en": [
+              "Sun (Surya): Soul, father, authority, government. (Exalted: Aries, Debilitated: Libra)",
+              "Moon (Chandra): Mind, mother, emotions, travel. (Exalted: Taurus, Debilitated: Scorpio)",
+              "Mars (Mangal): Courage, siblings, land, energy. (Exalted: Capricorn, Debilitated: Cancer)",
+              "Mercury (Budha): Intellect, trade, speech, analytics. (Exalted: Virgo, Debilitated: Pisces)",
+              "Jupiter (Guru): Wisdom, fortune, children, wealth. (Exalted: Cancer, Debilitated: Capricorn)",
+              "Venus (Shukra): Love, marriage, luxury, arts. (Exalted: Pisces, Debilitated: Virgo)",
+              "Saturn (Shani): Karma, discipline, longevity, service. (Exalted: Libra, Debilitated: Aries)",
+              "Rahu & Ketu: Shadow nodes—Rahu brings sudden ambition/foreign ties; Ketu brings research/detachment."
+            ],
+            "hi": [
+              "सूर्य: आत्मा, पिता, शासन, सम्मान। (उच्च: मेष, नीच: तुला)",
+              "चंद्र: मन, माता, भावना, यात्रा। (उच्च: वृषभ, नीच: वृश्चिक)",
+              "मंगल: साहस, भाई-बहन, भूमि, ऊर्जा। (उच्च: मकर, नीच: कर्क)",
+              "बुध: बुद्धि, व्यापार, संवाद, गणित। (उच्च: कन्या, नीच: मीन)",
+              "बृहस्पति: ज्ञान, भाग्य, संतान, धन। (उच्च: कर्क, नीच: मकर)",
+              "शुक्र: प्रेम, विवाह, विलासिता, कला। (उच्च: मीन, नीच: कन्या)",
+              "शनि: कर्म, परिश्रम, अनुशासन, आयु। (उच्च: तुला, नीच: मेष)",
+              "राहु-केतु: छाया ग्रह—राहु आकस्मिक सफलता/विदेश और केतु अध्यात्म/शोध देता है।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "অ্যাপের \"গ্রহ\" ট্যাবে গিয়ে কোন গ্রহটি উচ্চ, স্বক্ষেত্র বা বক্রী অবস্থায় আছে তা পরীক্ষা করুন।",
+        "en": "Go to the \"Planets\" tab in the app to see which planets are exalted, in own sign, or retrograde.",
+        "hi": "ऐप के \"ग्रह\" टैब में जाकर देखें कि कौन से ग्रह उच्च, स्वक्षेत्र या वक्री स्थिति में हैं।"
+      }
+    },
+    {
+      "id": "vedic-houses",
+      "step": 3,
+      "title": {
+        "bn": "১২ ভাব ও ভাবের শ্রেণিবিভাগ",
+        "en": "12 Houses & House Categories",
+        "hi": "12 भाव और उनके प्रकार"
+      },
+      "summary": {
+        "bn": "১ম থেকে ১২শ ভাব পর্যন্ত প্রতিটি ঘর জীবনের নির্দিষ্ট দিক নির্দেশ করে। কেন্দ্র ও ত্রিকোণ ভাব সবচেয়ে শুভ।",
+        "en": "Houses 1 to 12 govern specific areas of life. Kendra and Trikona houses are the pillars of strength.",
+        "hi": "1 से 12 तक प्रत्येक भाव जीवन के विशेष क्षेत्र को दर्शाता है। केंद्र और त्रिकोण भाव सबसे शुभ माने जाते हैं।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "১২টি ভাবের সংক্ষিপ্ত তালিকা",
+            "en": "Overview of All 12 Houses",
+            "hi": "सभी 12 भावों का संक्षिप्त परिचय"
+          },
+          "points": {
+            "bn": [
+              "১ম (লগ্ন): শরীর, ব্যক্তিত্ব · ২য়: ধন, পরিবার, বাণী · ৩য়: সাহস, ভাইবোন, ছোট ভ্রমণ",
+              "৪র্থ: মাতা, গৃহ, যানবাহন, সুখ · ৫ম: বিদ্যা, সন্তান, প্রেম · ৬ষ্ঠ: রোগ, ঋণ, শত্রু, চাকরি",
+              "৭ম: জীবনসঙ্গী, বিবাহ, অংশীদারি · ৮ম: আয়ু, গবেষণা, আকস্মিক ঘটনা · ৯ম: ভাগ্য, ধর্ম, উচ্চশিক্ষা",
+              "১০ম: কর্ম, পদমর্যাদা, খ্যাতি · ১১শ: আয়, লাভ, বন্ধু · ১২শ: ব্যয়, বিদেশ যাত্রা, মোক্ষ"
+            ],
+            "en": [
+              "1st: Body, personality · 2nd: Wealth, family, speech · 3rd: Courage, siblings, short trips",
+              "4th: Mother, home, vehicles, peace · 5th: Education, children, romance · 6th: Health, debt, service",
+              "7th: Spouse, marriage, business partners · 8th: Longevity, research, sudden shifts · 9th: Luck, higher study",
+              "10th: Career, status, karma · 11th: Income, gains, elder siblings · 12th: Expenses, foreign lands, liberation"
+            ],
+            "hi": [
+              "1ला: शरीर, व्यक्तित्व · 2रा: धन, परिवार, वाणी · 3रा: साहस, भाई-बहन, छोटी यात्रा",
+              "4था: माता, घर, वाहन, सुख · 5वाँ: विद्या, संतान, प्रेम · 6ठा: रोग, ऋण, शत्रु, नौकरी",
+              "7वाँ: जीवनसाथी, विवाह, साझेदारी · 8वाँ: आयु, शोध, आकस्मिक घटना · 9वाँ: भाग्य, धर्म, उच्च शिक्षा",
+              "10वाँ: कर्म, पद, प्रतिष्ठा · 11वाँ: आय, लाभ, मित्र · 12वाँ: व्यय, विदेश यात्रा, मोक्ष"
+            ]
+          }
+        },
+        {
+          "heading": {
+            "bn": "গুরুত্বপূর্ণ ভাব গোষ্ঠী",
+            "en": "Key House Groups",
+            "hi": "महत्वपूर्ण भाव समूह"
+          },
+          "points": {
+            "bn": [
+              "কেন্দ্র (১, ৪, ৭, ১০): জীবনের মূল স্তম্ভ ও কর্মক্ষমতা।",
+              "ত্রিকোণ (১, ৫, ৯): ভাগ্য, বিদ্যা ও পূর্বপুণ্য (কেন্দ্র+ত্রিকোণ মিলে রাজযোগ হয়)।",
+              "উপচয় (৩, ৬, ১০, ১১): সময়ের সাথে উন্নতি ও প্রতিযোগিতায় জয়।",
+              "দুঃস্থান (৬, ৮, ১২): সংগ্রাম, পরীক্ষা ও আধ্যাত্মিক রূপান্তর।"
+            ],
+            "en": [
+              "Kendra (1, 4, 7, 10): Pillars of action and stability.",
+              "Trikona (1, 5, 9): Luck, dharma, and merit (Kendra + Trikona link creates Rajayoga).",
+              "Upachaya (3, 6, 10, 11): Houses that grow stronger with age and effort.",
+              "Dusthana (6, 8, 12): Challenges, transformation, and foreign/spiritual growth."
+            ],
+            "hi": [
+              "केंद्र (1, 4, 7, 10): जीवन के मुख्य स्तंभ।",
+              "त्रिकोण (1, 5, 9): भाग्य और पुण्य (केंद्र+त्रिकोण संबंध से राजयोग बनता है)।",
+              "उपचय (3, 6, 10, 11): समय और प्रयास के साथ वृद्धि देने वाले भाव।",
+              "दुःस्थान (6, 8, 12): संघर्ष, परीक्षा और परिवर्तन।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "\"১২ ভাব\" ও \"অষ্টকবর্গ\" ট্যাবে গিয়ে কোন ভাবের বিন্দু ২৮-এর বেশি (শক্তিশালী) তা দেখুন।",
+        "en": "Check the \"12 Houses\" and \"Ashtakavarga\" tabs to find which houses score above 28 points.",
+        "hi": "\"12 भाव\" और \"अष्टकवर्ग\" टैब में देखें कि किन भावों में 28 से अधिक बिंदु हैं।"
+      }
+    },
+    {
+      "id": "vedic-nakshatra-yogas",
+      "step": 4,
+      "title": {
+        "bn": "নক্ষত্র, গণ, যোগ, দোষ ও দশা-গোচর",
+        "en": "Nakshatra, Gana, Yogas, Doshas & Dasha-Transit",
+        "hi": "नक्षत्र, गण, योग, दोष और दशा-गोचर"
+      },
+      "summary": {
+        "bn": "২৭ নক্ষত্র, গজকেশরী-পঞ্চমহাপুরুষ যোগ, মাঙ্গলিক/কালসর্প দোষ এবং বিংশোত্তরী দশা দিয়ে সময় নির্ণয়।",
+        "en": "Learn the 27 Nakshatras, major Rajayogas, Manglik/Kaalsarpa Doshas, and how Dasha + Transit time events.",
+        "hi": "27 नक्षत्र, प्रमुख राजयोग, मांगलिक/कालसर्प दोष और दशा-गोचर से समय का आकलन करना सीखें।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "bn": "যোগ, দোষ ও সময় নির্ণয়ের সূত্র",
+            "en": "Yogas, Doshas & Event Timing Formula",
+            "hi": "योग, दोष और समय निर्धारण का सूत्र"
+          },
+          "points": {
+            "bn": [
+              "নক্ষত্র ও গণ: জন্মচন্দ্রের নক্ষত্র থেকে দেব, মনুষ্য বা রাক্ষস গণ এবং বিংশোত্তরী দশার শুরু নির্ধারিত হয়।",
+              "গজকেশরী যোগ: চন্দ্র থেকে বৃহস্পতি কেন্দ্রে (১, ৪, ৭, ১০) থাকলে জ্ঞান ও সম্মান দেয়।",
+              "মাঙ্গলিক দোষ: ১, ৪, ৭, ৮ বা ১২-এ মঙ্গল থাকলে বিবাহে মিলন বিচার জরুরি (বৃহস্পতির দৃষ্টি বা সম-দোষ থাকলে ভঙ্গ হয়)।",
+              "সময় সূত্র: জন্মছকের প্রতিশ্রুতি × সক্রিয় মহাদশা/অন্তর্দশা × বৃহস্পতি-শনির গোচর = ঘটনার প্রকৃত সময়।"
+            ],
+            "en": [
+              "Nakshatra & Gana: Moon’s Nakshatra determines Deva/Manushya/Rakshasa Gana and starting Mahadasha.",
+              "Gajakesari Yoga: Jupiter in Kendra (1, 4, 7, 10) from Moon gives wisdom and respect.",
+              "Manglik Dosha: Mars in 1, 4, 7, 8, or 12 calls for careful marriage matching (often neutralized by Jupiter or mutual placement).",
+              "Timing Rule: Chart Promise × Active Dasha/Antardasha × Jupiter-Saturn Transit = Actual Event Window."
+            ],
+            "hi": [
+              "नक्षत्र और गण: जन्म चंद्र का नक्षत्र देव/मनुष्य/राक्षस गण और प्रारंभिक महादशा तय करता है।",
+              "गजकेसरी योग: चंद्र से केंद्र (1, 4, 7, 10) में बृहस्पति ज्ञान व सम्मान देता है।",
+              "मांगलिक दोष: 1, 4, 7, 8, 12 में मंगल होने पर मिलान आवश्यक है (कई स्थितियों में भंग हो जाता है)।",
+              "समय सूत्र: कुंडली का वचन × सक्रिय दशा/अंतर्दशा × बृहस्पति-शनि गोचर = घटना का समय।"
+            ]
+          }
+        }
+      ],
+      "practice": {
+        "bn": "\"দশা\" ট্যাবে বর্তমান মহাদশা-অন্তর্দশা খুলুন এবং \"গোচর\" ট্যাবে বৃহস্পতি ও শনির বর্তমান অবস্থান দেখুন।",
+        "en": "Open the \"Dasha\" tab to inspect your current period and compare with Jupiter/Saturn in the \"Transit\" tab.",
+        "hi": "\"दशा\" टैब में वर्तमान दशा देखें और \"गोचर\" टैब में बृहस्पति-शनि की स्थिति मिलाएँ।"
+      }
+    }
+  ]
+}

@@ -16,7 +16,7 @@ export function NumeroGate({ children }) {
   return children(numero);
 }
 
-function Grid3x3({ layout, countsMap, title }) {
+export function Grid3x3({ layout, countsMap, title }) {
   const { tr } = useI18n();
   return (
     <div>
@@ -168,7 +168,8 @@ export default function NumeroMainTab() {
                   <p>
                     {pick(
                       <><strong>চলতি বর্ষ ({N.curYear}, সংখ্যা {N.personalYear}):</strong> এই বছর {tr(PY.planet)}-এর প্রভাবে {tr(PY.trait)} বৃদ্ধি পাবে।</>,
-                      <><strong>Current year ({N.curYear}, number {N.personalYear}):</strong> this year the influence of {tr(PY.planet)} brings growth in: {tr(PY.trait)}.</>
+                      <><strong>Current year ({N.curYear}, number {N.personalYear}):</strong> this year the influence of {tr(PY.planet)} brings growth in: {tr(PY.trait)}.</>,
+                      <><strong>वर्तमान वर्ष ({N.curYear}, अंक {N.personalYear}):</strong> इस वर्ष {tr(PY.planet)} के प्रभाव से {tr(PY.trait)} में वृद्धि होगी।</>
                     )}
                   </p>
                   <p>
