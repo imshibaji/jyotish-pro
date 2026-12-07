@@ -1209,5 +1209,6 @@ window.LOCALES.en = {
     ["D-8 · অষ্টমাংশ", "D-8 · Ashtamsha"],
     ["আয়ু, আকস্মিক পরিবর্তন ও গবেষণা", "Longevity, Sudden Shifts & Research"],
     ["আকস্মিক উত্থান-পতন, উত্তরাধিকার, গূঢ় বিদ্যা ও আয়ুষ্কাল নির্দেশ করে।", "Indicates sudden ups and downs, inheritance, occult research, and longevity."],
+    ["ডাউনলোড করুন", "Download"],
   ],
 };

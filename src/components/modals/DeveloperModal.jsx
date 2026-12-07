@@ -87,6 +87,7 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
   const [updStatusMsg, setUpdStatusMsg] = useState('');
   const [updCheckResult, setUpdCheckResult] = useState(null);
   const [updChecking, setUpdChecking] = useState(false);
+  const [updLive, setUpdLive] = useState(null);
 
   const hasDesktopDev = Boolean(typeof window !== 'undefined' && window.desktop && window.desktop.devServerStatus);
 
@@ -652,10 +653,32 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
                   >
                     {updChecking ? tr('চেক হচ্ছে…') : tr('এখনই আপডেট চেক করুন')}
                   </button>
+                  {updLive && updLive.status === 'progress' && (
+                    <div className="w-full space-y-1">
+                      <div className="text-xs font-semibold text-saffron-700 dark:text-saffron-300">
+                        {tr('আপডেট ডাউনলোড হচ্ছে…')} {updLive.percent}%
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-slate-700">
+                        <div className="h-full bg-saffron-600 transition-all" style={{ width: `${updLive.percent || 0}%` }} />
+                      </div>
+                    </div>
+                  )}
+                  {updLive && updLive.status === 'downloaded' && (
+                    <button
+                      type="button"
+                      onClick={() => window.desktop?.installUpdate?.()}
+                      className="btn-primary px-4 py-1.5 text-xs"
+                    >
+                      {tr('রিস্টার্ট ও আপডেট করুন')} (v{updLive.version})
+                    </button>
+                  )}
                   {updStatusMsg && (
                     <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
                       {updCheckResult && updCheckResult.available && updCheckResult.releaseUrl ? (
                         <>
+                          <span className="font-bold text-saffron-700 dark:text-saffron-300">
+                            {updStatusMsg}
+                          </span>
                           <a
                             href={updCheckResult.releaseUrl}
                             target="_blank"
@@ -666,14 +689,14 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
                                 window.desktop.openExternal(updCheckResult.releaseUrl);
                               }
                             }}
-                            className="font-bold text-saffron-700 underline underline-offset-2 hover:text-saffron-600 dark:text-saffron-300"
+                            className="btn-ghost border border-stone-300 px-3 py-1 text-xs font-semibold dark:border-slate-600"
                           >
-                            {updStatusMsg} ↗
+                            {tr('ডাউনলোড করুন')} ↗
                           </a>
                           <button
                             type="button"
                             onClick={() => window.desktop?.downloadUpdate?.()}
-                            className="btn-ghost border border-saffron-400 px-3 py-1 text-xs font-bold text-saffron-700 dark:text-saffron-300"
+                            className="btn-primary px-3 py-1 text-xs font-bold"
                           >
                             {tr('ডাউনলোড ও অটো-ইনস্টল করুন')}
                           </button>
