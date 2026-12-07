@@ -256,7 +256,8 @@ module.exports = {
 };
 ```
 
-- **For Desktop Builds (`npm run dist`)**: Set the token in `server/bugConfig.js` before building (do **not** commit your live secret token to a public git repo; or inject it during private CI builds).
+- **For GitHub Actions Releases (Recommended)**: Add `JYOTISH_GITHUB_TOKEN` in **GitHub Repo → Settings → Secrets and variables → Actions** (as a Secret or Variable). During CI builds, `scripts/inject-bug-token.js` automatically injects it into `server/bugConfig.js` before packaging without ever committing the token to Git.
+- **For Local Desktop Builds (`npm run dist`)**: Set the token in `server/bugConfig.js` before building (do **not** commit your live secret token to a public git repo; or inject it during private CI builds).
 - **For Web App / Docker (`docker-compose.yml`)**: Pass it safely as an environment variable without editing code:
   ```yaml
   environment:

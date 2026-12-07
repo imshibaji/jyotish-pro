@@ -609,6 +609,6 @@ export const TUTORIAL_MODULES = [
         },
       },
     ],
-  },,
+  },
   VARGA_TUTORIAL_MODULE,
 ];
