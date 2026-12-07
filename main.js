@@ -432,12 +432,29 @@ ipcMain.handle('check-for-updates', async () => {
   if (!app.isPackaged) {
     return { ok: false, dev: true, version: app.getVersion(), error: 'Auto-update runs in packaged/installed app builds.' };
   }
+  const repoInfo = applyUpdateFeed() || { owner: 'imshibaji', repo: 'jyotish-pro' };
   try {
-    applyUpdateFeed();
     const res = await autoUpdater.checkForUpdates();
     return { ok: true, version: res?.updateInfo?.version || app.getVersion() };
   } catch (e) {
-    return { ok: false, error: e.message || String(e) };
+    const msg = e?.message || String(e);
+    // Fallback to GitHub Releases API if latest-*.yml is missing (e.g. older release builds)
+    try {
+      const apiRes = await fetch(`https://api.github.com/repos/${repoInfo.owner}/${repoInfo.repo}/releases/latest`, {
+        headers: { 'User-Agent': 'JyotishDesktop-Updater' },
+      });
+      if (apiRes.ok) {
+        const rel = await apiRes.json();
+        const tagVer = String(rel.tag_name || '').replace(/^v/, '').split('-')[0];
+        return {
+          ok: true,
+          fallback: true,
+          version: tagVer || rel.tag_name || app.getVersion(),
+          releaseUrl: rel.html_url || `https://github.com/${repoInfo.owner}/${repoInfo.repo}/releases/latest`,
+        };
+      }
+    } catch {}
+    return { ok: false, error: msg };
   }
 });
 

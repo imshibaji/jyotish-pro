@@ -175,15 +175,17 @@ async function executeMcpTool(name, args = {}) {
       const timeline = dashaTimeline(natal.bodies.Chandra.lon, p.birth);
       const houses = houseAnalysis(natal);
       const yogas = detectYogas(natal);
+      const nowMs = now.valueOf();
+      const birthMs = p.birth.valueOf();
       return wrap({
         success: true,
-        summary: lifeSummary(natal, houses, yogas, timeline, now.valueOf()),
+        summary: lifeSummary(natal, houses, yogas, timeline, nowMs),
         planets: planetTable(natal),
         houses,
         yogas,
-        currentDasha: currentChain(natal, timeline, now.valueOf()),
-        dashaTimeline: dashaOverview(natal, timeline, now.valueOf(), p.birth.valueOf()),
-        transits: transitFull(natal, transit, p.birth, now, p.loc.timezone),
+        currentDasha: currentChain(natal, timeline, nowMs),
+        dashaTimeline: dashaOverview(natal, timeline, nowMs, birthMs),
+        transits: transitFull(natal, transit, nowMs, birthMs),
       });
     }
     case 'ask_vedic_astrology': {
@@ -192,7 +194,7 @@ async function executeMcpTool(name, args = {}) {
       const now = moment.tz(p.loc.timezone);
       const natal = computeChart(toJD(p.birth), p.loc.latitude, p.loc.longitude);
       const timeline = dashaTimeline(natal.bodies.Chandra.lon, p.birth);
-      const ms = parseMaritalStatus(args.status, args.question, p.loc.timezone);
+      const status = parseMaritalStatus({ status: args.status }, args.question || '');
       const topics = detectTopics(args.question || '');
       const list = topics.length ? topics : Object.keys(TOPICS);
       const ctx = {
@@ -201,8 +203,8 @@ async function executeMcpTool(name, args = {}) {
         birthMs: p.birth.valueOf(),
         nowMs: now.valueOf(),
         gender: (args.gender || '').toLowerCase(),
-        status: ms.status,
-        marriageMs: ms.marriageMs,
+        status,
+        marriageMs: null,
       };
       return wrap({ success: true, detectedTopics: topics, answers: list.map((k) => answerTopic(k, ctx)) });
     }
@@ -215,7 +217,7 @@ async function executeMcpTool(name, args = {}) {
         birth: p.birth,
         st,
         topics: 'all',
-        now: moment.tz(p.loc.timezone),
+        nowMs: moment.tz(p.loc.timezone).valueOf(),
       });
       return wrap({ success: true, ...out });
     }
@@ -245,7 +247,13 @@ async function executeMcpTool(name, args = {}) {
 
 async function handleMcpRequest(req) {
   const { id, method, params } = req || {};
-  if (method === 'notifications/initialized') return null;
+  // Notifications (no id) must not receive a JSON-RPC response
+  if (id === undefined || id === null && String(method || '').startsWith('notifications/')) {
+    return null;
+  }
+  if (method === 'notifications/initialized' || String(method || '').startsWith('notifications/')) {
+    return null;
+  }
 
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
   const err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
@@ -254,18 +262,23 @@ async function handleMcpRequest(req) {
     switch (method) {
       case 'initialize':
         return ok({
-          protocolVersion: '2024-11-05',
-          capabilities: { tools: {} },
-          serverInfo: { name: 'jyotish-astrology-mcp', version: '1.0.0' },
+          protocolVersion: (params && params.protocolVersion) || '2024-11-05',
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: 'jyotish-astrology-mcp', version: '1.0.4' },
         });
       case 'ping':
         return ok({});
       case 'tools/list':
         return ok({ tools: MCP_TOOLS });
+      case 'resources/list':
+        return ok({ resources: [] });
+      case 'prompts/list':
+        return ok({ prompts: [] });
       case 'tools/call': {
         const data = await executeMcpTool(params && params.name, (params && params.arguments) || {});
         return ok({
           content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+          isError: data && data.success === false ? true : false,
         });
       }
       default:
@@ -276,8 +289,12 @@ async function handleMcpRequest(req) {
   }
 }
 
-// Run stdio transport when invoked directly (`node server/mcp.js`)
+// Run stdio transport when invoked directly (`node server/mcp.js` or `ELECTRON_RUN_AS_NODE=1 Jyotish server/mcp.js`)
 if (require.main === module) {
+  // Never let any accidental console.log corrupt stdout JSON-RPC framing
+  console.log = (...args) => console.error(...args);
+  process.stdin.resume();
+
   const rl = readline.createInterface({ input: process.stdin, terminal: false });
   rl.on('line', async (line) => {
     const trimmed = line.trim();
@@ -287,7 +304,9 @@ if (require.main === module) {
       const res = await handleMcpRequest(msg);
       if (res) process.stdout.write(JSON.stringify(res) + '\n');
     } catch (e) {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: e.message } }) + '\n');
+      process.stdout.write(
+        JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: e.message } }) + '\n'
+      );
     }
   });
 }
