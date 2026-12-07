@@ -6,13 +6,18 @@ import { VARGAS, buildVargaData } from '../../utils/varga';
 import NorthChart from '../common/NorthChart';
 
 export default function VargaTab() {
-  const { life, activeVarga, setActiveVarga } = useApp();
-  const { tr, bn, pick } = useI18n();
+  const { life, activeVarga, setActiveVarga, tutorialBySlug, openTutorialSlug } = useApp();
+  const { lang, tr, bn, pick } = useI18n();
 
   const currentVarga = useMemo(
     () => VARGAS.find((x) => x.id === activeVarga) || VARGAS[0],
     [activeVarga]
   );
+
+  const vargaSlug = `varga-${currentVarga.id.toLowerCase()}`;
+  const tutLesson = tutorialBySlug && tutorialBySlug[vargaSlug];
+  const l = lang === 'bn' || lang === 'hi' ? lang : 'en';
+  const liveDesc = (tutLesson && tutLesson.summary && (tutLesson.summary[l] || tutLesson.summary.en)) || tr(currentVarga.desc);
 
   const currentData = useMemo(
     () => buildVargaData(life, currentVarga.id, bn, tr, pick),
