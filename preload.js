@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('desktop', {
   aiChat: (payload) => ipcRenderer.invoke('ai-chat', payload),
   aiModels: (payload) => ipcRenderer.invoke('ai-models', payload),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+  downloadUpdate: () => ipcRenderer.invoke('download-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   onUpdateStatus: (cb) => {

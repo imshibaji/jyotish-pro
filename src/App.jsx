@@ -156,6 +156,21 @@ function UpdateBanner() {
   const { tr } = useI18n();
   const [upd, setUpd] = useState(null);
   const [dismissed, setDismissed] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [autoInstall, setAutoInstall] = useState(() => {
+    try {
+      return localStorage.getItem('jyotish.autoInstallUpdate') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleAutoInstall = (checked) => {
+    setAutoInstall(checked);
+    try {
+      localStorage.setItem('jyotish.autoInstallUpdate', checked ? 'true' : 'false');
+    } catch {}
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.desktop || !window.desktop.onUpdateStatus) return;
@@ -164,24 +179,34 @@ function UpdateBanner() {
       if (['available', 'progress', 'downloaded', 'fallback-available'].includes(data.status)) {
         setDismissed(false);
         setUpd(data);
+        if (data.status === 'progress') setDownloading(true);
+        if (data.status === 'downloaded' || data.status === 'fallback-available') setDownloading(false);
       }
     });
   }, []);
 
+  useEffect(() => {
+    if (upd && upd.status === 'downloaded' && autoInstall) {
+      const timer = setTimeout(() => {
+        window.desktop?.installUpdate?.();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [upd, autoInstall]);
+
   if (!upd || dismissed) return null;
-  if (upd.status === 'error' && !upd.version) return null;
 
   return (
     <div className="no-print fixed right-4 bottom-4 z-50 w-80 rounded-2xl border border-saffron-400 bg-white p-3.5 text-xs shadow-2xl dark:border-saffron-600 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-2">
         <div className="font-bold text-stone-900 dark:text-white">
           {upd.status === 'downloaded'
-            ? `${tr('নতুন আপডেট প্রস্তুত')} (v${upd.version})`
+            ? autoInstall
+              ? `${tr('আপডেট ইনস্টল ও রিস্টার্ট হচ্ছে…')} (v${upd.version})`
+              : `${tr('নতুন আপডেট প্রস্তুত')} (v${upd.version})`
             : upd.status === 'progress'
               ? `${tr('আপডেট ডাউনলোড হচ্ছে…')} ${upd.percent}%`
-              : (upd.status === 'available' || upd.status === 'fallback-available')
-                ? `${tr('নতুন ভার্সন পাওয়া গেছে')} (v${upd.version})`
-                : tr('আপডেট পাওয়া গেছে')}
+              : `${tr('নতুন ভার্সন পাওয়া গেছে')} (v${upd.version})`}
         </div>
         <button
           type="button"
@@ -192,12 +217,47 @@ function UpdateBanner() {
         </button>
       </div>
 
+      {upd.status === 'available' && (
+        <div className="mt-2.5 space-y-2">
+          <label className="flex cursor-pointer items-center gap-2 text-[11px] text-stone-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={autoInstall}
+              onChange={(e) => toggleAutoInstall(e.target.checked)}
+            />
+            <span>{tr('ডাউনলোড শেষে অটো-ইনস্টল ও রিস্টার্ট')}</span>
+          </label>
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={async () => {
+              setDownloading(true);
+              setUpd((prev) => ({ ...(prev || {}), status: 'progress', percent: 0 }));
+              await window.desktop?.downloadUpdate?.();
+            }}
+            className="btn-primary w-full py-1.5 text-xs"
+          >
+            {downloading ? tr('ডাউনলোড হচ্ছে…') : tr('ডাউনলোড ও আপডেট করুন')}
+          </button>
+        </div>
+      )}
+
       {upd.status === 'progress' && (
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-slate-800">
-          <div
-            className="h-full bg-saffron-600 transition-all"
-            style={{ width: `${Math.min(100, Math.max(0, upd.percent || 0))}%` }}
-          />
+        <div className="mt-2 space-y-1.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-slate-800">
+            <div
+              className="h-full bg-saffron-600 transition-all"
+              style={{ width: `${Math.min(100, Math.max(0, upd.percent || 0))}%` }}
+            />
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-[11px] text-stone-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={autoInstall}
+              onChange={(e) => toggleAutoInstall(e.target.checked)}
+            />
+            <span>{tr('ডাউনলোড শেষে অটো-ইনস্টল ও রিস্টার্ট')}</span>
+          </label>
         </div>
       )}
 
@@ -211,12 +271,12 @@ function UpdateBanner() {
             }}
             className="btn-primary w-full py-1.5 text-xs"
           >
-            {tr('আপডেট ডাউনলোড ও ইনস্টল করুন')} ↗
+            {tr('ডাউনলোড ও ইনস্টল করুন')} ↗
           </button>
         </div>
       )}
 
-      {upd.status === 'downloaded' && (
+      {upd.status === 'downloaded' && !autoInstall && (
         <div className="mt-2.5 flex gap-2">
           <button
             type="button"
@@ -224,17 +284,6 @@ function UpdateBanner() {
             className="btn-primary flex-1 py-1.5 text-xs"
           >
             {tr('রিস্টার্ট ও আপডেট করুন')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const url = `${APP_META.githubRepoUrl}/releases/latest`;
-              if (window.desktop?.openExternal) window.desktop.openExternal(url);
-            }}
-            className="btn-ghost px-2.5 py-1.5 text-xs"
-            title="GitHub Releases"
-          >
-            ↗
           </button>
         </div>
       )}

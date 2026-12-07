@@ -1151,5 +1151,10 @@ window.LOCALES.en = {
     ["এখনই আপডেট চেক করুন", "Check for Updates Now"],
     ["অ্যাপ চালু হলেই স্বয়ংক্রিয়ভাবে নতুন ভার্সন চেক ও ডাউনলোড করা হয়।", "Automatically checks and downloads new versions whenever the app launches."],
     ["আপডেট ডাউনলোড ও ইনস্টল করুন", "Download & Install Update"],
+    ["আপডেট ইনস্টল ও রিস্টার্ট হচ্ছে…", "Installing update & restarting…"],
+    ["ডাউনলোড শেষে অটো-ইনস্টল ও রিস্টার্ট", "Auto-install & restart after download"],
+    ["ডাউনলোড হচ্ছে…", "Downloading…"],
+    ["ডাউনলোড ও আপডেট করুন", "Download & Update"],
+    ["ডাউনলোড ও ইনস্টল করুন", "Download & Install"],
   ],
 };

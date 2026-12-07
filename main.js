@@ -386,9 +386,20 @@ async function checkGithubFallback() {
     const rel = await apiRes.json();
     const tagVer = String(rel.tag_name || '').replace(/^v/i, '').split('-')[0];
     if (tagVer && isNewerSemver(tagVer, app.getVersion())) {
+      const assets = Array.isArray(rel.assets) ? rel.assets : [];
+      const extMatch =
+        process.platform === 'darwin'
+          ? /\.dmg$/i
+          : process.platform === 'win32'
+            ? /Setup.*\.exe$|\.exe$/i
+            : /\.AppImage$/i;
+      const asset = assets.find((a) => extMatch.test(a.name || ''));
       return {
         version: tagVer,
-        releaseUrl: rel.html_url || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
+        releaseUrl:
+          (asset && asset.browser_download_url) ||
+          rel.html_url ||
+          `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
       };
     }
   } catch {}
@@ -397,7 +408,7 @@ async function checkGithubFallback() {
 
 function applyUpdateFeed() {
   if (!autoUpdater) return;
-  autoUpdater.autoDownload = true;
+  autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
   try {
     autoUpdater.setFeedURL({
@@ -483,6 +494,21 @@ ipcMain.handle('check-for-updates', async () => {
       return { ok: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
     }
     return { ok: false, error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle('download-update', async () => {
+  if (!autoUpdater) return { ok: false, error: 'Updater module not available' };
+  try {
+    await autoUpdater.downloadUpdate();
+    return { ok: true };
+  } catch (e) {
+    const fb = await checkGithubFallback();
+    if (fb) {
+      sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+      return { ok: false, fallback: true, releaseUrl: fb.releaseUrl };
+    }
+    return { ok: false, error: e?.message || String(e) };
   }
 });
 
