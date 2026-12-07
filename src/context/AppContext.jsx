@@ -201,6 +201,11 @@ export function AppProvider({ children }) {
     kpPromiseRef.current = null;
   }, []);
 
+  const profilesRef = useRef(profiles);
+  useEffect(() => {
+    profilesRef.current = profiles;
+  }, [profiles]);
+
   const compute = useCallback(
     async (overrideForm) => {
       const d = overrideForm || form;
@@ -231,6 +236,43 @@ export function AppProvider({ children }) {
         setLife(lifeRes);
         setPred(predRes);
         setAsk(askRes);
+
+        // Auto-save birth profile if not already in saved charts
+        const curProfiles = profilesRef.current || [];
+        const locMeta = (lifeRes.meta && lifeRes.meta.location) || {};
+        const normTime = d.time && d.time.length === 5 ? `${d.time}:00` : (d.time || '');
+        const normName = (d.name || '').trim().toLowerCase();
+        const normPlace = (d.place || locMeta.name || '').trim().toLowerCase();
+        const alreadySaved = curProfiles.some((x) => {
+          const xTime = x.time && x.time.length === 5 ? `${x.time}:00` : (x.time || '');
+          const xName = (x.name || '').trim().toLowerCase();
+          const xPlace = (x.place || '').trim().toLowerCase();
+          return (
+            x.date === d.date &&
+            xTime === normTime &&
+            xName === normName &&
+            (xPlace === normPlace || (d.lat && x.lat === d.lat && x.lng === d.lng))
+          );
+        });
+        if (!alreadySaved) {
+          const entry = {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            name: (d.name || '').trim() || locMeta.name || 'জাতক',
+            gender: d.gender || '',
+            date: d.date,
+            time: normTime,
+            place:
+              (d.place || '').trim() ||
+              [locMeta.name, locMeta.state, locMeta.country].filter(Boolean).join(', '),
+            lat: d.lat || (locMeta.lat != null ? String(locMeta.lat) : ''),
+            lng: d.lng || (locMeta.lng != null ? String(locMeta.lng) : ''),
+            tz: d.tz || locMeta.timezone || '',
+            status: d.status || '',
+            marriageDate: d.marriageDate || '',
+          };
+          persistProfiles([entry, ...curProfiles]);
+        }
+
         resetKp();
         setNumero(null);
         setNumeroError(null);
@@ -243,7 +285,7 @@ export function AppProvider({ children }) {
         setLoading(false);
       }
     },
-    [form, buildBaseParams, resetKp, tr]
+    [form, buildBaseParams, persistProfiles, resetKp, tr]
   );
 
   const ensureKp = useCallback(async () => {
