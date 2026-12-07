@@ -451,10 +451,12 @@ function initAutoUpdater() {
   );
   autoUpdater.on('error', async (err) => {
     const fb = await checkGithubFallback();
-    if (fb) {
+    if (fb && fb.isNewer) {
       sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+    } else if (fb && !fb.isNewer) {
+      sendUpdateStatus({ status: 'not-available', version: fb.version });
     } else {
-      sendUpdateStatus({ status: 'error', message: err?.message || String(err) });
+      sendUpdateStatus({ status: 'error', message: (err?.message || String(err)).split('\n')[0] });
     }
   });
 
@@ -462,7 +464,7 @@ function initAutoUpdater() {
     setTimeout(() => {
       autoUpdater.checkForUpdates().catch(async () => {
         const fb = await checkGithubFallback();
-        if (fb) {
+        if (fb && fb.isNewer) {
           sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
         }
       });
@@ -490,10 +492,13 @@ ipcMain.handle('check-for-updates', async () => {
   } catch (e) {
     const fb = await checkGithubFallback();
     if (fb) {
-      sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
-      return { ok: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
+      if (fb.isNewer) {
+        sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+        return { ok: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
+      }
+      return { ok: true, upToDate: true, version: fb.version };
     }
-    return { ok: false, error: e.message || String(e) };
+    return { ok: false, error: (e?.message || String(e)).split('\n')[0] };
   }
 });
 

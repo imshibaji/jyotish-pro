@@ -629,7 +629,11 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
                         if (window.desktop?.checkForUpdates) {
                           const r = await window.desktop.checkForUpdates();
                           if (r.ok) {
-                            setUpdStatusMsg(`${tr('সর্বশেষ ভার্সন:')} v${r.version}`);
+                            setUpdStatusMsg(
+                              r.upToDate
+                                ? `✓ ${tr('আপনি সর্বশেষ ভার্সন ব্যবহার করছেন')} (v${r.version})`
+                                : `${tr('সর্বশেষ ভার্সন:')} v${r.version}`
+                            );
                           } else {
                             setUpdStatusMsg(r.error || tr('আপডেট চেক ব্যর্থ হয়েছে'));
                           }

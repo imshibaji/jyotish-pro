@@ -1156,5 +1156,6 @@ window.LOCALES.en = {
     ["ডাউনলোড হচ্ছে…", "Downloading…"],
     ["ডাউনলোড ও আপডেট করুন", "Download & Update"],
     ["ডাউনলোড ও ইনস্টল করুন", "Download & Install"],
+    ["আপনি সর্বশেষ ভার্সন ব্যবহার করছেন", "You are using the latest version"],
   ],
 };
