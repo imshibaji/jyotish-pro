@@ -12,6 +12,7 @@ if (process.platform === 'linux') {
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { execFileSync, spawn } = require('child_process');
 
 // Identifying User-Agent per OpenStreetMap policy (must be set before loading server/constants.js)
 process.env.GEOCODER_UA = process.env.GEOCODER_UA || `JyotishDesktop/${app.getVersion()} (desktop app)`;
@@ -546,14 +547,94 @@ ipcMain.handle('check-for-updates', async () => {
   }
 });
 
+async function performMacSelfUpdate(macZipUrl, version) {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jyotish-upd-'));
+  const zipPath = path.join(tmpRoot, 'update.zip');
+  const extractDir = path.join(tmpRoot, 'extracted');
+  fs.mkdirSync(extractDir, { recursive: true });
+
+  const res = await fetch(macZipUrl, { headers: { 'User-Agent': 'JyotishPro-Updater' } });
+  if (!res.ok) throw new Error(`Download failed: HTTP ${res.status}`);
+
+  const total = Number(res.headers.get('content-length') || 0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let transferred = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(Buffer.from(value));
+    transferred += value.length;
+    if (total > 0) {
+      sendUpdateStatus({
+        status: 'progress',
+        version,
+        percent: Math.min(99, Math.round((transferred / total) * 100)),
+        transferred,
+        total,
+      });
+    }
+  }
+  fs.writeFileSync(zipPath, Buffer.concat(chunks));
+  execFileSync('ditto', ['-xk', zipPath, extractDir]);
+
+  const foundApp = fs.readdirSync(extractDir).find((f) => f.endsWith('.app'));
+  if (!foundApp) throw new Error('Extracted update does not contain .app bundle');
+  const newAppPath = path.join(extractDir, foundApp);
+
+  try { execFileSync('xattr', ['-cr', newAppPath]); } catch {}
+  try { execFileSync('codesign', ['--force', '--deep', '--sign', '-', newAppPath]); } catch {}
+
+  const currentAppMatch = process.execPath.match(/^(.*?\.app)\/Contents\/MacOS\//);
+  const targetAppPath = currentAppMatch ? currentAppMatch[1] : '/Applications/Jyotish.app';
+
+  const helperScript = path.join(tmpRoot, 'apply.sh');
+  fs.writeFileSync(
+    helperScript,
+    `#!/bin/bash
+sleep 1
+rm -rf "${targetAppPath}"
+ditto "${newAppPath}" "${targetAppPath}"
+xattr -cr "${targetAppPath}" 2>/dev/null || true
+open -a "${targetAppPath}"
+rm -rf "${tmpRoot}"
+`,
+    { mode: 0o755 }
+  );
+
+  sendUpdateStatus({ status: 'downloaded', version, macSelfUpdateScript: helperScript });
+  return { ok: true, macSelfUpdateScript: helperScript };
+}
+
+let pendingMacUpdateScript = null;
+
 ipcMain.handle('download-update', async () => {
   if (!autoUpdater) return { ok: false, error: 'Updater module not available' };
+  if (process.platform === 'darwin' && !process.env.CSC_LINK) {
+    const fb = await checkGithubFallback();
+    if (fb && fb.isNewer && fb.macZipUrl) {
+      try {
+        const res = await performMacSelfUpdate(fb.macZipUrl, fb.version);
+        pendingMacUpdateScript = res.macSelfUpdateScript;
+        return { ok: true, macSelfUpdate: true };
+      } catch (err) {
+        return { ok: false, fallback: true, releaseUrl: fb.releaseUrl, error: err.message };
+      }
+    }
+  }
   try {
     await autoUpdater.downloadUpdate();
     return { ok: true };
   } catch (e) {
     const fb = await checkGithubFallback();
     if (fb) {
+      if (process.platform === 'darwin' && fb.macZipUrl) {
+        try {
+          const res = await performMacSelfUpdate(fb.macZipUrl, fb.version);
+          pendingMacUpdateScript = res.macSelfUpdateScript;
+          return { ok: true, macSelfUpdate: true };
+        } catch {}
+      }
       sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
       return { ok: false, fallback: true, releaseUrl: fb.releaseUrl };
     }
@@ -562,6 +643,17 @@ ipcMain.handle('download-update', async () => {
 });
 
 ipcMain.handle('install-update', () => {
+  if (pendingMacUpdateScript && fs.existsSync(pendingMacUpdateScript)) {
+    try { if (httpServer) httpServer.close(); } catch {}
+    try { if (devServer) devServer.close(); } catch {}
+    const child = spawn('/bin/bash', [pendingMacUpdateScript], {
+      detached: true,
+      stdio: 'ignore',
+    });
+    child.unref();
+    setImmediate(() => app.exit(0));
+    return { ok: true };
+  }
   if (autoUpdater) {
     try { if (httpServer) httpServer.close(); } catch {}
     try { if (devServer) devServer.close(); } catch {}
