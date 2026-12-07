@@ -17,6 +17,7 @@ import DeveloperModal from './components/modals/DeveloperModal';
 import BugReportModal from './components/modals/BugReportModal';
 import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
+import TutorialView from './components/tutorial/TutorialView';
 
 import ChartTab from './components/classic/ChartTab';
 import VargaTab from './components/classic/VargaTab';
@@ -318,6 +319,7 @@ function UpdateBanner() {
 function MainWorkspace() {
   const [devOpen, setDevOpen] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const { t, tr } = useI18n();
   const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
@@ -329,13 +331,26 @@ function MainWorkspace() {
     <div className="flex min-h-screen flex-col">
       <Header
         aiOpen={aiOpen}
+        tutorialOpen={tutorialOpen}
         onOpenDev={() => setDevOpen(true)}
         onOpenBug={() => setBugOpen(true)}
-        onOpenAi={() => { if (life) setAiOpen((v) => !v); }}
+        onOpenAi={() => {
+          if (life) {
+            setTutorialOpen(false);
+            setAiOpen((v) => !v);
+          }
+        }}
         onCloseAi={() => setAiOpen(false)}
+        onOpenTutorial={() => {
+          setAiOpen(false);
+          setTutorialOpen((v) => !v);
+        }}
+        onCloseTutorial={() => setTutorialOpen(false)}
       />
 
-      {aiOpen && life ? (
+      {tutorialOpen ? (
+        <TutorialView onExit={() => setTutorialOpen(false)} />
+      ) : aiOpen && life ? (
         <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => setDevOpen(true)} />
       ) : (
         <>

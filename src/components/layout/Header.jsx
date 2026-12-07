@@ -5,7 +5,7 @@ import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 
-export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenBug }) {
+export default function Header({ aiOpen, tutorialOpen, onOpenAi, onCloseAi, onOpenTutorial, onCloseTutorial, onOpenDev, onOpenBug }) {
   const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
   useEffect(() => {
     const sync = () => setBugCount(getCapturedBugs().length);
@@ -28,7 +28,7 @@ export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenB
   return (
     <header className="no-print sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
       <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center gap-3 px-4 py-3">
-        {!aiOpen && (
+        {!aiOpen && !tutorialOpen && (
           <button
             id="btn-sidebar-toggle"
             type="button"
@@ -64,6 +64,18 @@ export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenB
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            id="btn-tutorial"
+            type="button"
+            onClick={onOpenTutorial}
+            className={`btn-ghost py-1 text-xs font-semibold ${
+              tutorialOpen
+                ? 'border-saffron-500 bg-saffron-50 text-saffron-700 dark:border-saffron-500 dark:bg-saffron-950/50 dark:text-saffron-300'
+                : ''
+            }`}
+          >
+            {tr('টিউটোরিয়াল')}
+          </button>
           <button
             id="btn-ai-chat"
             type="button"
@@ -119,6 +131,7 @@ export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenB
               type="button"
               onClick={() => {
                 if (aiOpen) onCloseAi?.();
+                if (tutorialOpen) onCloseTutorial?.();
                 setShowRashiExplorer((v) => !v);
               }}
               className={`btn-ghost py-1 text-xs ${!aiOpen && showRashiExplorer ? 'border-saffron-500 text-saffron-700 dark:text-saffron-400' : ''}`}
