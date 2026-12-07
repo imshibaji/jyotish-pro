@@ -191,6 +191,9 @@ const NO_TOPIC_HINT_BN = "প্রশ্নে বিষয় বোঝা য
 
 // Unified English -> Bengali lookup pairs (sorted longest-English-key-first)
 const BN_FROM_EN = [
+  ["Moon brings positive mood, clarity, and smooth daily progress.", "চন্দ্র আজ মন ভালো রাখবে, স্বচ্ছ চিন্তা ও দৈনন্দিন কাজে মসৃণ অগ্রগতি দেবে।"],
+  ["Moon advises patience today; avoid impulsive decisions or stress.", "চন্দ্র আজ ধৈর্য ধরার পরামর্শ দিচ্ছে; তাড়াহুড়ো বা মানসিক চাপ এড়িয়ে চলুন।"],
+  ["Moon supports steady routine, family focus, and calm thinking.", "চন্দ্র স্থির রুটিন, পারিবারিক মনোযোগ ও শান্ত চিন্তায় সহায়তা করবে।"],
   ['One is Manglik and the other is not — Manglik matching/remedy advised.', 'একজন মাঙ্গলিক ও অন্যজন নন — মাঙ্গলিক প্রতিকার বা বিস্তারিত বিচার প্রয়োজন।'],
   ['Sub-lord or its star-lord is among Ruling Planets: verdict is stronger.', 'সাব-লর্ড বা তার নক্ষত্রপতি রুলিং প্ল্যানেটের মধ্যে আছে: রায় আরও দৃঢ়।'],
   ['Both are Manglik — dosha cancels out (Auspicious).', 'উভয়েই মাঙ্গলিক — দোষ পরস্পরকে প্রশমিত করে (শুভ)।'],

@@ -175,8 +175,8 @@ function UpdateBanner() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.desktop || !window.desktop.onUpdateStatus) return;
-    return window.desktop.onUpdateStatus((data) => {
+    if (typeof window === 'undefined' || !window.desktop) return;
+    const handleData = (data) => {
       if (!data) return;
       if (['available', 'progress', 'downloaded', 'fallback-available'].includes(data.status)) {
         setDismissed(false);
@@ -184,7 +184,13 @@ function UpdateBanner() {
         if (data.status === 'progress') setDownloading(true);
         if (data.status === 'downloaded' || data.status === 'fallback-available') setDownloading(false);
       }
-    });
+    };
+    if (window.desktop.getUpdateStatus) {
+      window.desktop.getUpdateStatus().then(handleData).catch(() => {});
+    }
+    if (window.desktop.onUpdateStatus) {
+      return window.desktop.onUpdateStatus(handleData);
+    }
   }, []);
 
   useEffect(() => {
@@ -208,7 +214,23 @@ function UpdateBanner() {
               : `${tr('নতুন আপডেট প্রস্তুত')} (v${upd.version})`
             : upd.status === 'progress'
               ? `${tr('আপডেট ডাউনলোড হচ্ছে…')} ${upd.percent}%`
-              : `${tr('নতুন ভার্সন পাওয়া গেছে')} (v${upd.version})`}
+              : (
+                  <a
+                    href={upd.releaseUrl || `${APP_META.githubRepoUrl}/releases/latest`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (window.desktop?.openExternal) {
+                        e.preventDefault();
+                        window.desktop.openExternal(upd.releaseUrl || `${APP_META.githubRepoUrl}/releases/latest`);
+                      }
+                    }}
+                    className="text-saffron-700 underline decoration-saffron-400 underline-offset-2 hover:text-saffron-600 dark:text-saffron-300"
+                    title={tr('সরাসরি ডাউনলোড লিংক খুলুন')}
+                  >
+                    {tr('নতুন ভার্সন পাওয়া গেছে')} (v{upd.version}) ↗
+                  </a>
+                )}
         </div>
         <button
           type="button"

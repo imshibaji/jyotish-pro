@@ -85,6 +85,7 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
   const [modelNotice, setModelNotice] = useState({});
   const [appVerInfo, setAppVerInfo] = useState({ version: APP_META.version, isPackaged: false });
   const [updStatusMsg, setUpdStatusMsg] = useState('');
+  const [updCheckResult, setUpdCheckResult] = useState(null);
   const [updChecking, setUpdChecking] = useState(false);
 
   const hasDesktopDev = Boolean(typeof window !== 'undefined' && window.desktop && window.desktop.devServerStatus);
@@ -626,13 +627,15 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
                       setUpdChecking(true);
                       setUpdStatusMsg(tr('আপডেট চেক করা হচ্ছে…'));
                       try {
+                        setUpdCheckResult(null);
                         if (window.desktop?.checkForUpdates) {
                           const r = await window.desktop.checkForUpdates();
+                          setUpdCheckResult(r);
                           if (r.ok) {
                             setUpdStatusMsg(
                               r.upToDate
                                 ? `✓ ${tr('আপনি সর্বশেষ ভার্সন ব্যবহার করছেন')} (v${r.version})`
-                                : `${tr('সর্বশেষ ভার্সন:')} v${r.version}`
+                                : `${tr('নতুন ভার্সন পাওয়া গেছে:')} v${r.version}`
                             );
                           } else {
                             setUpdStatusMsg(r.error || tr('আপডেট চেক ব্যর্থ হয়েছে'));
@@ -650,9 +653,35 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
                     {updChecking ? tr('চেক হচ্ছে…') : tr('এখনই আপডেট চেক করুন')}
                   </button>
                   {updStatusMsg && (
-                    <span className="text-xs font-medium text-saffron-700 dark:text-saffron-300">
-                      {updStatusMsg}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                      {updCheckResult && updCheckResult.available && updCheckResult.releaseUrl ? (
+                        <>
+                          <a
+                            href={updCheckResult.releaseUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                              if (window.desktop?.openExternal) {
+                                e.preventDefault();
+                                window.desktop.openExternal(updCheckResult.releaseUrl);
+                              }
+                            }}
+                            className="font-bold text-saffron-700 underline underline-offset-2 hover:text-saffron-600 dark:text-saffron-300"
+                          >
+                            {updStatusMsg} ↗
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => window.desktop?.downloadUpdate?.()}
+                            className="btn-ghost border border-saffron-400 px-3 py-1 text-xs font-bold text-saffron-700 dark:text-saffron-300"
+                          >
+                            {tr('ডাউনলোড ও অটো-ইনস্টল করুন')}
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-saffron-700 dark:text-saffron-300">{updStatusMsg}</span>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

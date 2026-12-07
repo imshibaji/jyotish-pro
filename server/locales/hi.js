@@ -7,6 +7,9 @@
 
 // English -> Hindi lookup pairs (sorted longest-English-key-first)
 const HI_FROM_EN = [
+  ["Moon brings positive mood, clarity, and smooth daily progress.", "चंद्र आज सकारात्मक मन, स्पष्टता और दैनिक कार्यों में सहज प्रगति देगा।"],
+  ["Moon advises patience today; avoid impulsive decisions or stress.", "चंद्र आज धैर्य रखने की सलाह देता है; जल्दबाजी या तनाव से बचें।"],
+  ["Moon supports steady routine, family focus, and calm thinking.", "चंद्र नियमित दिनचर्या, पारिवारिक ध्यान और शांत सोच में सहायक रहेगा।"],
   ['One is Manglik and the other is not — Manglik matching/remedy advised.', 'एक मांगलिक है और दूसरा नहीं — मांगलिक मिलान/उपाय आवश्यक है।'],
   ['Sub-lord or its star-lord is among Ruling Planets: verdict is stronger.', 'सब-लॉर्ड या उसका नक्षत्र स्वामी रूलिंग प्लैनेट्स में है: निर्णय अधिक मजबूत है।'],
   ['Both are Manglik — dosha cancels out (Auspicious).', 'दोनों मांगलिक हैं — दोष स्वतः समाप्त हो जाता है (शुभ)।'],

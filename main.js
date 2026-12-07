@@ -430,7 +430,10 @@ function applyUpdateFeed() {
   }
 }
 
+let lastUpdateStatus = null;
+
 function sendUpdateStatus(payload) {
+  lastUpdateStatus = payload;
   if (win && !win.isDestroyed()) {
     win.webContents.send('update-status', payload);
   }
@@ -440,9 +443,15 @@ function initAutoUpdater() {
   if (!autoUpdater) return;
   applyUpdateFeed();
   autoUpdater.on('checking-for-update', () => sendUpdateStatus({ status: 'checking' }));
-  autoUpdater.on('update-available', (info) =>
-    sendUpdateStatus({ status: 'available', version: info?.version || '' })
-  );
+  autoUpdater.on('update-available', async (info) => {
+    const ver = info?.version || '';
+    const fb = await checkGithubFallback();
+    sendUpdateStatus({
+      status: 'available',
+      version: ver,
+      releaseUrl: (fb && fb.releaseUrl) || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
+    });
+  });
   autoUpdater.on('update-not-available', (info) =>
     sendUpdateStatus({ status: 'not-available', version: info?.version || app.getVersion() })
   );
@@ -520,6 +529,8 @@ ipcMain.handle('submit-github-issue', async (_event, payload) => {
   }
 });
 
+ipcMain.handle('get-update-status', () => lastUpdateStatus);
+
 ipcMain.handle('get-app-version', () => ({
   version: app.getVersion(),
   isPackaged: app.isPackaged,
@@ -528,20 +539,32 @@ ipcMain.handle('get-app-version', () => ({
 ipcMain.handle('check-for-updates', async () => {
   if (!autoUpdater) return { ok: false, error: 'Updater module not available' };
   if (!app.isPackaged) {
-    return { ok: false, dev: true, version: app.getVersion(), error: 'Auto-update runs in packaged/installed app builds.' };
+    const fb = await checkGithubFallback();
+    if (fb && fb.isNewer) {
+      return { ok: true, dev: true, available: true, version: fb.version, releaseUrl: fb.releaseUrl };
+    }
+    return { ok: true, dev: true, upToDate: true, version: app.getVersion(), releaseUrl: `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest` };
   }
   try {
     applyUpdateFeed();
     const res = await autoUpdater.checkForUpdates();
-    return { ok: true, version: res?.updateInfo?.version || app.getVersion() };
+    const remoteVer = res?.updateInfo?.version || app.getVersion();
+    const available = isNewerSemver(remoteVer, app.getVersion());
+    const fb = await checkGithubFallback();
+    const releaseUrl = (fb && fb.releaseUrl) || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`;
+    if (available) {
+      sendUpdateStatus({ status: 'available', version: remoteVer, releaseUrl });
+      return { ok: true, available: true, version: remoteVer, releaseUrl };
+    }
+    return { ok: true, upToDate: true, version: remoteVer, releaseUrl };
   } catch (e) {
     const fb = await checkGithubFallback();
     if (fb) {
       if (fb.isNewer) {
-        sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
-        return { ok: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
+        sendUpdateStatus({ status: 'available', version: fb.version, releaseUrl: fb.releaseUrl });
+        return { ok: true, available: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
       }
-      return { ok: true, upToDate: true, version: fb.version };
+      return { ok: true, upToDate: true, version: fb.version, releaseUrl: fb.releaseUrl };
     }
     return { ok: false, error: (e?.message || String(e)).split('\n')[0] };
   }

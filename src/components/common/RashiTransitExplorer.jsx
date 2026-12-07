@@ -10,7 +10,9 @@ import { Chip } from './UiPrimitives';
 const ZODIAC_SYMBOLS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
 
 const RANGES = [
-  { id: '1m', label: '১ মাস' },
+  { id: '1d', label: 'দৈনিক' },
+  { id: '7d', label: 'সাপ্তাহিক (৭ দিন)' },
+  { id: '1m', label: 'মাসিক (২৮–৩১ দিন)' },
   { id: '3m', label: '৩ মাস' },
   { id: '6m', label: '৬ মাস' },
   { id: '1y', label: '১ বছর' },
@@ -35,6 +37,7 @@ export default function RashiTransitExplorer() {
   const [error, setError] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [viewSystem, setViewSystem] = useState('both'); // 'both' | 'parashari' | 'kp'
+  const [dayFilter, setDayFilter] = useState('all'); // 'all' | 'favorable' | 'challenging'
 
   useEffect(() => {
     let active = true;
@@ -140,7 +143,7 @@ export default function RashiTransitExplorer() {
 
           <div className="md:col-span-4">
             <span className="label">{tr('সময়ের ব্যবধান (পূর্বাভাস)')}</span>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
               {RANGES.map((r) => (
                 <button
                   key={r.id}
@@ -242,17 +245,43 @@ export default function RashiTransitExplorer() {
           {selected.timeline && selected.timeline.length > 0 && (
             <div className="card">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="card-title mb-0!">
-                  {range === '1m'
-                    ? tr('সপ্তাহভিত্তিক পূর্বাভাস (১ মাস)')
-                    : tr('মাসভিত্তিক পূর্বাভাস')} ({tr(RANGES.find((x) => x.id === range)?.label || '')})
-                </h4>
-                <span className={`text-xs ${MUTED}`}>
-                  {bn(selected.name)} {tr('রাশির জন্য কোন সময়ে কী হতে পারে')}
-                </span>
+                <div>
+                  <h4 className="card-title mb-0!">
+                    {range === '1d'
+                      ? tr('দৈনিক রাশিফল ও গোচর')
+                      : range === '7d'
+                        ? tr('সাপ্তাহিক পূর্বাভাস (৭ দিনের প্রতিটি দিন)')
+                        : range === '1m'
+                          ? `${tr('মাসিক দিনভিত্তিক পূর্বাভাস')} (${selected.timeline.length} ${tr('দিন')})`
+                          : tr('মাসভিত্তিক পূর্বাভাস')} ({tr(RANGES.find((x) => x.id === range)?.label || '')})
+                  </h4>
+                  <span className={`text-xs ${MUTED}`}>
+                    {bn(selected.name)} {tr('রাশির জন্য কোন সময়ে কী হতে পারে')}
+                  </span>
+                </div>
+                {selected.timeline.length >= 7 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {[
+                      ['all', `${tr('সব')} (${selected.timeline.length})`],
+                      ['favorable', `${tr('শুভ')} (${selected.timeline.filter((s) => s.overallCode === 'favorable').length})`],
+                      ['challenging', `${tr('সতর্কতা')} (${selected.timeline.filter((s) => s.overallCode === 'challenging').length})`],
+                    ].map(([fid, flabel]) => (
+                      <button
+                        key={fid}
+                        type="button"
+                        onClick={() => setDayFilter(fid)}
+                        className={`tab px-2.5 py-1 text-[11px] ${dayFilter === fid ? 'tab-active' : ''}`}
+                      >
+                        {flabel}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {selected.timeline.map((step, idx) => (
+                {selected.timeline
+                  .filter((step) => dayFilter === 'all' || step.overallCode === dayFilter)
+                  .map((step, idx) => (
                   <div key={idx} className="rounded-xl border border-stone-200 p-3 dark:border-slate-700">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-bold text-stone-900 dark:text-white">{bn(step.label)}</span>
@@ -261,6 +290,11 @@ export default function RashiTransitExplorer() {
                         <Chip tone={OUTLOOK_TONE[step.overallCode] || 'amber'}>{tr(step.overall)}</Chip>
                       </div>
                     </div>
+                    {step.isDaily && step.moonRashi && (
+                      <div className="mt-1 text-[11px] font-medium text-saffron-800 dark:text-saffron-300">
+                        {bn('Chandra')}: {bn(step.moonRashi)} ({bn(step.moonNakshatra)}) · {tr(`${step.chandraHouse}ম ভাব`)}
+                      </div>
+                    )}
                     <div className={`mt-1 text-[11px] ${MUTED}`}>
                       {tr('গুরু')} {tr(`${step.guruHouse}ম`)} · {tr('শনি')} {tr(`${step.shaniHouse}ম`)} ·{' '}
                       {bn('Surya')} {tr(`${step.suryaHouse}ম`)} · {bn('Mangal')} {tr(`${step.mangalHouse}ম`)}

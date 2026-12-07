@@ -49,14 +49,22 @@ function sadeSatiForRashi(saturnHouse) {
 
 function buildSteps(startMoment, range) {
   const steps = [];
-  if (range === '1m') {
-    for (let i = 0; i < 4; i++) {
-      const mStart = startMoment.clone().add(i * 7, 'days');
-      const mEnd = startMoment.clone().add((i + 1) * 7 - 1, 'days');
-      const mid = startMoment.clone().add(i * 7 + 3, 'days');
+  if (range === '1d') {
+    steps.push({
+      label: startMoment.format('ddd, MMM D, YYYY'),
+      isDaily: true,
+      moment: startMoment.clone().hour(12).minute(0).second(0),
+    });
+    return steps;
+  }
+  if (range === '7d' || range === '1m') {
+    const daysCount = range === '7d' ? 7 : startMoment.daysInMonth();
+    for (let i = 0; i < daysCount; i++) {
+      const d = startMoment.clone().add(i, 'days').hour(12).minute(0).second(0);
       steps.push({
-        label: `${mStart.format('MMM D')} – ${mEnd.format('MMM D')}`,
-        moment: mid,
+        label: d.format('ddd, MMM D'),
+        isDaily: true,
+        moment: d,
       });
     }
     return steps;
@@ -66,14 +74,25 @@ function buildSteps(startMoment, range) {
     const m = startMoment.clone().add(i, 'months').date(15).hour(12).minute(0).second(0);
     steps.push({
       label: startMoment.clone().add(i, 'months').format('MMM YYYY'),
+      isDaily: false,
       moment: m,
     });
   }
   return steps;
 }
 
-function stepHighlightsForRashi(bodies, rIdx) {
+function stepHighlightsForRashi(bodies, rIdx, isDaily = false) {
   const highlights = [];
+  if (isDaily && bodies.Chandra) {
+    const chH = houseFrom(bodies.Chandra.rashiIdx, rIdx);
+    if (GOCHAR_GOOD.Chandra.includes(chH)) {
+      highlights.push({ tone: 'good', text: 'Moon brings positive mood, clarity, and smooth daily progress.' });
+    } else if ([4, 8, 12].includes(chH)) {
+      highlights.push({ tone: 'bad', text: 'Moon advises patience today; avoid impulsive decisions or stress.' });
+    } else {
+      highlights.push({ tone: 'good', text: 'Moon supports steady routine, family focus, and calm thinking.' });
+    }
+  }
   const gH = houseFrom(bodies.Guru.rashiIdx, rIdx);
   const sH = houseFrom(bodies.Shani.rashiIdx, rIdx);
   const suH = houseFrom(bodies.Surya.rashiIdx, rIdx);
@@ -119,7 +138,7 @@ function computeRashiTransit(opts = {}) {
     ? moment.tz(opts.date, 'YYYY-MM-DD', loc.timezone).hour(12).minute(0).second(0)
     : moment.tz(loc.timezone);
 
-  const range = ['1m', '3m', '6m', '1y'].includes(opts.range) ? opts.range : '6m';
+  const range = ['1d', '7d', '1m', '3m', '6m', '1y'].includes(opts.range) ? opts.range : '6m';
   const nowMs = startMoment.valueOf();
 
   // 1. Parashari (Lahiri) sky at start date
@@ -134,6 +153,7 @@ function computeRashiTransit(opts = {}) {
   // 3. Precompute ephemeris for each step in the chosen range (1m / 3m / 6m / 1y)
   const steps = buildSteps(startMoment, range).map((st) => ({
     label: st.label,
+    isDaily: Boolean(st.isDaily),
     chart: computeChart(toJD(st.moment), loc.latitude, loc.longitude),
   }));
 
@@ -190,14 +210,18 @@ function computeRashiTransit(opts = {}) {
 
       return {
         label: st.label,
+        isDaily: st.isDaily,
         favorableCount: `${stepFav}/9`,
         overallCode: stepCode,
         overall: stepOverall,
+        moonRashi: RASHI_NAMES[bodies.Chandra.rashiIdx],
+        moonNakshatra: bodies.Chandra.nakshatra,
+        chandraHouse: houseFrom(bodies.Chandra.rashiIdx, rIdx),
         guruHouse: houseFrom(bodies.Guru.rashiIdx, rIdx),
         shaniHouse: houseFrom(bodies.Shani.rashiIdx, rIdx),
         suryaHouse: houseFrom(bodies.Surya.rashiIdx, rIdx),
         mangalHouse: houseFrom(bodies.Mangal.rashiIdx, rIdx),
-        highlights: stepHighlightsForRashi(bodies, rIdx),
+        highlights: stepHighlightsForRashi(bodies, rIdx, st.isDaily),
       };
     });
 
