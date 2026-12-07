@@ -14,4 +14,13 @@ contextBridge.exposeInMainWorld('desktop', {
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   aiChat: (payload) => ipcRenderer.invoke('ai-chat', payload),
   aiModels: (payload) => ipcRenderer.invoke('ai-models', payload),
+  checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+  installUpdate: () => ipcRenderer.invoke('install-update'),
+  setUpdateRepo: (repoUrl) => ipcRenderer.invoke('set-update-repo', repoUrl),
+  getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  onUpdateStatus: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('update-status', handler);
+    return () => ipcRenderer.removeListener('update-status', handler);
+  },
 });

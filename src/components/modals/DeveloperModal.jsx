@@ -3,6 +3,7 @@ import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
 import { PROVIDER_TEMPLATES, loadAiConfig, saveAiConfig, fetchProviderModels } from '../../utils/aiProviders';
 import { Chip } from '../common/UiPrimitives';
+import { APP_META } from '../../config/appMeta';
 
 const ENDPOINTS = [
   {
@@ -82,6 +83,10 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
   const [savedToast, setSavedToast] = useState(false);
   const [loadingModelsId, setLoadingModelsId] = useState('');
   const [modelNotice, setModelNotice] = useState({});
+  const [updateRepo, setUpdateRepo] = useState(APP_META.githubRepoUrl || 'https://github.com/imshibaji/jyotish-pro');
+  const [appVerInfo, setAppVerInfo] = useState({ version: APP_META.version, isPackaged: false });
+  const [updStatusMsg, setUpdStatusMsg] = useState('');
+  const [updChecking, setUpdChecking] = useState(false);
 
   const hasDesktopDev = Boolean(typeof window !== 'undefined' && window.desktop && window.desktop.devServerStatus);
 
@@ -275,6 +280,13 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
             className={`tab px-3 py-1.5 text-xs ${section === 'mcp' ? 'tab-active' : ''}`}
           >
             {tr('MCP সার্ভার')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('update')}
+            className={`tab px-3 py-1.5 text-xs ${section === 'update' ? 'tab-active' : ''}`}
+          >
+            {tr('অটো-আপডেট')}
           </button>
         </div>
 
@@ -587,6 +599,80 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
               <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-[11px] text-slate-200">
                 {mcpConfigJson}
               </pre>
+            </div>
+          )}
+
+          {/* SECTION 4: AUTO-UPDATE (GITHUB RELEASES) */}
+          {section === 'update' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                      {tr('অটো-আপডেট ও GitHub রিপোজিটরি')}
+                    </h3>
+                    <p className={`mt-0.5 text-xs ${MUTED}`}>
+                      {tr('নতুন ভার্সন GitHub Releases-এ পাবলিশ হলে অ্যাপ স্বয়ংক্রিয়ভাবে চেক ও ডাউনলোড করবে।')}
+                    </p>
+                  </div>
+                  <Chip tone="green">v{appVerInfo.version}</Chip>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  <label className="label">{tr('GitHub রিপোজিটরি লিংক')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      className="input flex-1 text-xs"
+                      value={updateRepo}
+                      onChange={(e) => setUpdateRepo(e.target.value)}
+                      placeholder="https://github.com/imshibaji/jyotish-pro"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (window.desktop?.setUpdateRepo) {
+                          const res = await window.desktop.setUpdateRepo(updateRepo);
+                          setUpdStatusMsg(`✓ ${tr('সংরক্ষিত হয়েছে')} (${res.owner}/${res.repo})`);
+                        }
+                      }}
+                      className="btn-ghost px-3 py-1.5 text-xs"
+                    >
+                      {tr('লিংক সেভ করুন')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updChecking}
+                      onClick={async () => {
+                        setUpdChecking(true);
+                        setUpdStatusMsg(tr('আপডেট চেক করা হচ্ছে…'));
+                        try {
+                          if (window.desktop?.checkForUpdates) {
+                            const r = await window.desktop.checkForUpdates();
+                            if (r.ok) {
+                              setUpdStatusMsg(`${tr('সর্বশেষ ভার্সন:')} v${r.version}`);
+                            } else {
+                              setUpdStatusMsg(r.error || tr('আপডেট চেক ব্যর্থ হয়েছে'));
+                            }
+                          } else {
+                            openInBrowser(`${updateRepo.replace(/\/+$/, '')}/releases/latest`);
+                            setUpdStatusMsg('');
+                          }
+                        } finally {
+                          setUpdChecking(false);
+                        }
+                      }}
+                      className="btn-primary px-4 py-1.5 text-xs"
+                    >
+                      {updChecking ? tr('চেক হচ্ছে…') : tr('এখনই আপডেট চেক করুন')}
+                    </button>
+                  </div>
+                  {updStatusMsg && (
+                    <div className="text-xs font-medium text-saffron-700 dark:text-saffron-300">
+                      {updStatusMsg}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>

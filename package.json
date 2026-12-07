@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -27,7 +27,8 @@
     "moment-timezone": "^0.6.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "sweph": "^2.10.3-8"
+    "sweph": "^2.10.3-8",
+    "electron-updater": "^6.6.2"
   },
   "devDependencies": {
     "@fontsource/noto-sans-bengali": "^5.2.5",
@@ -108,7 +109,19 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },
-    "afterPack": "scripts/afterPack.js"
+    "afterPack": "scripts/afterPack.js",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "imshibaji",
+        "repo": "jyotish-pro",
+        "releaseType": "release"
+      }
+    ]
   },
-  "homepage": "https://shibajidebnath.com"
+  "homepage": "https://shibajidebnath.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/imshibaji/jyotish-pro.git"
+  }
 }

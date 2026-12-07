@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import logoImg from './assets/logo.png';
 import { ThemeProvider } from './context/ThemeContext';
 import { I18nProvider, useI18n } from './context/I18nContext';
@@ -6,6 +6,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { MUTED, TABS, getNakshatraGana } from './utils/constants';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import { APP_META } from './config/appMeta';
 import Sidebar from './components/layout/Sidebar';
 import PrintHeader from './components/layout/PrintHeader';
 import ModeTabs from './components/layout/ModeTabs';
@@ -150,6 +151,81 @@ function NativeSummaryBanner() {
   );
 }
 
+function UpdateBanner() {
+  const { tr } = useI18n();
+  const [upd, setUpd] = useState(null);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.desktop || !window.desktop.onUpdateStatus) return;
+    return window.desktop.onUpdateStatus((data) => {
+      if (!data) return;
+      if (['available', 'progress', 'downloaded', 'error'].includes(data.status)) {
+        setDismissed(false);
+        setUpd(data);
+      }
+    });
+  }, []);
+
+  if (!upd || dismissed) return null;
+  if (upd.status === 'error' && !upd.version) return null;
+
+  return (
+    <div className="no-print fixed right-4 bottom-4 z-50 w-80 rounded-2xl border border-saffron-400 bg-white p-3.5 text-xs shadow-2xl dark:border-saffron-600 dark:bg-slate-900">
+      <div className="flex items-start justify-between gap-2">
+        <div className="font-bold text-stone-900 dark:text-white">
+          {upd.status === 'downloaded'
+            ? `${tr('নতুন আপডেট প্রস্তুত')} (v${upd.version})`
+            : upd.status === 'progress'
+              ? `${tr('আপডেট ডাউনলোড হচ্ছে…')} ${upd.percent}%`
+              : upd.status === 'available'
+                ? `${tr('নতুন ভার্সন পাওয়া গেছে')} (v${upd.version})`
+                : tr('আপডেট পাওয়া গেছে')}
+        </div>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          className="text-stone-400 hover:text-stone-700 dark:hover:text-slate-200"
+        >
+          ✕
+        </button>
+      </div>
+
+      {upd.status === 'progress' && (
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-slate-800">
+          <div
+            className="h-full bg-saffron-600 transition-all"
+            style={{ width: `${Math.min(100, Math.max(0, upd.percent || 0))}%` }}
+          />
+        </div>
+      )}
+
+      {upd.status === 'downloaded' && (
+        <div className="mt-2.5 flex gap-2">
+          <button
+            type="button"
+            onClick={() => window.desktop?.installUpdate?.()}
+            className="btn-primary flex-1 py-1.5 text-xs"
+          >
+            {tr('রিস্টার্ট ও আপডেট করুন')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const url = `${APP_META.githubRepoUrl}/releases/latest`;
+              if (window.desktop?.openExternal) window.desktop.openExternal(url);
+            }}
+            className="btn-ghost px-2.5 py-1.5 text-xs"
+            title="GitHub Releases"
+          >
+            ↗
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MainWorkspace() {
   const [devOpen, setDevOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -265,6 +341,8 @@ function MainWorkspace() {
         <Footer />
         </>
       )}
+
+      <UpdateBanner />
 
       <DeveloperModal
         open={devOpen}

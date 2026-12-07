@@ -330,6 +330,123 @@ ipcMain.handle('save-pdf', async (event, suggestedName) => {
   return { saved: true, filePath };
 });
 
+
+// ---------------------------------------------------------------- Auto-Updater (GitHub Releases)
+let autoUpdater = null;
+try {
+  ({ autoUpdater } = require('electron-updater'));
+} catch {
+  autoUpdater = null;
+}
+
+function parseGithubRepo(repoUrl) {
+  const m = String(repoUrl || '').match(/github\.com[/:]([^/]+)\/([^/.#?]+)/i);
+  if (m) return { owner: m[1], repo: m[2] };
+  return { owner: 'imshibaji', repo: 'jyotish-pro' };
+}
+
+function applyUpdateFeed() {
+  if (!autoUpdater) return null;
+  const s = readSettings();
+  const repoInfo = parseGithubRepo(s.updateRepoUrl || 'https://github.com/imshibaji/jyotish-pro');
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  try {
+    autoUpdater.setFeedURL({
+      provider: 'github',
+      owner: repoInfo.owner,
+      repo: repoInfo.repo,
+      releaseType: 'release',
+    });
+  } catch (e) {
+    console.warn('[updater] setFeedURL warning:', e.message);
+  }
+  return repoInfo;
+}
+
+function sendUpdateStatus(payload) {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('update-status', payload);
+  }
+}
+
+function initAutoUpdater() {
+  if (!autoUpdater) return;
+  applyUpdateFeed();
+  autoUpdater.on('checking-for-update', () => sendUpdateStatus({ status: 'checking' }));
+  autoUpdater.on('update-available', (info) =>
+    sendUpdateStatus({ status: 'available', version: info?.version || '' })
+  );
+  autoUpdater.on('update-not-available', (info) =>
+    sendUpdateStatus({ status: 'not-available', version: info?.version || app.getVersion() })
+  );
+  autoUpdater.on('download-progress', (prog) =>
+    sendUpdateStatus({
+      status: 'progress',
+      percent: Math.round(prog?.percent || 0),
+      transferred: prog?.transferred || 0,
+      total: prog?.total || 0,
+    })
+  );
+  autoUpdater.on('update-downloaded', (info) =>
+    sendUpdateStatus({ status: 'downloaded', version: info?.version || '' })
+  );
+  autoUpdater.on('error', (err) =>
+    sendUpdateStatus({ status: 'error', message: err?.message || String(err) })
+  );
+
+  if (app.isPackaged) {
+    setTimeout(() => {
+      autoUpdater.checkForUpdates().catch((e) => {
+        console.warn('[updater] initial check failed:', e.message);
+      });
+    }, 5000);
+    setInterval(() => {
+      autoUpdater.checkForUpdates().catch(() => {});
+    }, 6 * 60 * 60 * 1000);
+  }
+}
+
+ipcMain.handle('get-app-version', () => {
+  const s = readSettings();
+  return {
+    version: app.getVersion(),
+    isPackaged: app.isPackaged,
+    repoUrl: s.updateRepoUrl || 'https://github.com/imshibaji/jyotish-pro',
+  };
+});
+
+ipcMain.handle('set-update-repo', (_event, repoUrl) => {
+  const clean = String(repoUrl || '').trim() || 'https://github.com/imshibaji/jyotish-pro';
+  const cur = readSettings();
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(settingsFilePath(), JSON.stringify({ ...cur, updateRepoUrl: clean }, null, 2), 'utf8');
+  const info = applyUpdateFeed();
+  return { ok: true, repoUrl: clean, ...info };
+});
+
+ipcMain.handle('check-for-updates', async () => {
+  if (!autoUpdater) return { ok: false, error: 'Updater module not available' };
+  if (!app.isPackaged) {
+    return { ok: false, dev: true, version: app.getVersion(), error: 'Auto-update runs in packaged/installed app builds.' };
+  }
+  try {
+    applyUpdateFeed();
+    const res = await autoUpdater.checkForUpdates();
+    return { ok: true, version: res?.updateInfo?.version || app.getVersion() };
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle('install-update', () => {
+  if (autoUpdater) {
+    autoUpdater.quitAndInstall(false, true);
+    return { ok: true };
+  }
+  return { ok: false };
+});
+
 // ---------------------------------------------------------------- Application Menu
 function buildMenu() {
   const isMac = process.platform === 'darwin';
@@ -359,6 +476,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     try {
       await createWindow();
+      initAutoUpdater();
     } catch (e) {
       dialog.showErrorBox('Failed to start application', String((e && e.stack) || e));
       app.quit();
