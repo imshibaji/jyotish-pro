@@ -8,8 +8,6 @@ import {
   buildGithubIssueMarkdown,
 } from '../../utils/bugTracker';
 
-const GITHUB_TOKEN_KEY = 'jyotish.githubIssueToken.v1';
-
 export default function BugReportModal({ open, onClose }) {
   const { tr } = useI18n();
   const [bugs, setBugs] = useState([]);
@@ -24,14 +22,6 @@ export default function BugReportModal({ open, onClose }) {
     osRelease: '',
     isDesktop: Boolean(typeof window !== 'undefined' && window.desktop),
   });
-  const [ghToken, setGhToken] = useState(() => {
-    try {
-      return localStorage.getItem(GITHUB_TOKEN_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [showTokenBox, setShowTokenBox] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resultMsg, setResultMsg] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -87,50 +77,28 @@ export default function BugReportModal({ open, onClose }) {
     });
   };
 
-  const handleDirectApiSubmit = async () => {
-    if (!ghToken.trim()) {
-      openPreFilledGithubIssue();
-      return;
-    }
+  const handleSubmitBug = async () => {
     setSubmitting(true);
     setResultMsg(null);
-    try {
-      localStorage.setItem(GITHUB_TOKEN_KEY, ghToken.trim());
-    } catch {}
 
     const issueTitle = title.trim() || 'Bug Report from Jyotish Pro';
     const payload = {
       title: issueTitle,
       body: markdownBody,
       labels: [category],
-      token: ghToken.trim(),
     };
 
     try {
-      let res;
+      let res = null;
       if (window.desktop && window.desktop.submitGithubIssue) {
         res = await window.desktop.submitGithubIssue(payload);
       } else {
-        const m = repoBase.match(/github\.com\/([^/]+)\/([^/]+)/i);
-        const owner = m ? m[1] : 'imshibaji';
-        const repo = m ? m[2] : 'jyotish-pro';
-        const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues`, {
+        const r = await fetch('/api/report-bug', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/vnd.github+json',
-            Authorization: `Bearer ${ghToken.trim()}`,
-          },
-          body: JSON.stringify({
-            title: payload.title,
-            body: payload.body,
-            labels: payload.labels,
-          }),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
         });
-        const data = await r.json().catch(() => ({}));
-        res = r.ok
-          ? { ok: true, number: data.number, url: data.html_url }
-          : { ok: false, error: data.message || `HTTP ${r.status}` };
+        res = await r.json().catch(() => null);
       }
 
       if (res && res.ok) {
@@ -141,14 +109,13 @@ export default function BugReportModal({ open, onClose }) {
         });
         setTitle('');
         setComment('');
+      } else if (res && res.noToken) {
+        openPreFilledGithubIssue();
       } else {
-        setResultMsg({
-          ok: false,
-          text: (res && res.error) || tr('Issue সাবমিট করা যায়নি'),
-        });
+        openPreFilledGithubIssue();
       }
-    } catch (e) {
-      setResultMsg({ ok: false, text: e.message });
+    } catch {
+      openPreFilledGithubIssue();
     } finally {
       setSubmitting(false);
     }
@@ -257,29 +224,6 @@ export default function BugReportModal({ open, onClose }) {
             )}
           </div>
 
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowTokenBox((v) => !v)}
-              className="text-[11px] font-semibold text-saffron-700 hover:underline dark:text-saffron-400"
-            >
-              {showTokenBox
-                ? tr('সরাসরি API টোকেন সেটিং লুকান')
-                : tr('ঐচ্ছিক: সরাসরি ১-ক্লিক API সাবমিশনের জন্য GitHub Token দিন')}
-            </button>
-            {showTokenBox && (
-              <div className="mt-2">
-                <input
-                  type="password"
-                  className="input text-xs"
-                  value={ghToken}
-                  onChange={(e) => setGhToken(e.target.value)}
-                  placeholder="ghp_... (optional — leave blank to submit via GitHub browser page)"
-                />
-              </div>
-            )}
-          </div>
-
           {resultMsg && (
             <div
               className={`rounded-xl border p-3 text-xs ${
@@ -310,25 +254,14 @@ export default function BugReportModal({ open, onClose }) {
           <button type="button" onClick={copyMarkdown} className="btn-ghost px-3 py-1.5 text-xs">
             {copied ? tr('কপি হয়েছে ✓') : tr('রিপোর্ট কপি করুন')}
           </button>
-          <div className="flex flex-wrap gap-2">
-            {ghToken.trim() && (
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleDirectApiSubmit}
-                className="btn-primary px-4 py-1.5 text-xs"
-              >
-                {submitting ? tr('সাবমিট হচ্ছে…') : tr('সরাসরি GitHub Issue তৈরি করুন')}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={openPreFilledGithubIssue}
-              className={ghToken.trim() ? 'btn-ghost px-4 py-1.5 text-xs' : 'btn-primary px-4 py-1.5 text-xs'}
-            >
-              {tr('GitHub Issues-এ সাবমিট করুন')} ↗
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleSubmitBug}
+            className="btn-primary px-5 py-1.5 text-xs"
+          >
+            {submitting ? tr('সাবমিট হচ্ছে…') : tr('GitHub Issues-এ সাবমিট করুন')}
+          </button>
         </div>
       </div>
     </div>

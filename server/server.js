@@ -491,6 +491,34 @@ function createApp(opts = {}) {
     }
   });
 
+  app.post('/api/report-bug', async (req, res) => {
+    try {
+      const bugCfg = require('./bugConfig');
+      const token = (bugCfg && bugCfg.githubIssueToken) || process.env.JYOTISH_GITHUB_TOKEN || '';
+      if (!token) return res.json({ ok: false, noToken: true });
+      const { title, body, labels } = req.body || {};
+      const r = await fetch(`https://api.github.com/repos/${bugCfg.githubOwner}/${bugCfg.githubRepo}/issues`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'JyotishPro-BugReporter',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: String(title || 'Bug Report').slice(0, 200),
+          body: String(body || ''),
+          labels: Array.isArray(labels) ? labels : ['bug'],
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) return res.json({ ok: false, error: data.message || `HTTP ${r.status}` });
+      res.json({ ok: true, number: data.number, url: data.html_url });
+    } catch (e) {
+      res.json({ ok: false, error: e.message || String(e) });
+    }
+  });
+
   app.get('/health', (_req, res) => {
     res.json({ ok: true, status: 'healthy', service: 'jyotish-web' });
   });

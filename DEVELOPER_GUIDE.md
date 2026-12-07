@@ -229,3 +229,41 @@ If the app fails to open or throws a system warning on launch, use the exact com
    docker compose logs -f jyotish-web
    curl http://localhost:3456/health
    ```
+
+---
+
+## 8. Backend GitHub Bug Tracker & Token Configuration
+
+End users do **not** enter any GitHub token in the frontend UI. Instead, you configure your GitHub token strictly on the backend so bug reports register directly into your repository's **GitHub Issues**.
+
+### Step 1: Create a Scoped Fine-Grained GitHub Token
+
+1. Go to **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**.
+2. Click **Generate new token**.
+3. Under **Repository access**, select **Only select repositories** → choose **`imshibaji/jyotish-pro`**.
+4. Under **Repository permissions**, set **Issues** to **Read and write** (leave all other permissions as *No access*).
+5. Generate and copy the token (`github_pat_...`).
+
+### Step 2: Configure the Token in Backend Code
+
+Open **`server/bugConfig.js`** and set `githubIssueToken`:
+
+```js
+module.exports = {
+  githubOwner: 'imshibaji',
+  githubRepo: 'jyotish-pro',
+  githubIssueToken: process.env.JYOTISH_GITHUB_TOKEN || 'github_pat_YOUR_TOKEN_HERE',
+};
+```
+
+- **For Desktop Builds (`npm run dist`)**: Set the token in `server/bugConfig.js` before building (do **not** commit your live secret token to a public git repo; or inject it during private CI builds).
+- **For Web App / Docker (`docker-compose.yml`)**: Pass it safely as an environment variable without editing code:
+  ```yaml
+  environment:
+    JYOTISH_GITHUB_TOKEN: "github_pat_YOUR_TOKEN_HERE"
+  ```
+
+### Step 3: How Submission Works
+
+- **When `githubIssueToken` is configured**: Clicking **Submit to GitHub Issues** in the app sends the report + user comment + auto-captured diagnostics through the backend (`main.js` IPC / `POST /api/report-bug`) and creates the GitHub Issue in 1 click.
+- **When `githubIssueToken` is left empty**: The app automatically opens a pre-filled GitHub Issue form (`issues/new?title=...&body=...`) in the user's browser so any user can still submit the bug report with 1 click.

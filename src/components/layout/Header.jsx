@@ -27,7 +27,7 @@ export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenB
 
   return (
     <header className="no-print sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
-      <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center gap-3 px-4 py-3">
         {!aiOpen && (
           <button
             id="btn-sidebar-toggle"
@@ -63,7 +63,7 @@ export default function Header({ aiOpen, onOpenAi, onCloseAi, onOpenDev, onOpenB
             {t('appSub')}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             id="btn-ai-chat"
             type="button"

@@ -503,9 +503,13 @@ ipcMain.handle('get-system-info', () => ({
 
 ipcMain.handle('submit-github-issue', async (_event, payload) => {
   try {
-    const { title, body, labels, token } = payload || {};
-    if (!token) return { ok: false, error: 'Missing GitHub token' };
-    const res = await fetch(`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/issues`, {
+    const bugCfg = require('./server/bugConfig');
+    const token = (bugCfg && bugCfg.githubIssueToken) || process.env.JYOTISH_GITHUB_TOKEN || '';
+    const owner = (bugCfg && bugCfg.githubOwner) || UPDATE_OWNER;
+    const repo = (bugCfg && bugCfg.githubRepo) || UPDATE_REPO;
+    if (!token) return { ok: false, noToken: true };
+    const { title, body, labels } = payload || {};
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

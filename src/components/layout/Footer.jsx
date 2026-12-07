@@ -15,7 +15,7 @@ export default function Footer() {
 
   return (
     <footer className="no-print mt-auto border-t border-stone-200 bg-white/80 px-4 py-3 text-xs text-stone-600 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400">
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>
             © {APP_META.copyrightYear}{' '}

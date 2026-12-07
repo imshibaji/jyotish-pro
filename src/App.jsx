@@ -341,7 +341,7 @@ function MainWorkspace() {
         <>
         <div
           id="layout"
-          className={`mx-auto grid max-w-[1500px] gap-4 p-4 ${
+          className={`mx-auto grid w-full max-w-[1500px] flex-1 gap-4 p-4 ${
             sidebarOpen ? 'lg:grid-cols-[330px_minmax(0,1fr)]' : 'grid-cols-1'
           }`}
         >
@@ -349,7 +349,7 @@ function MainWorkspace() {
             <Sidebar />
           </div>
 
-          <main className="min-w-0">
+          <main className="w-full min-w-0">
             {loading && (
               <div id="loading" className="card flex items-center gap-3 text-sm">
                 <svg className="h-5 w-5 animate-spin text-saffron-600" viewBox="0 0 24 24" fill="none">
@@ -389,7 +389,7 @@ function MainWorkspace() {
             )}
 
             {!loading && life && !showRashiExplorer && (
-              <div id="results" className="space-y-4">
+              <div id="results" className="w-full space-y-4">
                 <PrintHeader />
                 <NativeSummaryBanner />
                 <div
@@ -400,7 +400,7 @@ function MainWorkspace() {
                 </div>
                 <ModeTabs />
                 <SubTabs />
-                <div id="panels">
+                <div id="panels" className="w-full">
                   {TABS.map(([id, , group]) => {
                     const isActive = activeTab === id;
                     const shouldRender =
@@ -418,7 +418,7 @@ function MainWorkspace() {
                         key={id}
                         id={`panel-${id}`}
                         data-group={group}
-                        className={`tab-panel ${isActive ? '' : 'hidden'} ${isPrintSkip ? 'print-skip' : ''}`}
+                        className={`tab-panel w-full ${isActive ? '' : 'hidden'} ${isPrintSkip ? 'print-skip' : ''}`}
                       >
                         <PanelComp />
                       </section>
