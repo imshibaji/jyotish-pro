@@ -19,6 +19,7 @@ import AdminLoginModal, { ADMIN_TOKEN_KEY } from './components/modals/AdminLogin
 import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
 import TutorialView from './components/tutorial/TutorialView';
+import ContactView from './components/contact/ContactView';
 
 import ChartTab from './components/classic/ChartTab';
 import VargaTab from './components/classic/VargaTab';
@@ -66,13 +67,13 @@ const PANEL_COMPONENTS = {
 };
 
 function NativeSummaryBanner() {
-  const { life, profileSnapshot, sidebarOpen, setSidebarOpen } = useApp();
+  const { life, profileSnapshot, sidebarOpen, setSidebarOpen, maskName, maskNames, toggleMaskNames } = useApp();
   const { tr, bn } = useI18n();
 
   if (!life) return null;
   const m = life.meta || {};
   const loc = m.location || {};
-  const name = (profileSnapshot && profileSnapshot.name) || tr('জাতক');
+  const name = maskName(profileSnapshot && profileSnapshot.name, tr('জাতক'));
   const moon = (life.planets || []).find((p) => p.planet === 'Chandra');
   const gana = moon ? getNakshatraGana(moon.nakshatra) : '';
   const yogas = life.yogas || [];
@@ -91,7 +92,30 @@ function NativeSummaryBanner() {
             {name.slice(0, 1).toUpperCase()}
           </span>
           <div>
-            <div className="text-base font-bold leading-tight text-stone-900 dark:text-white">{name}</div>
+            <div className="flex items-center gap-1.5 text-base font-bold leading-tight text-stone-900 dark:text-white">
+              <span>{name}</span>
+              <button
+                type="button"
+                onClick={toggleMaskNames}
+                title={tr(maskNames ? 'নাম দেখান' : 'নাম লুকান')}
+                className="rounded p-0.5 text-stone-400 hover:bg-saffron-100 hover:text-saffron-700 dark:hover:bg-slate-800 dark:hover:text-saffron-300"
+              >
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  {maskNames ? (
+                    <>
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </>
+                  ) : (
+                    <>
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </>
+                  )}
+                </svg>
+              </button>
+            </div>
             <div className={`text-xs ${MUTED}`}>
               {placeText} · {m.birthLocal}
             </div>
@@ -355,6 +379,7 @@ function MainWorkspace() {
     setAdminAuth({ token: '', username: '' });
   };
   const [aiOpen, setAiOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const { t, tr } = useI18n();
   const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen, tutorialOpen, setTutorialOpen } = useApp();
 
@@ -366,23 +391,33 @@ function MainWorkspace() {
       <Header
         aiOpen={aiOpen}
         tutorialOpen={tutorialOpen}
+        contactOpen={contactOpen}
         onOpenDev={() => setDevOpen(true)}
         onOpenBug={() => setBugOpen(true)}
+        onOpenContact={() => {
+          setAiOpen(false);
+          setTutorialOpen(false);
+          setContactOpen((v) => !v);
+        }}
         onOpenAi={() => {
           if (life) {
             setTutorialOpen(false);
+            setContactOpen(false);
             setAiOpen((v) => !v);
           }
         }}
         onCloseAi={() => setAiOpen(false)}
         onOpenTutorial={() => {
           setAiOpen(false);
+          setContactOpen(false);
           setTutorialOpen((v) => !v);
         }}
         onCloseTutorial={() => setTutorialOpen(false)}
       />
 
-      {tutorialOpen ? (
+      {contactOpen ? (
+        <ContactView onExit={() => setContactOpen(false)} />
+      ) : tutorialOpen ? (
         <TutorialView onExit={() => setTutorialOpen(false)} adminUser={adminAuth.username} adminToken={adminAuth.token} />
       ) : aiOpen && life ? (
         <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => setDevOpen(true)} />

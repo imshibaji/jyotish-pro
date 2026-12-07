@@ -5,7 +5,7 @@ import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 
-export default function Header({ aiOpen, tutorialOpen, onOpenAi, onCloseAi, onOpenTutorial, onCloseTutorial, onOpenDev, onOpenBug }) {
+export default function Header({ aiOpen, tutorialOpen, contactOpen, onOpenAi, onCloseAi, onOpenTutorial, onCloseTutorial, onOpenContact, onOpenDev, onOpenBug }) {
   const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
   useEffect(() => {
     const sync = () => setBugCount(getCapturedBugs().length);
@@ -21,6 +21,8 @@ export default function Header({ aiOpen, tutorialOpen, onOpenAi, onCloseAi, onOp
     setShowRashiExplorer,
     sidebarOpen,
     setSidebarOpen,
+    maskNames,
+    toggleMaskNames,
   } = useApp();
 
   const canSavePdf = Boolean(typeof window !== 'undefined' && window.desktop && window.desktop.savePdf && life);
@@ -28,7 +30,7 @@ export default function Header({ aiOpen, tutorialOpen, onOpenAi, onCloseAi, onOp
   return (
     <header className="no-print sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
       <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center gap-3 px-4 py-3">
-        {!aiOpen && !tutorialOpen && (
+        {!aiOpen && !tutorialOpen && !contactOpen && (
           <button
             id="btn-sidebar-toggle"
             type="button"
@@ -64,6 +66,18 @@ export default function Header({ aiOpen, tutorialOpen, onOpenAi, onCloseAi, onOp
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            id="btn-contact"
+            type="button"
+            onClick={onOpenContact}
+            className={`btn-ghost py-1 text-xs font-semibold ${
+              contactOpen
+                ? 'border-saffron-500 bg-saffron-50 text-saffron-700 dark:border-saffron-500 dark:bg-saffron-950/50 dark:text-saffron-300'
+                : ''
+            }`}
+          >
+            {tr('জ্যোতিষী পরামর্শ')}
+          </button>
           <button
             id="btn-tutorial"
             type="button"
@@ -105,6 +119,33 @@ export default function Header({ aiOpen, tutorialOpen, onOpenAi, onCloseAi, onOp
                 {bugCount}
               </span>
             )}
+          </button>
+          <button
+            id="btn-mask-names"
+            type="button"
+            onClick={toggleMaskNames}
+            title={tr(maskNames ? 'সকল জায়গায় নাম দেখান' : 'সকল জায়গায় নাম মাস্ক / গোপন করুন')}
+            className={`btn-ghost flex items-center gap-1 py-1 text-xs font-semibold ${
+              maskNames
+                ? 'border-saffron-500 bg-saffron-50 text-saffron-700 dark:border-saffron-500 dark:bg-saffron-950/50 dark:text-saffron-300'
+                : ''
+            }`}
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              {maskNames ? (
+                <>
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </>
+              ) : (
+                <>
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </>
+              )}
+            </svg>
+            <span>{tr(maskNames ? 'নাম দেখান' : 'নাম লুকান')}</span>
           </button>
           <button
             id="btn-dev-opts"

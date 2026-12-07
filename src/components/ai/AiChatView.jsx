@@ -29,7 +29,7 @@ function createEmptyChat(title = 'নতুন চ্যাট') {
 }
 
 export default function AiChatView({ onExit, onOpenDev }) {
-  const { life, kp, profileSnapshot } = useApp();
+  const { life, kp, profileSnapshot, maskName } = useApp();
   const { tr, bn, lang } = useI18n();
 
   const kundaliKey = useMemo(
@@ -142,7 +142,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
     );
   }
 
-  const nativeName = (profileSnapshot && profileSnapshot.name) || tr('জাতক');
+  const nativeName = maskName(profileSnapshot && profileSnapshot.name, tr('জাতক'));
   const meta = life.meta || {};
 
   const handleSelectProvider = async (id) => {

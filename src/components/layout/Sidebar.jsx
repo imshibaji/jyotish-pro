@@ -24,6 +24,7 @@ export default function Sidebar() {
     life,
     activeTab,
     ensureKp,
+    maskName,
   } = useApp();
 
   const [expandedProfileId, setExpandedProfileId] = useState(null);
@@ -258,7 +259,7 @@ export default function Sidebar() {
                     onClick={() => handleLoadProfile(p)}
                     className="min-w-0 flex-1 text-left text-sm hover:text-saffron-700 dark:hover:text-saffron-400"
                   >
-                    <span className="block truncate font-semibold">{p.name || p.label || tr('জাতক')}</span>
+                    <span className="block truncate font-semibold">{maskName(p.name || p.label, tr('জাতক'))}</span>
                     <span className={`block truncate text-xs ${MUTED}`}>
                       {p.date || '—'}{p.time ? ` · ${p.time}` : ''}{(p.place || (p.pick && p.pick.name)) ? ` · ${p.place || (p.pick && p.pick.name)}` : ''}
                     </span>
@@ -291,7 +292,7 @@ export default function Sidebar() {
                 {open && (
                   <div className="mt-2 space-y-1 border-t border-stone-200 pt-2 text-xs dark:border-slate-700">
                     <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                      <div><span className={MUTED}>{tr('নাম:')}</span> <span className="font-medium">{p.name || '—'}</span></div>
+                      <div><span className={MUTED}>{tr('নাম:')}</span> <span className="font-medium">{maskName(p.name, '—')}</span></div>
                       <div><span className={MUTED}>{tr('লিঙ্গ:')}</span> <span className="font-medium">{tr(profileGenderLabel(p.gender))}</span></div>
                       <div><span className={MUTED}>{tr('তারিখ:')}</span> <span className="font-medium">{p.date || '—'}</span></div>
                       <div><span className={MUTED}>{tr('সময়:')}</span> <span className="font-medium">{p.time || '—'}</span></div>

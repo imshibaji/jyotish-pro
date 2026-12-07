@@ -7,7 +7,7 @@ import NorthChart from '../common/NorthChart';
 import { BulletList, Chip, InfoRow, RatingChip } from '../common/UiPrimitives';
 
 export default function ChartTab() {
-  const { life, profileSnapshot, chartMode, setChartMode } = useApp();
+  const { life, profileSnapshot, chartMode, setChartMode, maskName } = useApp();
   const { tr, bn } = useI18n();
 
   const lagnaRashi = useMemo(() => RASHI_EN.indexOf(life.meta.lagna) + 1, [life]);
@@ -108,7 +108,7 @@ export default function ChartTab() {
         <div className="space-y-4">
           <div className="card">
             <h3 className="card-title">
-              {(profileSnapshot && profileSnapshot.name) || tr('জাতক')}{tr('-এর জন্মপরিচয়')}
+              {maskName(profileSnapshot && profileSnapshot.name, tr('জাতক'))}{tr('-এর জন্মপরিচয়')}
             </h3>
             <dl>
               <InfoRow label="জন্ম (স্থানীয় সময়)" value={m.birthLocal} />

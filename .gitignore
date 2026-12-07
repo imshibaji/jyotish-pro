@@ -3,4 +3,5 @@ dist/
 test/shots/
 .env
 .vite/
+server/data/
 

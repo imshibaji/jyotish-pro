@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 
 export default function PrintHeader() {
-  const { life, kp, profileSnapshot, printMode } = useApp();
+  const { life, kp, profileSnapshot, printMode, maskName } = useApp();
   const { tr, bn } = useI18n();
 
   if (!life) return <div id="print-header" className="print-header card" />;
@@ -17,7 +17,7 @@ export default function PrintHeader() {
   return (
     <div id="print-header" className="print-header card">
       <h2 className="text-xl font-bold">
-        {p.name || tr('জাতক')} —{' '}
+        {maskName(p.name, tr('জাতক'))} —{' '}
         {mode === 'kp' ? tr('KP (কৃষ্ণমূর্তি পদ্ধতি) প্রতিবেদন') : tr('বৈদিক কুণ্ডলী প্রতিবেদন')}
       </h2>
       <p className="mt-1 text-sm">

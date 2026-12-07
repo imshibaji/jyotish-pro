@@ -6,6 +6,7 @@ import { useTheme } from './ThemeContext';
 
 const PKEY = 'jyotish.profiles';
 const SIDEBAR_KEY = 'jyotish.sidebarOpen';
+const MASK_NAMES_KEY = 'jyotish.maskNames';
 const hasDesktopProfiles = Boolean(
   typeof window !== 'undefined' && window.desktop && window.desktop.loadProfiles && window.desktop.saveProfiles
 );
@@ -153,6 +154,45 @@ export function AppProvider({ children }) {
     }
   });
 
+  const [maskNames, setMaskNamesState] = useState(() => {
+    try {
+      return localStorage.getItem(MASK_NAMES_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const setMaskNames = useCallback((valOrUpdater) => {
+    setMaskNamesState((prev) => {
+      const next = typeof valOrUpdater === 'function' ? Boolean(valOrUpdater(prev)) : Boolean(valOrUpdater);
+      try {
+        localStorage.setItem(MASK_NAMES_KEY, String(next));
+      } catch {}
+      if (typeof window !== 'undefined' && window.desktop && window.desktop.saveSettings) {
+        window.desktop.saveSettings({ maskNames: next }).catch(() => {});
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleMaskNames = useCallback(() => setMaskNames((v) => !v), [setMaskNames]);
+
+  const maskName = useCallback(
+    (raw, fallback = '') => {
+      const s = String(raw || '').trim();
+      if (!s) return fallback;
+      if (!maskNames) return s;
+      return s
+        .split(/\s+/)
+        .map((w) => {
+          const chars = Array.from(w);
+          return chars.length <= 1 ? '*' : `${chars[0]}${'*'.repeat(Math.min(4, Math.max(2, chars.length - 1)))}`;
+        })
+        .join(' ');
+    },
+    [maskNames]
+  );
+
   const setSidebarOpen = useCallback((valOrUpdater) => {
     setSidebarOpenState((prev) => {
       const next = typeof valOrUpdater === 'function' ? Boolean(valOrUpdater(prev)) : Boolean(valOrUpdater);
@@ -173,6 +213,10 @@ export function AppProvider({ children }) {
       window.desktop
         .loadSettings()
         .then((s) => {
+          if (s && typeof s.maskNames === 'boolean') {
+            setMaskNamesState(s.maskNames);
+            try { localStorage.setItem(MASK_NAMES_KEY, String(s.maskNames)); } catch {}
+          }
           if (s && typeof s.sidebarOpen === 'boolean') {
             setSidebarOpenState(s.sidebarOpen);
             try {
@@ -614,6 +658,9 @@ export function AppProvider({ children }) {
         setShowRashiExplorer,
         sidebarOpen,
         setSidebarOpen,
+        maskNames,
+        toggleMaskNames,
+        maskName,
         tutorialModules,
         tutorialBySlug,
         refreshTutorials,

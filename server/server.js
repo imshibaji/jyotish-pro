@@ -44,7 +44,7 @@ function createApp(opts = {}) {
   }
   app.use(express.json({ limit: '10mb' }));
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules')) {
+    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules') || req.path.startsWith('/api/contact')) {
       return next();
     }
     const lang = normalizeLang(req.headers['x-lang'] || req.query.lang || (req.body && req.body.lang));
@@ -504,6 +504,95 @@ function createApp(opts = {}) {
       res.json({ success: true, ambiguous: found.loc.ambiguous, location: locationMeta(found.loc), candidates: found.loc.candidates });
     } catch (e) {
       fail(res, 500, e.message);
+    }
+  });
+
+
+  // ---------------------------------------------------------------- Astrologer Contact Us (Code-only config)
+  app.get('/api/contact-info', (_req, res) => {
+    const cfg = require('./contactConfig');
+    res.json({
+      success: true,
+      info: {
+        astrologerName: cfg.astrologerName,
+        specialty: cfg.specialty,
+        phone: cfg.phone,
+        email: cfg.email,
+        address: cfg.address,
+        chamberAddress: cfg.chamberAddress,
+        chamberHours: cfg.chamberHours,
+      },
+    });
+  });
+
+  app.post('/api/contact', async (req, res) => {
+    try {
+      const cfg = require('./contactConfig');
+      const { name, phone, email, topic, message, kundaliSummary } = req.body || {};
+      if (!String(name || '').trim() || !String(message || '').trim()) {
+        return res.status(400).json({ ok: false, message: 'Name and message are required.' });
+      }
+      const subject = `[Jyotish Pro Consultation] ${topic || 'Inquiry'} — ${name}`;
+      const bodyText = [
+        `Name: ${name}`,
+        `Phone: ${phone || '—'}`,
+        `Email: ${email || '—'}`,
+        `Topic: ${topic || '—'}`,
+        kundaliSummary ? `Kundali: ${kundaliSummary}` : '',
+        '',
+        `Message:`,
+        message,
+      ].filter(Boolean).join('\n');
+
+      let emailed = false;
+      if (cfg.resendApiKey) {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cfg.resendApiKey}`,
+          },
+          body: JSON.stringify({
+            from: cfg.resendFrom,
+            to: [cfg.email],
+            reply_to: email || undefined,
+            subject,
+            text: bodyText,
+          }),
+        });
+        emailed = r.ok;
+      } else if (cfg.webhookUrl) {
+        const r = await fetch(cfg.webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: cfg.email, subject, name, phone, email, topic, message, kundaliSummary }),
+        });
+        emailed = r.ok;
+      } else if (cfg.useFormSubmit && cfg.email) {
+        try {
+          const r = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(cfg.email)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              name,
+              phone: phone || '—',
+              email: email || cfg.email,
+              _subject: subject,
+              topic: topic || 'Consultation',
+              kundali: kundaliSummary || '—',
+              message,
+            }),
+          });
+          emailed = r.ok;
+        } catch {
+          emailed = false;
+        }
+      }
+
+      const mailtoUrl = `mailto:${encodeURIComponent(cfg.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+      res.json({ ok: true, emailed, mailtoUrl });
+    } catch (e) {
+      res.status(500).json({ ok: false, message: e.message || String(e) });
     }
   });
 

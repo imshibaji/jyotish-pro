@@ -1,5 +1,6 @@
 import React from 'react';
 import { useI18n } from '../../context/I18nContext';
+import { useApp } from '../../context/AppContext';
 import { MUTED } from '../../utils/constants';
 import { NumeroGate } from './NumeroMainTab';
 
@@ -89,6 +90,7 @@ function NameNumberDetailCard({ title, subtitle, number, sum, formula, info, acc
 
 export default function NumeroNameTab() {
   const { tr, pick } = useI18n();
+  const { maskName } = useApp();
 
   return (
     <NumeroGate>
@@ -112,7 +114,7 @@ export default function NumeroNameTab() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="card-title mb-0!">
-                    {tr('নাম সংখ্যাতত্ত্ব (Name Numerology):')} {nr.name}
+                    {tr('নাম সংখ্যাতত্ত্ব (Name Numerology):')} {maskName(nr.name)}
                   </h3>
                   <p className={`text-xs ${MUTED}`}>
                     {tr('ক্যালডিয়ান (Chaldean) ও পিথাগোরিয়ান (Pythagorean) পদ্ধতি')}
