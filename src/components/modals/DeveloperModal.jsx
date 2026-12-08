@@ -105,6 +105,22 @@ export default function DeveloperModal({ open, onClose, onAiConfigChange }) {
         })
         .catch(() => {});
     }
+    if (typeof window !== 'undefined' && window.desktop) {
+      window.desktop.getAppVersion?.().then((v) => {
+        if (v && v.version) setAppVerInfo(v);
+      }).catch(() => {});
+      const applyLive = (d) => {
+        if (!d) return;
+        setUpdLive(d);
+        if (d.status === 'available' || d.status === 'fallback-available') {
+          setUpdCheckResult((prev) => prev || { ok: true, available: true, version: d.version, releaseUrl: d.releaseUrl });
+          setUpdStatusMsg((prev) => prev || `${tr('নতুন ভার্সন পাওয়া গেছে:')} v${d.version}`);
+        }
+      };
+      window.desktop.getUpdateStatus?.().then(applyLive).catch(() => {});
+      const unsub = window.desktop.onUpdateStatus?.(applyLive);
+      return () => { if (typeof unsub === 'function') unsub(); };
+    }
   }, [open, hasDesktopDev]);
 
   if (!open) return null;

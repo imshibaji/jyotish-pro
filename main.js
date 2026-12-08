@@ -389,28 +389,33 @@ function isNewerSemver(remoteVer, localVer) {
 async function checkGithubFallback() {
   try {
     const apiRes = await fetch(`https://api.github.com/repos/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`, {
-      headers: { 'User-Agent': 'JyotishPro-Updater' },
+      headers: { 'User-Agent': 'JyotishPro-Updater', Accept: 'application/vnd.github+json' },
     });
     if (!apiRes.ok) return null;
     const rel = await apiRes.json();
     const tagVer = String(rel.tag_name || '').replace(/^v/i, '').split('-')[0];
-    if (tagVer && isNewerSemver(tagVer, app.getVersion())) {
-      const assets = Array.isArray(rel.assets) ? rel.assets : [];
-      const extMatch =
-        process.platform === 'darwin'
-          ? /\.dmg$/i
-          : process.platform === 'win32'
-            ? /Setup.*\.exe$|\.exe$/i
-            : /\.AppImage$/i;
-      const asset = assets.find((a) => extMatch.test(a.name || ''));
-      return {
-        version: tagVer,
-        releaseUrl:
-          (asset && asset.browser_download_url) ||
-          rel.html_url ||
-          `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
-      };
-    }
+    if (!tagVer) return null;
+    const isNewer = isNewerSemver(tagVer, app.getVersion());
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    const extMatch =
+      process.platform === 'darwin'
+        ? /\.dmg$/i
+        : process.platform === 'win32'
+          ? /Setup.*\.exe$|\.exe$/i
+          : /\.AppImage$/i;
+    const asset = assets.find((a) => extMatch.test(a.name || ''));
+    const macZipAsset =
+      process.platform === 'darwin'
+        ? assets.find((a) => /mac.*\.zip$|\.zip$/i.test(a.name || ''))
+        : null;
+    const htmlUrl = rel.html_url || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`;
+    return {
+      version: tagVer,
+      isNewer,
+      releaseUrl: (asset && asset.browser_download_url) || htmlUrl,
+      htmlUrl,
+      macZipUrl: macZipAsset ? macZipAsset.browser_download_url : null,
+    };
   } catch {}
   return null;
 }
@@ -453,9 +458,14 @@ function initAutoUpdater() {
       releaseUrl: (fb && fb.releaseUrl) || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
     });
   });
-  autoUpdater.on('update-not-available', (info) =>
-    sendUpdateStatus({ status: 'not-available', version: info?.version || app.getVersion() })
-  );
+  autoUpdater.on('update-not-available', async (info) => {
+    const fb = await checkGithubFallback();
+    if (fb && fb.isNewer) {
+      sendUpdateStatus({ status: 'available', version: fb.version, releaseUrl: fb.releaseUrl });
+    } else {
+      sendUpdateStatus({ status: 'not-available', version: info?.version || app.getVersion() });
+    }
+  });
   autoUpdater.on('download-progress', (prog) =>
     sendUpdateStatus({
       status: 'progress',
@@ -470,7 +480,12 @@ function initAutoUpdater() {
   autoUpdater.on('error', async (err) => {
     const fb = await checkGithubFallback();
     if (fb && fb.isNewer) {
-      sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+      const useFallbackOnly = process.platform === 'darwin' && !process.env.CSC_LINK && !fb.macZipUrl;
+      sendUpdateStatus({
+        status: useFallbackOnly ? 'fallback-available' : 'available',
+        version: fb.version,
+        releaseUrl: fb.releaseUrl,
+      });
     } else if (fb && !fb.isNewer) {
       sendUpdateStatus({ status: 'not-available', version: fb.version });
     } else {
@@ -479,17 +494,21 @@ function initAutoUpdater() {
   });
 
   if (app.isPackaged) {
-    setTimeout(() => {
-      autoUpdater.checkForUpdates().catch(async () => {
+    const runBgCheck = async () => {
+      try {
+        await autoUpdater.checkForUpdates();
+      } catch {
+        // handled by error listener
+      }
+      if (!lastUpdateStatus || !['available', 'fallback-available', 'progress', 'downloaded'].includes(lastUpdateStatus.status)) {
         const fb = await checkGithubFallback();
         if (fb && fb.isNewer) {
-          sendUpdateStatus({ status: 'fallback-available', version: fb.version, releaseUrl: fb.releaseUrl });
+          sendUpdateStatus({ status: 'available', version: fb.version, releaseUrl: fb.releaseUrl });
         }
-      });
-    }, 1500);
-    setInterval(() => {
-      autoUpdater.checkForUpdates().catch(() => {});
-    }, 6 * 60 * 60 * 1000);
+      }
+    };
+    setTimeout(runBgCheck, 1500);
+    setInterval(runBgCheck, 60 * 60 * 1000);
   }
 }
 
@@ -542,13 +561,20 @@ ipcMain.handle('get-app-version', () => ({
 }));
 
 ipcMain.handle('check-for-updates', async () => {
-  if (!autoUpdater) return { ok: false, error: 'Updater module not available' };
-  if (!app.isPackaged) {
+  if (!autoUpdater || !app.isPackaged) {
     const fb = await checkGithubFallback();
     if (fb && fb.isNewer) {
-      return { ok: true, dev: true, available: true, version: fb.version, releaseUrl: fb.releaseUrl };
+      sendUpdateStatus({ status: 'available', version: fb.version, releaseUrl: fb.releaseUrl });
+      return { ok: true, dev: !app.isPackaged, available: true, version: fb.version, releaseUrl: fb.releaseUrl };
     }
-    return { ok: true, dev: true, upToDate: true, version: app.getVersion(), releaseUrl: `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest` };
+    return {
+      ok: true,
+      dev: !app.isPackaged,
+      upToDate: true,
+      version: app.getVersion(),
+      latestVersion: (fb && fb.version) || app.getVersion(),
+      releaseUrl: (fb && fb.releaseUrl) || `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`,
+    };
   }
   try {
     applyUpdateFeed();
@@ -561,7 +587,17 @@ ipcMain.handle('check-for-updates', async () => {
       sendUpdateStatus({ status: 'available', version: remoteVer, releaseUrl });
       return { ok: true, available: true, version: remoteVer, releaseUrl };
     }
-    return { ok: true, upToDate: true, version: remoteVer, releaseUrl };
+    if (fb && fb.isNewer) {
+      sendUpdateStatus({ status: 'available', version: fb.version, releaseUrl: fb.releaseUrl });
+      return { ok: true, available: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
+    }
+    return {
+      ok: true,
+      upToDate: true,
+      version: app.getVersion(),
+      latestVersion: (fb && fb.version) || remoteVer,
+      releaseUrl,
+    };
   } catch (e) {
     const fb = await checkGithubFallback();
     if (fb) {
@@ -569,7 +605,13 @@ ipcMain.handle('check-for-updates', async () => {
         sendUpdateStatus({ status: 'available', version: fb.version, releaseUrl: fb.releaseUrl });
         return { ok: true, available: true, fallback: true, version: fb.version, releaseUrl: fb.releaseUrl };
       }
-      return { ok: true, upToDate: true, version: fb.version, releaseUrl: fb.releaseUrl };
+      return {
+        ok: true,
+        upToDate: true,
+        version: app.getVersion(),
+        latestVersion: fb.version,
+        releaseUrl: fb.releaseUrl,
+      };
     }
     return { ok: false, error: (e?.message || String(e)).split('\n')[0] };
   }

@@ -15,7 +15,7 @@ module.exports = {
     en: 'Vedic Astrology, KP System, Numerology & Vastu Consultant',
     hi: 'वैदिक ज्योतिष, KP पद्धति, अंकज्योतिष एवं वास्तु परामर्शदाता',
   },
-  phone: '+91 89810 09499',
+  phone: '+91 98300 00000',
   email: 'imshibaji@gmail.com',
   address: {
     bn: 'কলকাতা, পশ্চিমবঙ্গ, ভারত',
