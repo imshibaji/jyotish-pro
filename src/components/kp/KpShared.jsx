@@ -31,17 +31,26 @@ export function HouseChips({ list, good = [], bad = [] }) {
   );
 }
 
-export function KpChartSvg({ data, label }) {
+export function KpChartSvg({ data, label, mode = 'natal' }) {
   const { bn } = useI18n();
   const houseInfo = {};
   data.cusps.forEach((c) => {
     houseInfo[c.house] = `${c.house}ম কাস্প · ${bn(c.rashi)} ${c.degree} · নক্ষত্রপতি ${bn(c.starLord)} · সাব ${bn(c.subLord)}`;
   });
+  const planets =
+    mode === 'transit' && Array.isArray(data.transit)
+      ? data.transit.map((p) => ({
+          name: p.planet,
+          house: p.houseInBirthChart,
+          degree: (p.fullDegree ?? 0) % 30,
+          retro: p.motion === 'Retrograde',
+        }))
+      : data.bhava.planets;
   return (
     <NorthChart
       lagnaRashi={data.bhava.houseSigns[1]}
       houseSigns={data.bhava.houseSigns}
-      planets={data.bhava.planets}
+      planets={planets}
       houseInfo={houseInfo}
       label={label}
     />

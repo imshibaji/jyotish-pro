@@ -1443,5 +1443,7 @@ window.LOCALES.en = {
     ["ইমেইল অ্যাপে পাঠান", "Send via Email App"],
     ["পাঠানো হচ্ছে…", "Sending…"],
     ["বার্তা পাঠান", "Send Message"],
+    ["বর্তমান গোচরের গ্রহসমূহ আপনার KP জন্ম-কুণ্ডলীর প্লাসিডাস কাস্প অনুযায়ী ভাবে বসানো", "Current transit planets placed in your KP birth chart's Placidus cuspal houses"],
+    ["বর্তমান গোচর, KP ভাব-চলিত চার্ট", "Current Transit, KP Bhava-Chalit Chart"],
   ],
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
 import { formatExactAge } from '../../utils/age';
@@ -7,6 +7,7 @@ import { KpChartSvg, KpCuspTable, KpPanelGate, KpPlanetTable } from './KpShared'
 
 export default function KpChartTab() {
   const { tr, bn } = useI18n();
+  const [kpChartMode, setKpChartMode] = useState('natal');
 
   return (
     <KpPanelGate>
@@ -18,12 +19,42 @@ export default function KpChartTab() {
           <div>
             <div className="grid gap-4 xl:grid-cols-[minmax(340px,520px)_minmax(0,1fr)]">
               <div className="card">
-                <h3 className="card-title">{tr('KP ভাব-চলিত চার্ট (নর্থ ইন্ডিয়ান)')}</h3>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="card-title mb-0!">{tr('KP ভাব-চলিত চার্ট (নর্থ ইন্ডিয়ান)')}</h3>
+                  <div className="no-print flex gap-1">
+                    <button
+                      type="button"
+                      data-kp-chart="natal"
+                      onClick={() => setKpChartMode('natal')}
+                      className={`tab px-3 py-1 text-xs ${kpChartMode === 'natal' ? 'tab-active' : ''}`}
+                    >
+                      {tr('জন্ম কুণ্ডলী')}
+                    </button>
+                    <button
+                      type="button"
+                      data-kp-chart="transit"
+                      onClick={() => setKpChartMode('transit')}
+                      className={`tab px-3 py-1 text-xs ${kpChartMode === 'transit' ? 'tab-active' : ''}`}
+                    >
+                      {tr('বর্তমান গোচর')}
+                    </button>
+                  </div>
+                </div>
                 <div className="mx-auto max-w-[500px]">
-                  <KpChartSvg data={d} label="KP ভাব-চলিত চার্ট, নর্থ ইন্ডিয়ান" />
+                  <KpChartSvg
+                    data={d}
+                    mode={kpChartMode}
+                    label={
+                      kpChartMode === 'transit'
+                        ? 'বর্তমান গোচর, KP ভাব-চলিত চার্ট'
+                        : 'KP ভাব-চলিত চার্ট, নর্থ ইন্ডিয়ান'
+                    }
+                  />
                 </div>
                 <p className={`mt-2 text-center text-xs leading-relaxed ${MUTED}`}>
-                  {tr('ঘরের ছোট সংখ্যা ওই ঘরের কাস্পের রাশির নম্বর। KP-তে প্লাসিডাস কাস্প ধরা হয়, তাই কোনো রাশি বাদ পড়তে বা পুনরাবৃত্ত হতে পারে। গ্রহ বসে আছে কাস্প অনুযায়ী ভাবে।')}
+                  {kpChartMode === 'transit'
+                    ? tr('বর্তমান গোচরের গ্রহসমূহ আপনার KP জন্ম-কুণ্ডলীর প্লাসিডাস কাস্প অনুযায়ী ভাবে বসানো')
+                    : tr('ঘরের ছোট সংখ্যা ওই ঘরের কাস্পের রাশির নম্বর। KP-তে প্লাসিডাস কাস্প ধরা হয়, তাই কোনো রাশি বাদ পড়তে বা পুনরাবৃত্ত হতে পারে। গ্রহ বসে আছে কাস্প অনুযায়ী ভাবে।')}
                 </p>
                 <div className={`mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs ${MUTED}`}>
                   <span><b className="text-emerald-700 dark:text-emerald-400">{tr('সবুজ')}</b> {tr('শুভগ্রহ')}</span>
