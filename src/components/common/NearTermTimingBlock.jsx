@@ -40,7 +40,7 @@ export default function NearTermTimingBlock({ nearTerm }) {
               className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
                 nearRange === id
                   ? 'bg-saffron-600 text-white'
-                  : 'bg-white text-stone-700 hover:bg-stone-100 dark:bg-slate-800 dark:text-slate-300'
+                  : 'bg-white text-stone-700 hover:bg-stone-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
               {tr(lbl)}

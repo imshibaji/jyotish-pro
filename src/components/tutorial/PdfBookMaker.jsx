@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getJSON, postJSON } from '../../api/client';
+import { cleanParams } from '../../api/client';
+import { translateText, localizeName } from '../../utils/i18n';
 import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED, RASHI_EN, RASHI_BN } from '../../utils/constants';
 import { VARGAS, buildVargaData } from '../../utils/varga';
+import { trackUsage } from '../../utils/deviceTracker';
 
 const STORAGE_KEY = 'jyotish.pdfBookSettings.v1';
 
@@ -250,7 +252,46 @@ const DEFAULT_BRANDING = {
   bookSubtitle: 'বৈদিক পরাশরী, কৃষ্ণমূর্তি (KP) ও সংখ্যাতত্ত্বের প্রামাণ্য গ্রন্থ',
   introNote:
     'জ্যোতিষশাস্ত্র হলো জীবনের পথচলার এক আলোকবর্তিকা। এই গ্রন্থে জাতকের জন্মমুহূর্তের গ্রহাবস্থান, ভাব, নক্ষত্র, যোগ-দোষ, বিংশোত্তরী দশা এবং KP ও সংখ্যাতত্ত্বের সমন্বিত বিচার লিপিবদ্ধ করা হয়েছে।',
+  astrologerNameI18n: {
+    bn: 'আচার্য শিবাজী দেবনাথ',
+    en: 'Acharya Shibaji Debnath',
+    hi: 'आचार्य शिवाजी देबनाथ',
+  },
+  specialtyI18n: {
+    bn: 'বৈদিক জ্যোতিষ, কেপি (KP) পদ্ধতি, সংখ্যাতত্ত্ব ও বাস্তু পরামর্শদাতা',
+    en: 'Vedic Astrology, KP System, Numerology & Vastu Consultant',
+    hi: 'वैदिक ज्योतिष, KP पद्धति, अंकज्योतिष एवं वास्तु परामर्शदाता',
+  },
+  addressI18n: {
+    bn: 'কলকাতা, পশ্চিমবঙ্গ, ভারত',
+    en: 'Kolkata, West Bengal, India',
+    hi: 'कोलकाता, पश्चिम बंगाल, भारत',
+  },
+  bookTitleI18n: {
+    bn: 'বৃহৎ জন্ম-কুণ্ডলী ও জীবনপঞ্জিকা',
+    en: 'Brihat Janma Kundali & Life Almanac',
+    hi: 'बृहत् जन्म-कुंडली एवं जीवन पंजिका',
+  },
+  bookSubtitleI18n: {
+    bn: 'বৈদিক পরাশরী, কৃষ্ণমূর্তি (KP) ও সংখ্যাতত্ত্বের প্রামাণ্য গ্রন্থ',
+    en: 'Authentic Compendium of Vedic Parashari, KP System & Numerology',
+    hi: 'वैदिक पाराशरी, कृष्णमूर्ति (KP) एवं अंकज्योतिष का प्रामाणिक ग्रंथ',
+  },
+  introNoteI18n: {
+    bn: 'জ্যোতিষশাস্ত্র হলো জীবনের পথচলার এক আলোকবর্তিকা। এই গ্রন্থে জাতকের জন্মমুহূর্তের গ্রহাবস্থান, ভাব, নক্ষত্র, যোগ-দোষ, বিংশোত্তরী দশা এবং KP ও সংখ্যাতত্ত্বের সমন্বিত বিচার লিপিবদ্ধ করা হয়েছে।',
+    en: 'Astrology is a guiding lamp along life’s journey. This compendium records the native’s planetary positions, houses, nakshatras, yogas, Vimshottari Dasha, KP analysis, and Numerology.',
+    hi: 'ज्योतिषशास्त्र जीवन की राह दिखाने वाला एक प्रकाश स्तंभ है। इस ग्रंथ में जातक के जन्म समय के ग्रह, भाव, नक्षत्र, योग-दोष, विंशोत्तरी दशा, KP एवं अंकज्योतिष का समन्वित विश्लेषण प्रस्तुत है।',
+  },
 };
+
+function pickBrand(branding, i18nKey, legacyKey, targetLang) {
+  const obj = branding && branding[i18nKey];
+  if (obj && typeof obj === 'object') {
+    const v = obj[targetLang] || obj.en || obj.bn || obj.hi;
+    if (v && String(v).trim()) return String(v).trim();
+  }
+  return (branding && branding[legacyKey]) || '';
+}
 
 function esc(s) {
   return String(s == null ? '' : s)
@@ -268,6 +309,23 @@ function getRuleVal(rule, field, targetLang) {
   }
   const v = rule.data[field];
   return Array.isArray(v) ? v.join(' · ') : (v || '');
+}
+
+
+async function fetchApiLang(path, paramsOrBody = {}, method = 'GET', targetLang = 'bn') {
+  const cleaned = cleanParams(paramsOrBody);
+  if (method === 'POST') {
+    const res = await fetch(`/api/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-lang': targetLang },
+      body: JSON.stringify(cleaned),
+    });
+    return res.json();
+  }
+  const qs = new URLSearchParams(cleaned).toString();
+  const url = qs ? `/api/${path}?${qs}` : `/api/${path}`;
+  const res = await fetch(url, { headers: { 'x-lang': targetLang } });
+  return res.json();
 }
 
 // Inline North Indian SVG renderer for print-ready PDF books
@@ -365,6 +423,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
   const [showPreview, setShowPreview] = useState(false);
   const [liveRules, setLiveRules] = useState([]);
   const [selectedProfileId, setSelectedProfileId] = useState('');
+  const [profileQuery, setProfileQuery] = useState('');
   const [quickBirth, setQuickBirth] = useState({ name: '', date: '1995-03-14', time: '06:30:00', place: 'Kolkata', gender: 'male' });
 
   useEffect(() => {
@@ -420,9 +479,42 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
 
   const toggleSec = (k) => setSections((prev) => ({ ...prev, [k]: !prev[k] }));
 
+  const setBrandI18n = (key, langKey, val) => {
+    setBranding((b) => ({
+      ...b,
+      [key]: { ...(b[key] || { bn: '', en: '', hi: '' }), [langKey]: val },
+    }));
+  };
+
+  const syncFromAppSettings = async () => {
+    try {
+      const res = await fetch('/api/contact-info', { cache: 'no-store' });
+      const d = await res.json();
+      if (d && d.success && d.info) {
+        const info = d.info;
+        setBranding((b) => ({
+          ...b,
+          phone: info.phone || b.phone,
+          email: info.email || b.email,
+          astrologerNameI18n: typeof info.astrologerName === 'object' ? { ...b.astrologerNameI18n, ...info.astrologerName } : b.astrologerNameI18n,
+          specialtyI18n: typeof info.specialty === 'object' ? { ...b.specialtyI18n, ...info.specialty } : b.specialtyI18n,
+          addressI18n: typeof info.address === 'object' ? { ...b.addressI18n, ...info.address } : b.addressI18n,
+        }));
+        setNotice(tr('অ্যাপ সেটিংস থেকে জ্যোতিষীর তথ্য আনা হয়েছে ✓'));
+      }
+    } catch {}
+  };
+
   const composeBookChapters = (lifeData, predData, askData, kpData, numData, rulesList, targetLang) => {
     if (!lifeData) return [];
     const L = BOOK_TEXT[targetLang] || BOOK_TEXT.bn;
+    const tx = (s) => {
+      if (s === null || s === undefined || s === '') return '';
+      const str = String(s);
+      if (targetLang === 'en') return str;
+      const srv = typeof window !== 'undefined' ? window.I18N_SERVER : null;
+      return translateText(localizeName(str, targetLang), targetLang, srv);
+    };
     const m = lifeData.meta || {};
     const loc = m.location || {};
     const nativeName = maskName(profileSnapshot?.name, targetLang === 'en' ? 'Native' : targetLang === 'hi' ? 'जातक' : 'জাতক');
@@ -438,14 +530,14 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
             <tbody>
               <tr><th>${esc(L.nativeName)}</th><td>${esc(nativeName)}</td></tr>
               <tr><th>${esc(L.birthLocal)}</th><td>${esc(m.birthLocal || '—')}</td></tr>
-              <tr><th>${esc(L.birthPlace)}</th><td>${esc([loc.name, loc.state, loc.country].filter(Boolean).join(', ') || '—')}</td></tr>
-              <tr><th>${esc(L.lagna)}</th><td>${esc(m.lagna || '')}</td></tr>
-              <tr><th>${esc(L.moonRashi)}</th><td>${esc(m.moonRashi || '')}</td></tr>
-              ${moon ? `<tr><th>${esc(L.nakshatra)}</th><td>${esc(moon.nakshatra)} (${esc(L.pada)} ${moon.pada})</td></tr>` : ''}
+              <tr><th>${esc(L.birthPlace)}</th><td>${esc(tx([loc.name, loc.state, loc.country].filter(Boolean).join(', ')) || '—')}</td></tr>
+              <tr><th>${esc(L.lagna)}</th><td>${esc(tx(m.lagna || ''))}</td></tr>
+              <tr><th>${esc(L.moonRashi)}</th><td>${esc(tx(m.moonRashi || ''))}</td></tr>
+              ${moon ? `<tr><th>${esc(L.nakshatra)}</th><td>${esc(tx(moon.nakshatra))} (${esc(L.pada)} ${moon.pada})</td></tr>` : ''}
               <tr><th>${esc(L.ayanamsha)}</th><td>${esc(m.ayanamshaUsed || '')}°</td></tr>
             </tbody>
           </table>
-          ${Array.isArray(lifeData.summary) && lifeData.summary.length ? `<h4>${esc(L.lifeSummary)}</h4><ul>${lifeData.summary.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+          ${Array.isArray(lifeData.summary) && lifeData.summary.length ? `<h4>${esc(L.lifeSummary)}</h4><ul>${lifeData.summary.map((s) => `<li>${esc(tx(s))}</li>`).join('')}</ul>` : ''}
         `,
       });
     }
@@ -498,9 +590,9 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
           <div class="chart-grid-2">
             ${vargaItems.map(({ info, data }) => data ? `
               <div class="chart-card">
-                <div class="chart-title">${esc(info.id)} — ${esc(info.name)}</div>
+                <div class="chart-title">${esc(info.id)} — ${esc(tx(info.name))}</div>
                 ${renderNorthChartSvg({ lagnaRashi: data.lagnaRashi, planets: data.planets, targetLang })}
-                <p class="chart-desc">${esc(info.desc || '')}</p>
+                <p class="chart-desc">${esc(tx(info.desc || ''))}</p>
               </div>
             ` : '').join('')}
           </div>
@@ -516,25 +608,42 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
           <table class="book-table">
             <thead><tr><th>${esc(L.planet)}</th><th>${esc(L.rashi)}</th><th>${esc(L.degree)}</th><th>${esc(L.nakshatra)}</th><th>${esc(L.house)}</th><th>${esc(L.result)}</th></tr></thead>
             <tbody>
-              ${(lifeData.planets || []).map((p) => `<tr><td><strong>${esc(p.planet)}</strong></td><td>${esc(p.rashi)}</td><td>${esc(p.degree)}</td><td>${esc(p.nakshatra)} (${p.pada})</td><td>${p.house}</td><td>${esc(p.rating || '')}</td></tr>`).join('')}
+              ${(lifeData.planets || []).map((p) => `<tr><td><strong>${esc(tx(p.planet))}</strong></td><td>${esc(tx(p.rashi))}</td><td>${esc(p.degree)}</td><td>${esc(tx(p.nakshatra))} (${p.pada})</td><td>${p.house}</td><td>${esc(tx(p.rating || ''))}</td></tr>`).join('')}
             </tbody>
           </table>
+          ${(lifeData.planets || []).map((p) => {
+            const pRule = ruleByKey('planet', p.planet);
+            const pNature = getRuleVal(pRule, 'nature', targetLang);
+            const pGood = getRuleVal(pRule, 'good', targetLang);
+            const pMod = getRuleVal(pRule, 'moderate', targetLang);
+            const pBad = getRuleVal(pRule, 'bad', targetLang);
+            const pLines = Array.isArray(p.points) ? p.points : [];
+            return `<div class="sub-card">
+              <strong>${esc(tx(p.planet))} — ${esc(tx(p.rashi))} (${esc(L.house)} ${p.house}${p.rating ? `, ${esc(tx(p.rating))}` : ''})</strong>
+              ${pNature ? `<p style="font-size:11.5px; color:#5c400d;">${esc(tx(pNature))}</p>` : ''}
+              ${p.summary ? `<p>${esc(tx(p.summary))}</p>` : ''}
+              ${pLines.length ? `<ul>${pLines.map((pt) => `<li>${esc(tx(pt))}</li>`).join('')}</ul>` : ''}
+              ${pGood ? `<p><strong>${esc(L.goodLabel)}:</strong> ${esc(tx(pGood))}</p>` : ''}
+              ${pMod ? `<p><strong>${esc(L.modLabel)}:</strong> ${esc(tx(pMod))}</p>` : ''}
+              ${pBad ? `<p><strong>${esc(L.badLabel)}:</strong> ${esc(tx(pBad))}</p>` : ''}
+            </div>`;
+          }).join('')}
           <h4>${esc(L.houses12)}</h4>
           ${(lifeData.houses || []).map((h) => {
             const hRule = ruleByKey('house', h.house);
             const gTxt = getRuleVal(hRule, 'good', targetLang);
             const mTxt = getRuleVal(hRule, 'moderate', targetLang);
             const bTxt = getRuleVal(hRule, 'bad', targetLang);
-            const occ = Array.isArray(h.occupants) && h.occupants.length ? h.occupants.join(', ') : '—';
-            const asp = Array.isArray(h.aspectsFrom) && h.aspectsFrom.length ? h.aspectsFrom.join(', ') : '—';
+            const occ = Array.isArray(h.occupants) && h.occupants.length ? h.occupants.map((x) => tx(x)).join(', ') : '—';
+            const asp = Array.isArray(h.aspectsFrom) && h.aspectsFrom.length ? h.aspectsFrom.map((x) => tx(x)).join(', ') : '—';
             return `<div class="sub-card">
-              <strong>${h.house} — ${esc(h.theme)} (${esc(h.sign)}, ${esc(L.lord)}: ${esc(h.lord)}, ${esc(L.strength)}: ${esc(h.strength || '')})</strong>
+              <strong>${h.house} — ${esc(tx(h.theme))} (${esc(tx(h.sign))}, ${esc(L.lord)}: ${esc(tx(h.lord))}${h.strength ? `, ${esc(L.strength)}: ${esc(tx(h.strength))}` : ''})</strong>
               <p style="font-size:11.5px; color:#5c400d;"><strong>${esc(L.occupants)}:</strong> ${esc(occ)} · <strong>${esc(L.aspects)}:</strong> ${esc(asp)}</p>
-              <p>${esc(h.summary || h.meaning || '')}</p>
-              ${Array.isArray(h.details) && h.details.length ? `<ul>${h.details.map((dt) => `<li>${esc(dt)}</li>`).join('')}</ul>` : ''}
-              ${gTxt ? `<p><strong>${esc(L.goodLabel)}:</strong> ${esc(gTxt)}</p>` : ''}
-              ${mTxt ? `<p><strong>${esc(L.modLabel)}:</strong> ${esc(mTxt)}</p>` : ''}
-              ${bTxt ? `<p><strong>${esc(L.badLabel)}:</strong> ${esc(bTxt)}</p>` : ''}
+              ${h.summary || h.meaning ? `<p>${esc(tx(h.summary || h.meaning))}</p>` : ''}
+              ${Array.isArray(h.details) && h.details.length ? `<ul>${h.details.map((dt) => `<li>${esc(tx(dt))}</li>`).join('')}</ul>` : ''}
+              ${gTxt ? `<p><strong>${esc(L.goodLabel)}:</strong> ${esc(tx(gTxt))}</p>` : ''}
+              ${mTxt ? `<p><strong>${esc(L.modLabel)}:</strong> ${esc(tx(mTxt))}</p>` : ''}
+              ${bTxt ? `<p><strong>${esc(L.badLabel)}:</strong> ${esc(tx(bTxt))}</p>` : ''}
             </div>`;
           }).join('')}
         `,
@@ -542,11 +651,51 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
     }
 
     if (sections.yogasRemedies && lifeData.yogas) {
+      const yogaCards = (lifeData.yogas || []).length
+        ? (lifeData.yogas || []).map((y) => {
+            const yName = tx(y.name || '');
+            const yType = tx(y.type || y.strength || '');
+            const yDesc = tx(y.meaning || y.description || y.effect || '');
+            return `<div class="sub-card">
+              <strong>${esc(yName)}</strong>${yType ? ` <span style="font-size:11px;color:#7c5003;font-weight:700;">(${esc(yType)})</span>` : ''}
+              ${yDesc ? `<p>${esc(yDesc)}</p>` : ''}
+            </div>`;
+          }).join('')
+        : `<p>${esc(tx('এই চার্টে বিশেষ কোনো যোগ শনাক্ত হয়নি।'))}</p>`;
+
+      const planetRemedies = (lifeData.planets || []).map((p) => {
+        const pr = ruleByKey('planet', p.planet);
+        const mantra = getRuleVal(pr, 'mantra', targetLang);
+        const daan = getRuleVal(pr, 'daan', targetLang);
+        const habit = getRuleVal(pr, 'habit', targetLang);
+        if (!mantra && !daan && !habit) return '';
+        return `<div class="sub-card">
+          <strong>${esc(tx(p.planet))}</strong>
+          ${mantra ? `<p><strong>Mantra:</strong> ${esc(tx(mantra))}</p>` : ''}
+          ${daan ? `<p><strong>Daan:</strong> ${esc(tx(daan))}</p>` : ''}
+          ${habit ? `<p><strong>Practice:</strong> ${esc(tx(habit))}</p>` : ''}
+        </div>`;
+      }).filter(Boolean).join('');
+
+      const askRemList = [];
+      if (Array.isArray(askData?.remedies)) {
+        askRemList.push(...askData.remedies);
+      }
+      if (Array.isArray(askData?.answers)) {
+        for (const ans of askData.answers) {
+          if (ans.remedies && Array.isArray(ans.remedies.mantras)) {
+            askRemList.push(...ans.remedies.mantras);
+          }
+        }
+      }
+
       chapters.push({
         title: L.chYogas,
         html: `
-          ${(lifeData.yogas || []).map((y) => `<div class="sub-card"><strong>${esc(y.name)}</strong> (${esc(y.strength || '')})<p>${esc(y.description || y.effect || '')}</p></div>`).join('')}
-          ${Array.isArray(askData?.remedies) && askData.remedies.length ? `<h4>${esc(L.remedies)}</h4><ul>${askData.remedies.map((r) => `<li>${esc(typeof r === 'string' ? r : `${r.planet ? r.planet + ': ' : ''}${r.mantra || r.text || ''}`)}</li>`).join('')}</ul>` : ''}
+          ${yogaCards}
+          <h4>${esc(L.remedies)}</h4>
+          ${askRemList.length ? `<ul>${askRemList.slice(0, 12).map((r) => `<li>${esc(tx(typeof r === 'string' ? r : `${r.planet ? tx(r.planet) + ': ' : ''}${r.mantra || r.text || ''}`))}</li>`).join('')}</ul>` : ''}
+          ${planetRemedies}
         `,
       });
     }
@@ -557,14 +706,22 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
         html: `
           ${(lifeData.planets || []).map((p) => {
             const nr = ruleByKey('nakshatra', p.nakshatra);
-            const gTxt = getRuleVal(nr, 'good', targetLang) || p.nakshatraDetail?.good || '';
-            const mTxt = getRuleVal(nr, 'moderate', targetLang) || '';
-            const bTxt = getRuleVal(nr, 'bad', targetLang) || '';
+            const pdData = nr?.data?.padas?.[String(p.pada)] || null;
+            const pdI18n = pdData?.i18n?.[targetLang] || {};
+            const deity = getRuleVal(nr, 'deity', targetLang);
+            const symbol = getRuleVal(nr, 'symbol', targetLang);
+            const gana = getRuleVal(nr, 'gana', targetLang);
+            const nature = getRuleVal(nr, 'nature', targetLang);
+            const gTxt = (targetLang !== 'en' && pdI18n.good) || pdData?.good || getRuleVal(nr, 'good', targetLang) || p.nakshatraDetail?.good || '';
+            const mTxt = (targetLang !== 'en' && pdI18n.moderate) || pdData?.moderate || getRuleVal(nr, 'moderate', targetLang) || '';
+            const bTxt = (targetLang !== 'en' && pdI18n.bad) || pdData?.bad || getRuleVal(nr, 'bad', targetLang) || '';
             return `<div class="sub-card">
-              <strong>${esc(p.planet)} — ${esc(p.nakshatra)} (${esc(L.pada)} ${p.pada})</strong>
-              ${gTxt ? `<p><strong>${esc(L.goodLabel)}:</strong> ${esc(gTxt)}</p>` : ''}
-              ${mTxt ? `<p><strong>${esc(L.modLabel)}:</strong> ${esc(mTxt)}</p>` : ''}
-              ${bTxt ? `<p><strong>${esc(L.badLabel)}:</strong> ${esc(bTxt)}</p>` : ''}
+              <strong>${esc(tx(p.planet))} — ${esc(tx(p.nakshatra))} (${esc(L.pada)} ${p.pada})</strong>
+              ${(deity || symbol || gana) ? `<p style="font-size:11px;color:#5c400d;">${[deity ? tx(deity) : '', symbol ? tx(symbol) : '', gana ? tx(gana) : ''].filter(Boolean).join(' · ')}</p>` : ''}
+              ${nature ? `<p>${esc(tx(nature))}</p>` : ''}
+              ${gTxt ? `<p><strong>${esc(L.goodLabel)}:</strong> ${esc(tx(gTxt))}</p>` : ''}
+              ${mTxt ? `<p><strong>${esc(L.modLabel)}:</strong> ${esc(tx(mTxt))}</p>` : ''}
+              ${bTxt ? `<p><strong>${esc(L.badLabel)}:</strong> ${esc(tx(bTxt))}</p>` : ''}
             </div>`;
           }).join('')}
         `,
@@ -579,7 +736,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
           <table class="book-table">
             <thead><tr><th>${esc(L.mahadasha)}</th><th>${esc(L.antardasha)}</th><th>${esc(L.from)}</th><th>${esc(L.to)}</th></tr></thead>
             <tbody>
-              ${allPeriods.map((d) => `<tr><td>${esc(d.maha)}</td><td>${esc(d.antar)}</td><td>${esc(d.from || '')}</td><td>${esc(d.to || '')}</td></tr>`).join('')}
+              ${allPeriods.map((d) => `<tr><td>${esc(tx(d.maha))}</td><td>${esc(tx(d.antar))}</td><td>${esc(d.from || '')}</td><td>${esc(d.to || '')}</td></tr>`).join('')}
             </tbody>
           </table>
         `,
@@ -591,10 +748,10 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
         title: L.chAsk,
         html: `
           ${askData.answers.map((ans) => `<div class="sub-card">
-            <strong>${esc(ans.title || ans.topic || '')} — ${esc(ans.verdict || '')}</strong>
-            ${ans.indication ? `<p>${esc(ans.indication)}</p>` : ''}
-            ${Array.isArray(ans.reasons) && ans.reasons.length ? `<ul>${ans.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-            ${Array.isArray(ans.practical) && ans.practical.length ? `<ul>${ans.practical.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+            <strong>${esc(tx(ans.title || ans.topic || ''))}${ans.verdict ? ` — ${esc(tx(ans.verdict))}` : ''}</strong>
+            ${ans.indication ? `<p>${esc(tx(ans.indication))}</p>` : ''}
+            ${Array.isArray(ans.reasons) && ans.reasons.length ? `<ul>${ans.reasons.map((r) => `<li>${esc(tx(r))}</li>`).join('')}</ul>` : ''}
+            ${Array.isArray(ans.practical) && ans.practical.length ? `<ul>${ans.practical.map((p) => `<li>${esc(tx(p))}</li>`).join('')}</ul>` : ''}
           </div>`).join('')}
         `,
       });
@@ -626,10 +783,10 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
           <table class="book-table">
             <thead><tr><th>${esc(L.cusp)}</th><th>${esc(L.rashi)}</th><th>${esc(L.degree)}</th><th>${esc(L.starLord)}</th><th>${esc(L.subLord)}</th><th>${esc(L.subSubLord)}</th></tr></thead>
             <tbody>
-              ${(kpData.cusps || []).map((c) => `<tr><td>${c.house}</td><td>${esc(c.rashi)}</td><td>${esc(c.degree)}</td><td>${esc(c.starLord)}</td><td><strong>${esc(c.subLord)}</strong></td><td>${esc(c.subSubLord || '')}</td></tr>`).join('')}
+              ${(kpData.cusps || []).map((c) => `<tr><td>${c.house}</td><td>${esc(tx(c.rashi))}</td><td>${esc(c.degree)}</td><td>${esc(tx(c.starLord))}</td><td><strong>${esc(tx(c.subLord))}</strong></td><td>${esc(tx(c.subSubLord || ''))}</td></tr>`).join('')}
             </tbody>
           </table>
-          ${(kpData.promise || []).map((pr) => `<div class="sub-card"><strong>${esc(pr.label)} — ${esc(pr.verdict)}</strong><p>${esc((pr.reasons || []).join(' '))}</p></div>`).join('')}
+          ${(kpData.promise || []).map((pr) => `<div class="sub-card"><strong>${esc(tx(pr.label))} — ${esc(tx(pr.verdict))}</strong><p>${esc(tx((pr.reasons || []).join(' ')))}</p></div>`).join('')}
         `,
       });
     }
@@ -668,7 +825,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
               </table>
             </div>
           </div>
-          ${traitTxt || careerTxt || healthTxt ? `<div class="sub-card" style="margin-top:10px;">${traitTxt ? `<p>${esc(traitTxt)}</p>` : ''}${careerTxt ? `<p>${esc(careerTxt)}</p>` : ''}${healthTxt ? `<p>${esc(healthTxt)}</p>` : ''}</div>` : ''}
+          ${traitTxt || careerTxt || healthTxt ? `<div class="sub-card" style="margin-top:10px;">${traitTxt ? `<p>${esc(tx(traitTxt))}</p>` : ''}${careerTxt ? `<p>${esc(tx(careerTxt))}</p>` : ''}${healthTxt ? `<p>${esc(tx(healthTxt))}</p>` : ''}</div>` : ''}
         `,
       });
     }
@@ -677,15 +834,15 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       chapters.push({
         title: L.chTransit,
         html: `
-          <p><strong>${esc(L.transitDate)}:</strong> ${esc(lifeData.transits.asOf || '')} — ${esc(predData?.transitSummary?.overall || '')}</p>
-          ${Array.isArray(predData?.transitSummary?.alerts) && predData.transitSummary.alerts.length ? `<ul>${predData.transitSummary.alerts.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+          <p><strong>${esc(L.transitDate)}:</strong> ${esc(lifeData.transits.asOf || '')}${predData?.transitSummary?.overall ? ` — ${esc(tx(predData.transitSummary.overall))}` : ''}</p>
+          ${Array.isArray(predData?.transitSummary?.alerts) && predData.transitSummary.alerts.length ? `<ul>${predData.transitSummary.alerts.map((a) => `<li>${esc(tx(a))}</li>`).join('')}</ul>` : ''}
           <table class="book-table">
             <thead><tr><th>${esc(L.planet)}</th><th>${esc(L.transitRashi)}</th><th>${esc(L.houseFromLagna)}</th><th>${esc(L.result)}</th></tr></thead>
             <tbody>
-              ${Object.entries(lifeData.transits.positions || {}).map(([name, t]) => `<tr><td>${esc(name)}</td><td>${esc(t.rashi)}</td><td>${t.houseFromLagna}</td><td>${esc(t.favorable ? L.favorable : L.mixed)}</td></tr>`).join('')}
+              ${Object.entries(lifeData.transits.positions || {}).map(([name, t]) => `<tr><td>${esc(tx(name))}</td><td>${esc(tx(t.rashi))}</td><td>${t.houseFromLagna}</td><td>${esc(t.favorable ? L.favorable : L.mixed)}</td></tr>`).join('')}
             </tbody>
           </table>
-          ${Array.isArray(predData?.transitSummary?.details) ? predData.transitSummary.details.map((dt) => `<div class="sub-card"><strong>${esc(dt.planet)}</strong><p>${esc(dt.meaning || '')}</p></div>`).join('') : ''}
+          ${Array.isArray(predData?.transitSummary?.details) ? predData.transitSummary.details.map((dt) => `<div class="sub-card"><strong>${esc(tx(dt.planet))}</strong><p>${esc(tx(dt.meaning || ''))}</p></div>`).join('') : ''}
         `,
       });
     }
@@ -694,8 +851,21 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
   };
 
   const buildBookHtml = (lifeData, predData, askData, kpData, numData, rulesList, targetLang) => {
+    const tx = (s) => {
+      if (s === null || s === undefined || s === '') return '';
+      const str = String(s);
+      if (targetLang === 'en') return str;
+      const srv = typeof window !== 'undefined' ? window.I18N_SERVER : null;
+      return translateText(localizeName(str, targetLang), targetLang, srv);
+    };
     const L = BOOK_TEXT[targetLang] || BOOK_TEXT.bn;
     const m = lifeData?.meta || {};
+    const bTitle = pickBrand(branding, 'bookTitleI18n', 'bookTitle', targetLang);
+    const bSub = pickBrand(branding, 'bookSubtitleI18n', 'bookSubtitle', targetLang);
+    const bAstro = pickBrand(branding, 'astrologerNameI18n', 'astrologerName', targetLang);
+    const bSpec = pickBrand(branding, 'specialtyI18n', 'specialty', targetLang);
+    const bAddr = pickBrand(branding, 'addressI18n', 'address', targetLang);
+    const bIntro = pickBrand(branding, 'introNoteI18n', 'introNote', targetLang);
     const nativeName = maskName(profileSnapshot?.name, targetLang === 'en' ? 'Native' : targetLang === 'hi' ? 'जातक' : 'জাতক');
     const chapters = composeBookChapters(lifeData, predData, askData, kpData, numData, rulesList, targetLang);
 
@@ -703,7 +873,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
 <html lang="${esc(targetLang)}">
 <head>
 <meta charset="utf-8" />
-<title>${esc(branding.bookTitle)} - ${esc(nativeName)}</title>
+<title>${esc(bTitle)} - ${esc(nativeName)}</title>
 <style>
   @page { size: A4; margin: 15mm 14mm 16mm 14mm; }
   body { font-family: "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif; color: #2b1c04; background: #fff; margin: 0; padding: 0; line-height: 1.5; }
@@ -743,17 +913,17 @@ ${sections.introCover ? `
 <section class="cover-page">
   <div>
     <div class="om">${esc(L.om)}</div>
-    <h1 class="book-title">${esc(branding.bookTitle)}</h1>
-    <div class="book-sub">${esc(branding.bookSubtitle)}</div>
+    <h1 class="book-title">${esc(bTitle)}</h1>
+    <div class="book-sub">${esc(bSub)}</div>
     <div class="edition-badge">${esc(L.completeEdition)} (${esc(targetLang.toUpperCase())})</div>
   </div>
   <div class="native-box">
     <div><strong>${esc(L.nativeName)}:</strong> ${esc(nativeName)}</div>
     <div><strong>${esc(L.birthDT)}:</strong> ${esc(m.birthLocal || '—')}</div>
-    <div><strong>${esc(L.lagnaRashi)}:</strong> ${esc(m.lagna || '')} / ${esc(m.moonRashi || '')}</div>
+    <div><strong>${esc(L.lagnaRashi)}:</strong> ${esc(tx(m.lagna || ''))} / ${esc(tx(m.moonRashi || ''))}</div>
   </div>
   <div class="astro-footer">
-    <strong>${esc(branding.astrologerName)}</strong><br/>
+    <strong>${esc(bAstro)}</strong>${bSpec ? `<br/><span style="font-size:11.5px;color:#6b4508;">${esc(bSpec)}</span>` : ''}<br/>
     ${esc(branding.phone)} · ${esc(branding.email)}<br/>
     ${esc(branding.website)}
   </div>
@@ -762,7 +932,7 @@ ${sections.introCover ? `
 ${sections.introCover || sections.toc ? `
 <section class="intro-page">
   <h2>${esc(L.introToc)}</h2>
-  <p style="font-size:13.5px; margin-bottom:18px;">${esc(branding.introNote)}</p>
+  <p style="font-size:13.5px; margin-bottom:18px;">${esc(bIntro)}</p>
   ${sections.toc ? `
   <h4>${esc(L.toc)}</h4>
   <ul class="toc-list">
@@ -776,11 +946,11 @@ ${sections.closingContact ? `
 <section class="closing-page">
   <div class="om" style="margin-bottom:16px;">${esc(L.shubham)}</div>
   <h2 style="border:none; text-align:center;">${esc(L.closingTitle)}</h2>
-  <div style="font-size:18px; font-weight:800; margin:8px 0;">${esc(branding.astrologerName)}</div>
+  <div style="font-size:18px; font-weight:800; margin:8px 0;">${esc(bAstro)}</div>${bSpec ? `<div style="font-size:12.5px;color:#6b4508;margin-bottom:6px;">${esc(bSpec)}</div>` : ''}
   <div style="font-size:14px; margin:4px 0;">📞 ${esc(branding.phone)}</div>
   <div style="font-size:14px; margin:4px 0;">✉ ${esc(branding.email)}</div>
   <div style="font-size:14px; margin:4px 0;">🌐 ${esc(branding.website)}</div>
-  <div style="font-size:13px; color:#5c400d; margin-top:8px;">📍 ${esc(branding.address)}</div>
+  <div style="font-size:13px; color:#5c400d; margin-top:8px;">📍 ${esc(bAddr)}</div>
 </section>` : ''}
 </body>
 </html>`;
@@ -804,15 +974,15 @@ ${sections.closingContact ? `
     setNotice('');
     try {
       const [rulesRes, lifeRes, predRes, askRes, kpRes, numRes] = await Promise.all([
-        fetch('/api/prediction-rules').then((r) => r.json()).catch(() => null),
-        bookLang === lang ? Promise.resolve(life) : getJSON('life-report', { ...params, lang: bookLang }).catch(() => life),
-        bookLang === lang ? Promise.resolve(pred) : getJSON('prediction', { ...params, lang: bookLang }).catch(() => pred),
-        bookLang === lang && ask ? Promise.resolve(ask) : postJSON('ask', { ...params, topics: 'all', status: profileSnapshot?.status, marriageDate: profileSnapshot?.marriageDate, lang: bookLang }).catch(() => ask),
+        fetch('/api/prediction-rules', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetchApiLang('life-report', { ...params, lang: bookLang }, 'GET', bookLang).catch(() => life),
+        fetchApiLang('prediction', { ...params, lang: bookLang }, 'GET', bookLang).catch(() => pred),
+        fetchApiLang('ask', { ...params, topics: 'all', status: profileSnapshot?.status, marriageDate: profileSnapshot?.marriageDate, lang: bookLang }, 'POST', bookLang).catch(() => ask),
         sections.kp
-          ? getJSON('kp', { ...params, ...kpSettings, topics: 'all', status: profileSnapshot?.status, marriageDate: profileSnapshot?.marriageDate, lang: bookLang }).catch(() => kp)
+          ? fetchApiLang('kp', { ...params, ...kpSettings, topics: 'all', status: profileSnapshot?.status, marriageDate: profileSnapshot?.marriageDate, lang: bookLang }, 'GET', bookLang).catch(() => kp)
           : Promise.resolve(kp),
         sections.numerology
-          ? getJSON('numerology', { date: profileSnapshot?.date, gender: profileSnapshot?.gender, name: profileSnapshot?.name, lang: bookLang }).catch(() => numero)
+          ? fetchApiLang('numerology', { date: profileSnapshot?.date, gender: profileSnapshot?.gender, name: profileSnapshot?.name, lang: bookLang }, 'GET', bookLang).catch(() => numero)
           : Promise.resolve(numero),
       ]);
 
@@ -829,6 +999,21 @@ ${sections.closingContact ? `
         setTimeout(() => {
           w.print();
         }, 500);
+        trackUsage({
+          eventType: 'pdf_generated',
+          feature: 'pdf_book',
+          viewType: 'pdf_book',
+          tabId: bookLang,
+          profileName: maskName(profileSnapshot?.name, 'Native'),
+          birthDate: profileSnapshot?.date || '',
+          birthTime: profileSnapshot?.time || '',
+          birthPlace: profileSnapshot?.place || '',
+          details: {
+            nativeName: maskName(profileSnapshot?.name, 'Native'),
+            bookLang,
+            bookTitle: pickBrand(branding, 'bookTitleI18n', 'bookTitle', bookLang),
+          },
+        });
         setNotice(`${tr('সম্পূর্ণ PDF বুক তৈরি হয়েছে')} (${bookLang.toUpperCase()}) ✓`);
       } else {
         setNotice(tr('পপ-আপ ব্লকার বন্ধ করে পুনরায় চেষ্টা করুন।'));
@@ -896,31 +1081,56 @@ ${sections.closingContact ? `
               ? `✓ ${tr('সক্রিয় কুণ্ডলী')}: ${maskName(profileSnapshot?.name, tr('জাতক'))} (${life.meta?.birthLocal || ''})`
               : `⚠ ${tr('PDF বুকের জন্য কুণ্ডলী নির্বাচন বা তৈরি করুন')}`}
           </div>
-          {profiles && profiles.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                className="input w-auto py-1 text-xs"
-                value={selectedProfileId || profiles[0].id}
-                onChange={(e) => setSelectedProfileId(e.target.value)}
-              >
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {maskName(p.name || p.label, tr('জাতক'))} ({p.date})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={async () => {
-                  const target = profiles.find((p) => p.id === (selectedProfileId || profiles[0].id)) || profiles[0];
-                  if (target) await compute(target);
-                }}
-                className="btn-primary px-3 py-1 text-xs"
-              >
-                {tr('চার্ট লোড করুন')}
-              </button>
-            </div>
-          )}
+          {profiles && profiles.length > 0 && (() => {
+            const pq = profileQuery.trim().toLowerCase();
+            const filteredProfiles = pq
+              ? profiles.filter((p) =>
+                  `${p.name || ''} ${p.label || ''} ${p.date || ''} ${p.place || ''}`
+                    .toLowerCase()
+                    .includes(pq)
+                )
+              : profiles;
+            const activeId = filteredProfiles.some((p) => p.id === selectedProfileId)
+              ? selectedProfileId
+              : filteredProfiles[0]?.id || '';
+            return (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  className="input w-48 py-1 text-xs"
+                  placeholder={tr('নাম, তারিখ বা স্থান দিয়ে চার্ট খুঁজুন…')}
+                  value={profileQuery}
+                  onChange={(e) => setProfileQuery(e.target.value)}
+                />
+                <select
+                  className="input w-auto py-1 text-xs"
+                  value={activeId}
+                  onChange={(e) => setSelectedProfileId(e.target.value)}
+                >
+                  {filteredProfiles.length === 0 ? (
+                    <option value="">{tr('কোনো মিল পাওয়া যায়নি')}</option>
+                  ) : (
+                    filteredProfiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {maskName(p.name || p.label, tr('জাতক'))} ({p.date}{p.place ? ` · ${p.place}` : ''})
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  disabled={!activeId}
+                  onClick={async () => {
+                    const target = filteredProfiles.find((p) => p.id === activeId) || filteredProfiles[0];
+                    if (target) await compute(target);
+                  }}
+                  className="btn-primary px-3 py-1 text-xs disabled:opacity-45"
+                >
+                  {tr('চার্ট লোড করুন')}
+                </button>
+              </div>
+            );
+          })()}
         </div>
         {!life && (!profiles || profiles.length === 0) && (
           <div className="mt-2 grid gap-2 sm:grid-cols-5">
@@ -1000,52 +1210,75 @@ ${sections.closingContact ? `
         </div>
       </section>
 
-      {/* 3. ASTROLOGER BRANDING SETTINGS */}
+      {/* 3. TRILINGUAL BOOK & ASTROLOGER BRANDING SETTINGS */}
       <form onSubmit={handleSaveBranding} className="space-y-3 rounded-2xl border border-[#d9bd78] bg-white/60 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/60">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-[#2b1c04] dark:text-amber-100">
-              ৩. {tr('জ্যোতিষীর নিজস্ব ব্র্যান্ডিং ও যোগাযোগ সেটিংস (PDF-এর শুরু ও শেষে যুক্ত হবে)')}
+              ৩. {tr('বইয়ের শিরোনাম ও জ্যোতিষীর নিজস্ব ব্র্যান্ডিং (English · বাংলা · हिन्दी)')}
             </h3>
             <p className={`text-[11px] ${MUTED}`}>
-              {tr('ক্লায়েন্টদের PDF সেল বা প্রদান করার সময় এই তথ্যগুলো বইয়ের কভার ও শেষ পেজে দেখাবে।')}
+              {tr('তিন ভাষাতেই বইয়ের টাইটেল, উপশিরোনাম, ভূমিকা এবং জ্যোতিষীর নিজস্ব বিবরণ সেট করুন; নির্বাচিত বইয়ের ভাষা অনুযায়ী PDF-এ যুক্ত হবে।')}
             </p>
           </div>
-          <button type="submit" disabled={savingBrand} className="btn-primary px-3 py-1.5 text-xs">
-            {savingBrand ? tr('সেভ হচ্ছে…') : tr('সেটিংস সেভ করুন')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={syncFromAppSettings} className="btn-ghost px-3 py-1.5 text-xs">
+              ↺ {tr('অ্যাপ সেটিংস থেকে কন্টাক্ট আনুন')}
+            </button>
+            <button type="submit" disabled={savingBrand} className="btn-primary px-3 py-1.5 text-xs">
+              {savingBrand ? tr('সেভ হচ্ছে…') : tr('সেটিংস সেভ করুন')}
+            </button>
+          </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="label">{tr('জ্যোতিষী / প্রতিষ্ঠানের নাম')}</label>
-            <input className="input" value={branding.astrologerName} onChange={(e) => setBranding((b) => ({ ...b, astrologerName: e.target.value }))} />
-          </div>
+        <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label className="label">{tr('ফোন নম্বর')}</label>
-            <input className="input" value={branding.phone} onChange={(e) => setBranding((b) => ({ ...b, phone: e.target.value }))} />
+            <input className="input text-xs" value={branding.phone} onChange={(e) => setBranding((b) => ({ ...b, phone: e.target.value }))} />
           </div>
           <div>
             <label className="label">{tr('ইমেইল আইডি')}</label>
-            <input className="input" value={branding.email} onChange={(e) => setBranding((b) => ({ ...b, email: e.target.value }))} />
+            <input className="input text-xs" value={branding.email} onChange={(e) => setBranding((b) => ({ ...b, email: e.target.value }))} />
           </div>
           <div>
             <label className="label">{tr('ওয়েবসাইট অ্যাড্রেস')}</label>
-            <input className="input" value={branding.website} onChange={(e) => setBranding((b) => ({ ...b, website: e.target.value }))} />
-          </div>
-          <div>
-            <label className="label">{tr('বইয়ের শিরোনাম')}</label>
-            <input className="input" value={branding.bookTitle} onChange={(e) => setBranding((b) => ({ ...b, bookTitle: e.target.value }))} />
-          </div>
-          <div>
-            <label className="label">{tr('ঠিকানা / চেম্বার')}</label>
-            <input className="input" value={branding.address} onChange={(e) => setBranding((b) => ({ ...b, address: e.target.value }))} />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label">{tr('ইন্ট্রো পেজ ভূমিকা / আশীর্বচন')}</label>
-            <textarea rows={2} className="input" value={branding.introNote} onChange={(e) => setBranding((b) => ({ ...b, introNote: e.target.value }))} />
+            <input className="input text-xs" value={branding.website} onChange={(e) => setBranding((b) => ({ ...b, website: e.target.value }))} />
           </div>
         </div>
+
+        {[
+          [tr('বইয়ের শিরোনাম (Book Title)'), 'bookTitleI18n', false],
+          [tr('বইয়ের উপশিরোনাম (Book Subtitle)'), 'bookSubtitleI18n', false],
+          [tr('জ্যোতিষী / প্রতিষ্ঠানের নাম'), 'astrologerNameI18n', false],
+          [tr('জ্যোতিষীর পরিচিতি / বিশেষজ্ঞতা'), 'specialtyI18n', false],
+          [tr('ঠিকানা / চেম্বার'), 'addressI18n', false],
+          [tr('ইন্ট্রো পেজ ভূমিকা / আশীর্বচন'), 'introNoteI18n', true],
+        ].map(([lbl, key, isArea]) => (
+          <div key={key} className="space-y-1.5 rounded-xl border border-[#d9bd78]/50 bg-white/60 p-3 dark:border-amber-800/40 dark:bg-[#211907]/55">
+            <div className="text-xs font-bold text-[#2b1c04] dark:text-amber-100">{lbl}</div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {[['en', 'English'], ['bn', 'বাংলা'], ['hi', 'हिन्दी']].map(([lk, ln]) => (
+                <div key={lk}>
+                  <label className={`text-[10px] font-semibold ${MUTED}`}>{ln}</label>
+                  {isArea ? (
+                    <textarea
+                      rows={2}
+                      className="input text-xs"
+                      value={(branding[key] && branding[key][lk]) || ''}
+                      onChange={(e) => setBrandI18n(key, lk, e.target.value)}
+                    />
+                  ) : (
+                    <input
+                      className="input text-xs"
+                      value={(branding[key] && branding[key][lk]) || ''}
+                      onChange={(e) => setBrandI18n(key, lk, e.target.value)}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </form>
 
       {/* LIVE BOOK PREVIEW */}
@@ -1053,18 +1286,20 @@ ${sections.closingContact ? `
         <section className="space-y-3 rounded-2xl border-2 border-[#b87e0c]/60 bg-white p-5 text-[#2b1c04] shadow-inner">
           <div className="border-b border-[#d9bd78] pb-3 text-center">
             <div className="text-sm font-bold text-[#946104]">{(BOOK_TEXT[bookLang] || BOOK_TEXT.bn).om}</div>
-            <h3 className="mt-1 text-xl font-extrabold">{branding.bookTitle}</h3>
-            <p className="text-xs text-[#6b4508]">{branding.bookSubtitle} · ({bookLang.toUpperCase()})</p>
+            <h3 className="mt-1 text-xl font-extrabold">{pickBrand(branding, 'bookTitleI18n', 'bookTitle', bookLang)}</h3>
+            <p className="text-xs text-[#6b4508]">{pickBrand(branding, 'bookSubtitleI18n', 'bookSubtitle', bookLang)} · ({bookLang.toUpperCase()})</p>
             <p className="mt-1 text-xs font-semibold">
               {maskName(profileSnapshot?.name, tr('জাতক'))} · {life.meta?.birthLocal}
             </p>
           </div>
           <div className="space-y-2 text-xs">
-            <p><strong>{tr('ভূমিকা')}:</strong> {branding.introNote}</p>
+            <p><strong>{tr('ভূমিকা')}:</strong> {pickBrand(branding, 'introNoteI18n', 'introNote', bookLang)}</p>
             <p><strong>{tr('অন্তর্ভুক্ত অধ্যায়')} ({previewChapters.length}):</strong> {previewChapters.map((c) => c.title).join(' | ')}</p>
           </div>
           <div className="border-t border-[#d9bd78] pt-2 text-center text-xs text-[#5c400d]">
-            <strong>{branding.astrologerName}</strong> · {branding.phone} · {branding.email} · {branding.website}
+            <strong>{pickBrand(branding, 'astrologerNameI18n', 'astrologerName', bookLang)}</strong>
+            {pickBrand(branding, 'specialtyI18n', 'specialty', bookLang) ? ` · ${pickBrand(branding, 'specialtyI18n', 'specialty', bookLang)}` : ''}
+            {' · '}{branding.phone} · {branding.email} · {branding.website}
           </div>
         </section>
       )}

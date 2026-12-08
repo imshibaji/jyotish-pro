@@ -59,7 +59,7 @@ export default function BugReportModal({ open, onClose }) {
     bugs,
   });
 
-  const openPreFilledGithubIssue = () => {
+  const openPreFilledGithubIssue = (savedToDb = false) => {
     const issueTitle = title.trim() || 'Bug Report from Jyotish Pro';
     const truncatedBody = markdownBody.slice(0, 3500);
     const url = `${repoBase}/issues/new?title=${encodeURIComponent(
@@ -73,7 +73,9 @@ export default function BugReportModal({ open, onClose }) {
     }
     setResultMsg({
       ok: true,
-      text: tr('ব্রাউজারে GitHub Issue ফর্ম খোলা হয়েছে — সেখানে Submit চাপুন।'),
+      text: savedToDb
+        ? tr('বাগ রিপোর্টটি ডেটাবেসে সেভ হয়েছে এবং ব্রাউজারে GitHub Issue ফর্ম খোলা হয়েছে — সেখানে Submit চাপুন।')
+        : tr('ব্রাউজারে GitHub Issue ফর্ম খোলা হয়েছে — সেখানে Submit চাপুন।'),
     });
   };
 
@@ -84,38 +86,47 @@ export default function BugReportModal({ open, onClose }) {
     const issueTitle = title.trim() || 'Bug Report from Jyotish Pro';
     const payload = {
       title: issueTitle,
+      category,
+      comment,
       body: markdownBody,
       labels: [category],
+      appVersion: sysInfo.version || '',
+      platform: sysInfo.platform || '',
     };
 
     try {
+      // Always persist to SQLite database first, then post to GitHub Issues
       let res = null;
-      if (window.desktop && window.desktop.submitGithubIssue) {
-        res = await window.desktop.submitGithubIssue(payload);
-      } else {
+      try {
         const r = await fetch('/api/report-bug', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
         res = await r.json().catch(() => null);
+      } catch {
+        res = null;
+      }
+
+      if (!res && window.desktop && window.desktop.submitGithubIssue) {
+        res = await window.desktop.submitGithubIssue(payload);
       }
 
       if (res && res.ok) {
         setResultMsg({
           ok: true,
-          text: `${tr('GitHub Issue সফলভাবে তৈরি হয়েছে:')} #${res.number}`,
+          text: res.savedToDb
+            ? `${tr('ডেটাবেসে সেভ হয়েছে ও GitHub Issue তৈরি হয়েছে:')} #${res.number}`
+            : `${tr('GitHub Issue সফলভাবে তৈরি হয়েছে:')} #${res.number}`,
           url: res.url,
         });
         setTitle('');
         setComment('');
-      } else if (res && res.noToken) {
-        openPreFilledGithubIssue();
       } else {
-        openPreFilledGithubIssue();
+        openPreFilledGithubIssue(Boolean(res && res.savedToDb));
       }
     } catch {
-      openPreFilledGithubIssue();
+      openPreFilledGithubIssue(false);
     } finally {
       setSubmitting(false);
     }

@@ -28,7 +28,8 @@ const { computeRashiTransit } = require('./rashiTransit');
 const { MCP_TOOLS, handleMcpRequest } = require('./mcp');
 const { translatePayload, normalizeLang } = require('./i18n');
 const tutorialDb = require('./tutorialDb');
-const { renderSsrHtml, buildSitemapXml, loadBaseHtml } = require('./ssrTutorials');
+const { sendSmtpMail } = require('./smtpMailer');
+const { renderSsrHtml, renderPageSsrHtml, buildSitemapXml, buildLlmsTxt, loadBaseHtml } = require('./ssrTutorials');
 
 function createApp(opts = {}) {
   const app = express();
@@ -37,14 +38,14 @@ function createApp(opts = {}) {
     app.use((req, res, next) => {
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-lang, Authorization');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-lang, Authorization, x-user-token');
       if (req.method === 'OPTIONS') return res.sendStatus(204);
       next();
     });
   }
   app.use(express.json({ limit: '10mb' }));
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules') || req.path.startsWith('/api/contact')) {
+    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules') || req.path.startsWith('/api/contact') || req.path.startsWith('/api/cms-pages') || req.path.startsWith('/api/site-settings') || req.path.startsWith('/api/report-bug') || req.path.startsWith('/api/auth') || req.path.startsWith('/api/track')) {
       return next();
     }
     const lang = normalizeLang(req.headers['x-lang'] || req.query.lang || (req.body && req.body.lang));
@@ -509,18 +510,33 @@ function createApp(opts = {}) {
 
 
   // ---------------------------------------------------------------- Astrologer Contact Us (Code-only config)
-  app.get('/api/contact-info', (_req, res) => {
+  app.get('/api/contact-info', async (_req, res) => {
     const cfg = require('./contactConfig');
+    const dbSite = (await tutorialDb.getSiteSettings().catch(() => null)) || {};
+    const mergeI18n = (i18nObj, legacyStr, defVal) => {
+      const base = typeof defVal === 'object' ? { ...defVal } : { bn: defVal || '', en: defVal || '', hi: defVal || '' };
+      if (legacyStr && typeof legacyStr === 'string' && legacyStr.trim()) {
+        base.bn = base.bn || legacyStr;
+        base.en = base.en || legacyStr;
+        base.hi = base.hi || legacyStr;
+      }
+      if (i18nObj && typeof i18nObj === 'object') {
+        if (i18nObj.bn && i18nObj.bn.trim()) base.bn = i18nObj.bn.trim();
+        if (i18nObj.en && i18nObj.en.trim()) base.en = i18nObj.en.trim();
+        if (i18nObj.hi && i18nObj.hi.trim()) base.hi = i18nObj.hi.trim();
+      }
+      return base;
+    };
     res.json({
       success: true,
       info: {
-        astrologerName: cfg.astrologerName,
-        specialty: cfg.specialty,
-        phone: cfg.phone,
-        email: cfg.email,
-        address: cfg.address,
-        chamberAddress: cfg.chamberAddress,
-        chamberHours: cfg.chamberHours,
+        astrologerName: mergeI18n(dbSite.astrologerNameI18n, dbSite.astrologerName, cfg.astrologerName),
+        specialty: mergeI18n(dbSite.specialtyI18n, dbSite.specialty, cfg.specialty),
+        phone: dbSite.phone || cfg.phone,
+        email: dbSite.email || cfg.email,
+        address: mergeI18n(dbSite.addressI18n, dbSite.address, cfg.address),
+        chamberAddress: mergeI18n(dbSite.chamberAddressI18n, dbSite.chamberAddress, cfg.chamberAddress),
+        chamberHours: mergeI18n(dbSite.chamberHoursI18n, dbSite.chamberHours, cfg.chamberHours),
       },
     });
   });
@@ -528,6 +544,8 @@ function createApp(opts = {}) {
   app.post('/api/contact', async (req, res) => {
     try {
       const cfg = require('./contactConfig');
+      const dbSite = (await tutorialDb.getSiteSettings().catch(() => null)) || {};
+      const recipientEmail = dbSite.email || cfg.email;
       const { name, phone, email, topic, message, kundaliSummary } = req.body || {};
       if (!String(name || '').trim() || !String(message || '').trim()) {
         return res.status(400).json({ ok: false, message: 'Name and message are required.' });
@@ -545,7 +563,29 @@ function createApp(opts = {}) {
       ].filter(Boolean).join('\n');
 
       let emailed = false;
-      if (cfg.resendApiKey) {
+      let via = '';
+      if (dbSite.smtpHost && dbSite.smtpPort && recipientEmail) {
+        try {
+          await sendSmtpMail({
+            host: dbSite.smtpHost,
+            port: Number(dbSite.smtpPort),
+            secure: dbSite.smtpSecure || 'starttls',
+            user: dbSite.smtpUser || '',
+            pass: dbSite.smtpPass || '',
+            from: dbSite.smtpFrom || dbSite.smtpUser || recipientEmail,
+            to: recipientEmail,
+            replyTo: email || undefined,
+            subject,
+            text: bodyText,
+          });
+          emailed = true;
+          via = 'smtp';
+        } catch (smtpErr) {
+          console.error('SMTP contact mail failed:', smtpErr.message);
+          emailed = false;
+        }
+      }
+      if (!emailed && cfg.resendApiKey) {
         const r = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
@@ -554,29 +594,31 @@ function createApp(opts = {}) {
           },
           body: JSON.stringify({
             from: cfg.resendFrom,
-            to: [cfg.email],
+            to: [recipientEmail],
             reply_to: email || undefined,
             subject,
             text: bodyText,
           }),
         });
         emailed = r.ok;
-      } else if (cfg.webhookUrl) {
+        if (emailed) via = 'resend';
+      } else if (!emailed && cfg.webhookUrl) {
         const r = await fetch(cfg.webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ to: cfg.email, subject, name, phone, email, topic, message, kundaliSummary }),
+          body: JSON.stringify({ to: recipientEmail, subject, name, phone, email, topic, message, kundaliSummary }),
         });
         emailed = r.ok;
-      } else if (cfg.useFormSubmit && cfg.email) {
+        if (emailed) via = 'webhook';
+      } else if (!emailed && cfg.useFormSubmit && recipientEmail) {
         try {
-          const r = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(cfg.email)}`, {
+          const r = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipientEmail)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
               name,
               phone: phone || '—',
-              email: email || cfg.email,
+              email: email || recipientEmail,
               _subject: subject,
               topic: topic || 'Consultation',
               kundali: kundaliSummary || '—',
@@ -584,24 +626,43 @@ function createApp(opts = {}) {
             }),
           });
           emailed = r.ok;
+          if (emailed) via = 'formsubmit';
         } catch {
           emailed = false;
         }
       }
 
-      const mailtoUrl = `mailto:${encodeURIComponent(cfg.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
-      res.json({ ok: true, emailed, mailtoUrl });
+      const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+      res.json({ ok: true, emailed, via, mailtoUrl });
     } catch (e) {
       res.status(500).json({ ok: false, message: e.message || String(e) });
     }
   });
 
   app.post('/api/report-bug', async (req, res) => {
+    let saved = null;
     try {
+      const { title, body, labels, category, comment, appVersion, platform } = req.body || {};
+      const cat = category || (Array.isArray(labels) && labels[0]) || 'bug';
+      // 1. Always save to SQLite database first before posting to GitHub Issues
+      saved = await tutorialDb.createBugReport({
+        title: String(title || 'Bug Report').slice(0, 200),
+        category: String(cat),
+        comment: String(comment || ''),
+        body: String(body || ''),
+        appVersion: String(appVersion || ''),
+        platform: String(platform || ''),
+      });
+
+      // 2. Post to GitHub Issues if token is configured
       const bugCfg = require('./bugConfig');
       const token = (bugCfg && bugCfg.githubIssueToken) || process.env.JYOTISH_GITHUB_TOKEN || '';
-      if (!token) return res.json({ ok: false, noToken: true });
-      const { title, body, labels } = req.body || {};
+      if (!token) {
+        if (saved) {
+          await tutorialDb.updateBugReport(saved.id, { githubStatus: 'manual_redirect' });
+        }
+        return res.json({ ok: false, noToken: true, savedToDb: Boolean(saved), bugId: saved ? saved.id : null });
+      }
       const r = await fetch(`https://api.github.com/repos/${bugCfg.githubOwner}/${bugCfg.githubRepo}/issues`, {
         method: 'POST',
         headers: {
@@ -613,14 +674,31 @@ function createApp(opts = {}) {
         body: JSON.stringify({
           title: String(title || 'Bug Report').slice(0, 200),
           body: String(body || ''),
-          labels: Array.isArray(labels) ? labels : ['bug'],
+          labels: Array.isArray(labels) ? labels : [cat],
         }),
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) return res.json({ ok: false, error: data.message || `HTTP ${r.status}` });
-      res.json({ ok: true, number: data.number, url: data.html_url });
+      if (!r.ok) {
+        const errMsg = data.message || `HTTP ${r.status}`;
+        if (saved) {
+          await tutorialDb.updateBugReport(saved.id, { githubStatus: 'failed', githubError: errMsg });
+        }
+        return res.json({ ok: false, savedToDb: Boolean(saved), bugId: saved ? saved.id : null, error: errMsg });
+      }
+      if (saved) {
+        await tutorialDb.updateBugReport(saved.id, {
+          githubIssueNumber: data.number,
+          githubIssueUrl: data.html_url || '',
+          githubStatus: 'posted',
+          githubError: '',
+        });
+      }
+      res.json({ ok: true, savedToDb: Boolean(saved), bugId: saved ? saved.id : null, number: data.number, url: data.html_url });
     } catch (e) {
-      res.json({ ok: false, error: e.message || String(e) });
+      if (saved) {
+        await tutorialDb.updateBugReport(saved.id, { githubStatus: 'failed', githubError: e.message || String(e) }).catch(() => {});
+      }
+      res.json({ ok: false, savedToDb: Boolean(saved), bugId: saved ? saved.id : null, error: e.message || String(e) });
     }
   });
 
@@ -635,11 +713,29 @@ function createApp(opts = {}) {
     next();
   };
 
+  const requirePermission = (perm) => (req, res, next) => {
+    const u = req.admin;
+    if (!u) return res.status(401).json({ success: false, message: 'Admin authentication required.' });
+    if (u.role === 'super_admin' || (u.permissions && u.permissions[perm])) return next();
+    return res.status(403).json({ success: false, message: `Permission denied (${perm}).` });
+  };
+
   app.post('/api/admin/login', async (req, res) => {
     try {
       const { username, password } = req.body || {};
       const session = await tutorialDb.loginAdmin(username, password);
       if (!session) return res.status(401).json({ success: false, message: 'Invalid username or password.' });
+      const ipAddress = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      await tutorialDb.recordTrackingEvent({
+        deviceId: (req.body && req.body.deviceId) || 'admin-browser',
+        platform: 'Admin Panel',
+        userAgent: req.headers['user-agent'] || '',
+        ipAddress,
+        username: `${session.username} (${session.role === 'super_admin' ? 'Super Admin' : 'Sub-Admin'})`,
+        eventType: 'admin_login',
+        feature: 'admin_dashboard',
+        details: { role: session.role },
+      }).catch(() => {});
       res.json({ success: true, ...session });
     } catch (e) {
       fail(res, 500, e.message);
@@ -651,7 +747,7 @@ function createApp(opts = {}) {
     const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     const admin = await tutorialDb.verifyAdminToken(token);
     if (!admin) return res.json({ success: false, authenticated: false });
-    res.json({ success: true, authenticated: true, username: admin.username });
+    res.json({ success: true, authenticated: true, username: admin.username, role: admin.role, permissions: admin.permissions });
   });
 
   app.post('/api/admin/logout', async (req, res) => {
@@ -659,6 +755,341 @@ function createApp(opts = {}) {
     const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     await tutorialDb.logoutAdmin(token);
     res.json({ success: true });
+  });
+
+  app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body || {};
+      const out = await tutorialDb.changeAdminPassword(req.admin.username, currentPassword, newPassword);
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- Public User Registration & Auth
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const { username, displayName, email, phone, password, deviceId, platform } = req.body || {};
+      const out = await tutorialDb.registerAppUser({ username, displayName, email, phone, password, deviceId });
+      const ipAddress = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      await tutorialDb.recordTrackingEvent({
+        deviceId: deviceId || 'web',
+        platform: platform || '',
+        userAgent: req.headers['user-agent'] || '',
+        ipAddress,
+        userId: out.user.id,
+        username: out.user.username,
+        eventType: 'user_register',
+        feature: 'account',
+        details: { email: out.user.email, phone: out.user.phone },
+      }).catch(() => {});
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    try {
+      const { identifier, password, deviceId, platform } = req.body || {};
+      const out = await tutorialDb.loginAppUser({ identifier, password, deviceId });
+      const ipAddress = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      await tutorialDb.recordTrackingEvent({
+        deviceId: deviceId || 'web',
+        platform: platform || '',
+        userAgent: req.headers['user-agent'] || '',
+        ipAddress,
+        userId: out.user.id,
+        username: out.user.username,
+        eventType: 'user_login',
+        feature: 'account',
+        details: { email: out.user.email },
+      }).catch(() => {});
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 401, e.message);
+    }
+  });
+
+  app.get('/api/auth/me', async (req, res) => {
+    try {
+      const tok = String(req.headers['x-user-token'] || '').trim();
+      const user = await tutorialDb.verifyAppUserToken(tok);
+      if (!user) return res.status(401).json({ success: false, message: 'Not authenticated' });
+      res.json({ success: true, user });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const { identifier } = req.body || {};
+      const { user, code } = await tutorialDb.createAppUserResetCode(identifier);
+      const dbSite = (await tutorialDb.getSiteSettings().catch(() => null)) || {};
+      let emailed = false;
+      if (dbSite.smtpHost && dbSite.smtpPort && user.email) {
+        try {
+          await sendSmtpMail({
+            host: dbSite.smtpHost,
+            port: Number(dbSite.smtpPort),
+            secure: dbSite.smtpSecure || 'starttls',
+            user: dbSite.smtpUser || '',
+            pass: dbSite.smtpPass || '',
+            from: dbSite.smtpFrom || dbSite.smtpUser || dbSite.email || user.email,
+            to: user.email,
+            subject: 'Jyotish Pro — Password Reset Code',
+            text: `Hello ${user.username},\n\nYour password reset verification code is: ${code}\nThis code is valid for 15 minutes.\n\nIf you did not request this, please ignore this email.`,
+          });
+          emailed = true;
+        } catch (e) {
+          console.error('Reset email failed:', e.message);
+        }
+      }
+      res.json({
+        success: true,
+        emailed,
+        adminContactEmail: dbSite.email || '',
+      });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  app.post('/api/auth/reset-password', async (req, res) => {
+    try {
+      const { identifier, code, newPassword } = req.body || {};
+      const out = await tutorialDb.verifyAppUserResetCode(identifier, code, newPassword);
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  app.post('/api/auth/logout', async (req, res) => {
+    try {
+      const tok = String(req.headers['x-user-token'] || '').trim();
+      await tutorialDb.logoutAppUser(tok);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  // ---------------------------------------------------------------- Device, Profile & App Usage Tracking
+  app.post('/api/track', async (req, res) => {
+    try {
+      const tok = String(req.headers['x-user-token'] || '').trim();
+      const user = tok ? await tutorialDb.verifyAppUserToken(tok).catch(() => null) : null;
+      const b = req.body || {};
+      const ipAddress = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      await tutorialDb.recordTrackingEvent({
+        deviceId: b.deviceId || 'web',
+        platform: b.platform || '',
+        userAgent: req.headers['user-agent'] || '',
+        ipAddress,
+        userId: user ? user.id : null,
+        username: user ? user.username : (b.username || ''),
+        eventType: b.eventType || 'usage',
+        feature: b.feature || '',
+        profileName: b.profileName || '',
+        birthDate: b.birthDate || '',
+        birthTime: b.birthTime || '',
+        birthPlace: b.birthPlace || '',
+        viewType: b.viewType || '',
+        tabId: b.tabId || '',
+        details: b.details || {},
+      });
+      res.json({ success: true });
+    } catch (e) {
+      res.json({ success: false });
+    }
+  });
+
+  app.get('/api/admin/overview', requireAdmin, requirePermission('overview'), async (_req, res) => {
+    try {
+      const overview = await tutorialDb.getAdminOverviewStats();
+      res.json({ success: true, overview });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/admin/analytics', requireAdmin, requirePermission('analytics'), async (_req, res) => {
+    try {
+      const analytics = await tutorialDb.getAnalyticsDashboard();
+      res.json({ success: true, analytics });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/admin/analytics/device/:deviceId', requireAdmin, requirePermission('analytics'), async (req, res) => {
+    try {
+      const history = await tutorialDb.getDeviceHistory(decodeURIComponent(req.params.deviceId));
+      if (!history) return fail(res, 404, 'Device not found');
+      res.json({ success: true, history });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/admin/app-users/:id/password', requireAdmin, requirePermission('analytics'), async (req, res) => {
+    try {
+      const { newPassword } = req.body || {};
+      const out = await tutorialDb.resetAppUserPassword(req.params.id, newPassword);
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  app.put('/api/admin/app-users/:id/toggle', requireAdmin, requirePermission('analytics'), async (req, res) => {
+    try {
+      const out = await tutorialDb.toggleAppUserActive(req.params.id, Boolean(req.body && req.body.isActive));
+      res.json({ success: true, ...out });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/admin/users', requireAdmin, requirePermission('users'), async (_req, res) => {
+    try {
+      const users = await tutorialDb.listSubUsers();
+      res.json({ success: true, users });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/admin/users', requireAdmin, requirePermission('users'), async (req, res) => {
+    try {
+      const user = await tutorialDb.createSubUser(req.body || {});
+      res.json({ success: true, user });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  app.put('/api/admin/users/:id', requireAdmin, requirePermission('users'), async (req, res) => {
+    try {
+      const user = await tutorialDb.updateSubUser(req.params.id, req.body || {});
+      if (!user) return fail(res, 404, 'User not found.');
+      res.json({ success: true, user });
+    } catch (e) {
+      fail(res, 400, e.message);
+    }
+  });
+
+  app.delete('/api/admin/users/:id', requireAdmin, requirePermission('users'), async (req, res) => {
+    try {
+      await tutorialDb.deleteSubUser(req.params.id);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/site-settings', async (_req, res) => {
+    try {
+      const raw = (await tutorialDb.getSiteSettings()) || {};
+      const { smtpHost, smtpPort, smtpSecure, smtpUser, smtpPass, smtpFrom, ...publicSettings } = raw;
+      res.json({
+        success: true,
+        settings: {
+          ...publicSettings,
+          smtpConfigured: Boolean(smtpHost && smtpPort),
+        },
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/admin/site-settings', requireAdmin, requirePermission('settings'), async (_req, res) => {
+    try {
+      const raw = (await tutorialDb.getSiteSettings()) || {};
+      const masked = {
+        ...raw,
+        smtpPass: raw.smtpPass ? '••••••••' : '',
+        hasSmtpPass: Boolean(raw.smtpPass),
+      };
+      res.json({ success: true, settings: masked });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/admin/site-settings', requireAdmin, requirePermission('settings'), async (req, res) => {
+    try {
+      const saved = await tutorialDb.saveSiteSettings(req.body || {});
+      const masked = {
+        ...saved,
+        smtpPass: saved.smtpPass ? '••••••••' : '',
+        hasSmtpPass: Boolean(saved.smtpPass),
+      };
+      res.json({ success: true, settings: masked });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/admin/test-smtp', requireAdmin, requirePermission('settings'), async (req, res) => {
+    try {
+      const dbSite = (await tutorialDb.getSiteSettings().catch(() => null)) || {};
+      const body = req.body || {};
+      const host = body.smtpHost || dbSite.smtpHost || '';
+      const port = Number(body.smtpPort || dbSite.smtpPort || 587);
+      const secure = body.smtpSecure || dbSite.smtpSecure || 'starttls';
+      const user = body.smtpUser !== undefined ? body.smtpUser : (dbSite.smtpUser || '');
+      const pass = body.smtpPass && body.smtpPass !== '••••••••' ? body.smtpPass : (dbSite.smtpPass || '');
+      const to = body.testTo || body.email || dbSite.email || user;
+      const from = body.smtpFrom || dbSite.smtpFrom || user || to;
+
+      await sendSmtpMail({
+        host,
+        port,
+        secure,
+        user,
+        pass,
+        from,
+        to,
+        subject: 'Jyotish Pro — SMTP Test Email',
+        text: `SMTP connection verified successfully!\nHost: ${host}\nPort: ${port}\nSecurity: ${secure}\nTime: ${new Date().toISOString()}`,
+      });
+      res.json({ success: true, message: `Test email sent to ${to}` });
+    } catch (e) {
+      fail(res, 400, e.message || 'SMTP test failed');
+    }
+  });
+
+  app.get('/api/admin/bug-reports', requireAdmin, requirePermission('bugs'), async (_req, res) => {
+    try {
+      const bugs = await tutorialDb.listBugReports();
+      res.json({ success: true, bugs });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/admin/bug-reports/:id', requireAdmin, requirePermission('bugs'), async (req, res) => {
+    try {
+      const updated = await tutorialDb.updateBugReport(req.params.id, req.body || {});
+      if (!updated) return fail(res, 404, 'Bug report not found');
+      res.json({ success: true, bug: updated });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.delete('/api/admin/bug-reports/:id', requireAdmin, requirePermission('bugs'), async (req, res) => {
+    try {
+      await tutorialDb.deleteBugReport(req.params.id);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
   });
 
   app.get('/api/admin/pdf-settings', requireAdmin, async (_req, res) => {
@@ -780,6 +1211,25 @@ function createApp(opts = {}) {
   });
 
   // ---------------------------------------------------------------- Live Prediction Rules (SQLite, Update-Only)
+  app.get('/api/cms-pages', async (_req, res) => {
+    try {
+      const pages = await tutorialDb.getAllCmsPages();
+      res.json({ success: true, pages });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.put('/api/admin/cms-pages/:slug', requireAdmin, async (req, res) => {
+    try {
+      const updated = await tutorialDb.updateCmsPage(req.params.slug, req.body || {});
+      if (!updated) return fail(res, 404, 'CMS page not found.');
+      res.json({ success: true, page: updated });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
   app.get('/api/prediction-rules', async (_req, res) => {
     try {
       const rules = await tutorialDb.getAllPredictionRules();
@@ -807,14 +1257,51 @@ function createApp(opts = {}) {
   // ---------------------------------------------------------------- SEO SSR Routes (/tutorials, /sitemap.xml, /robots.txt)
   app.get('/robots.txt', (req, res) => {
     const origin = `${req.protocol}://${req.get('host')}`;
-    res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+    res.type('text/plain').send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin',
+        '',
+        'User-agent: GPTBot',
+        'Allow: /',
+        'User-agent: OAI-SearchBot',
+        'Allow: /',
+        'User-agent: PerplexityBot',
+        'Allow: /',
+        'User-agent: ClaudeBot',
+        'Allow: /',
+        'User-agent: Google-Extended',
+        'Allow: /',
+        '',
+        `Sitemap: ${origin}/sitemap.xml`,
+        `# LLMs: ${origin}/llms.txt`,
+      ].join('\n') + '\n'
+    );
+  });
+
+  app.get(['/llms.txt', '/lm.txt', '/llms-full.txt'], async (req, res) => {
+    try {
+      const [cmsPages, modules] = await Promise.all([
+        tutorialDb.getAllCmsPages(),
+        tutorialDb.getAllTutorials(),
+      ]);
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const isFull = req.path === '/llms-full.txt';
+      res.type('text/plain; charset=utf-8').send(buildLlmsTxt(origin, cmsPages, modules, isFull));
+    } catch (e) {
+      res.status(500).send(e.message);
+    }
   });
 
   app.get('/sitemap.xml', async (req, res) => {
     try {
-      const modules = await tutorialDb.getAllTutorials();
+      const [modules, cmsPages] = await Promise.all([
+        tutorialDb.getAllTutorials(),
+        tutorialDb.getAllCmsPages(),
+      ]);
       const origin = `${req.protocol}://${req.get('host')}`;
-      res.type('application/xml').send(buildSitemapXml(origin, modules));
+      res.type('application/xml').send(buildSitemapXml(origin, modules, cmsPages));
     } catch (e) {
       res.status(500).send(e.message);
     }
@@ -853,6 +1340,22 @@ function createApp(opts = {}) {
     if (!baseHtml) return next();
     res.type('text/html; charset=utf-8').send(baseHtml);
   });
+  const handlePageSsr = async (req, res, next) => {
+    try {
+      const baseHtml = loadBaseHtml(opts.staticDir);
+      if (!baseHtml) return next();
+      const allPages = await tutorialDb.getAllCmsPages();
+      const clean = (req.path || '/').replace(/\/+$/, '') || '/';
+      const page = allPages.find((p) => p.routePath === clean) || allPages[0];
+      const origin = `${req.protocol}://${req.get('host')}`;
+      const lang = normalizeLang(req.query.lang || 'bn');
+      const html = renderPageSsrHtml({ origin, baseHtml, page, allPages, lang });
+      res.type('text/html; charset=utf-8').send(html);
+    } catch {
+      next();
+    }
+  };
+  app.get(['/', '/vedic/:tab', '/kp/:tab', '/numerology', '/numerology/:tab', '/matchmaking', '/transits', '/consultation', '/ai-astrologer'], handlePageSsr);
   app.get('/tutorials', handleTutorialSsr);
   app.get('/tutorials/:slug', handleTutorialSsr);
 

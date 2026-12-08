@@ -134,8 +134,8 @@ export default function RashiTransitExplorer() {
         </div>
 
         {/* Date, Duration & Place Controls */}
-        <div className="grid gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3 md:grid-cols-12 dark:border-slate-700 dark:bg-slate-800/40">
-          <div className="md:col-span-3">
+        <div className="grid gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3 lg:grid-cols-12 dark:border-slate-700 dark:bg-slate-800/40">
+          <div className="min-w-0 lg:col-span-3">
             <label className="label" htmlFor="rashi-date">{tr('তারিখ নির্বাচন')}</label>
             <input
               id="rashi-date"
@@ -148,15 +148,15 @@ export default function RashiTransitExplorer() {
             />
           </div>
 
-          <div className="md:col-span-4">
+          <div className="min-w-0 lg:col-span-5">
             <span className="label">{tr('সময়ের ব্যবধান (পূর্বাভাস)')}</span>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <div className="flex flex-wrap gap-1.5">
               {RANGES.map((r) => (
                 <button
                   key={r.id}
                   type="button"
                   onClick={() => setRange(r.id)}
-                  className={`tab px-2 py-2 text-xs ${range === r.id ? 'tab-active' : 'bg-white dark:bg-slate-800 dark:text-slate-100'}`}
+                  className={`tab whitespace-nowrap px-3 py-1.5 text-xs ${range === r.id ? 'tab-active' : 'bg-white dark:bg-slate-800 dark:text-slate-100'}`}
                 >
                   {tr(r.label)}
                 </button>
@@ -164,7 +164,7 @@ export default function RashiTransitExplorer() {
             </div>
           </div>
 
-          <div className="md:col-span-5">
+          <div className="min-w-0 lg:col-span-4">
             <label className="label" htmlFor="rashi-place">{tr('স্থান পরিবর্তন / পিক করুন')}</label>
             <PlaceSearchField
               inputId="rashi-place"

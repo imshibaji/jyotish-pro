@@ -1,161 +1,27 @@
 // =====================================================================
-//  server/tutorialDb.js — SQLite Database (sql.js) for Tutorial CMS
-//  & Live Prediction Rules (Houses, Planets, Topics, KP, Transits).
-//  Persists to JYOTISH_DATA_DIR/tutorials.sqlite
+//  server/tutorialDb.js — Knex.js Data Access Layer (SQLite Default)
+//  All queries, migrations, and seeding are managed via Knex.js.
 // =====================================================================
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
-const initSqlJs = require('sql.js');
-const adminConfig = require('./adminConfig');
 const constants = require('./constants');
 const rashiTransit = require('./rashiTransit');
 const nakshatraData = require('./nakshatraData');
 const numerology = require('./numerology');
-const { translatePayload } = require('./i18n');
+const { ensureDb: ensureKnexDb, dbConfig } = require('./db');
+const { populateRuleI18n } = require('./db/seeders/001_initial_seed');
 
-const DATA_DIR = process.env.JYOTISH_DATA_DIR || path.join(__dirname, 'data');
-const DB_PATH = path.join(DATA_DIR, 'tutorials.sqlite');
-const SYSTEM_MODULE_SLUGS = ['vedic', 'kp', 'numerology', 'matchmaking', 'vargas'];
+const DB_PATH = dbConfig.sqlite.dbPath;
+const SYSTEM_MODULE_SLUGS = ['vedic-basics', 'kp-system', 'varga-charts', 'dasha-transit', 'numerology-match'];
 
 const CUSTOM_I18N = { bn: {}, hi: {} };
+let rulesAppliedOnce = false;
 
-function registerCustomI18n(enVal, bnVal, hiVal) {
-  if (Array.isArray(enVal)) {
-    const bnArr = Array.isArray(bnVal) ? bnVal : toArr(bnVal);
-    const hiArr = Array.isArray(hiVal) ? hiVal : toArr(hiVal);
-    enVal.forEach((enItem, idx) => {
-      const k = String(enItem || '').trim();
-      if (!k) return;
-      if (bnArr[idx]) CUSTOM_I18N.bn[k] = bnArr[idx];
-      if (hiArr[idx]) CUSTOM_I18N.hi[k] = hiArr[idx];
-    });
-  } else if (typeof enVal === 'string' && enVal.trim()) {
-    const k = enVal.trim();
-    if (typeof bnVal === 'string' && bnVal.trim()) CUSTOM_I18N.bn[k] = bnVal.trim();
-    if (typeof hiVal === 'string' && hiVal.trim()) CUSTOM_I18N.hi[k] = hiVal.trim();
-  }
-}
-
-function getCustomI18n() {
-  return CUSTOM_I18N;
-}
-
-let SQL = null;
-let db = null;
-let initPromise = null;
-
-function persistDb() {
-  if (!db) return;
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const bytes = db.export();
-  fs.writeFileSync(DB_PATH, Buffer.from(bytes));
-}
-
-function hashPassword(password, salt) {
-  const s = salt || crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(String(password), s, 32).toString('hex');
-  return { salt: s, hash };
-}
-
-function queryAll(sql, params = []) {
-  const stmt = db.prepare(sql);
-  stmt.bind(params);
-  const rows = [];
-  while (stmt.step()) rows.push(stmt.getAsObject());
-  stmt.free();
-  return rows;
-}
-
-function queryOne(sql, params = []) {
-  const rows = queryAll(sql, params);
-  return rows[0] || null;
-}
-
-function runSql(sql, params = []) {
-  const stmt = db.prepare(sql);
-  stmt.bind(params);
-  stmt.step();
-  stmt.free();
-}
-
-const NON_TEXT_KEYS = new Set(['houses', 'karakas', 'cusp', 'nums', 'index', 'padas', 'i18n', 'friends', 'enemies']);
-const { bn: BN_LOCALE_DATA, hi: HI_LOCALE_DATA } = require('./locales');
-const SEED_TR = require('./seedTranslations.json');
-const BN_LABEL_MAP = new Map((BN_LOCALE_DATA.TEXT_FROM_EN && BN_LOCALE_DATA.TEXT_FROM_EN.labels) || []);
-const HI_LABEL_MAP = new Map((HI_LOCALE_DATA.TEXT_FROM_EN && HI_LOCALE_DATA.TEXT_FROM_EN.labels) || []);
-
-function trSeed(val, lang) {
-  if (typeof val === 'string') {
-    const s = val.trim();
-    if (!s) return val;
-    if (SEED_TR[s] && SEED_TR[s][lang]) return SEED_TR[s][lang];
-    const map = lang === 'bn' ? BN_LABEL_MAP : HI_LABEL_MAP;
-    if (map.has(s)) return map.get(s);
-    return translatePayload(s, lang);
-  }
-  if (Array.isArray(val)) return val.map((x) => trSeed(x, lang));
-  return val;
-}
-
-const needsUpgrade = (cur, target, lang) => {
-  if (!cur) return true;
-  if (Array.isArray(cur)) {
-    if (cur.length === 0) return true;
-    return cur.some((x, idx) => needsUpgrade(x, Array.isArray(target) ? target[idx] : '', lang));
-  }
-  if (typeof cur !== 'string' || !cur.trim()) return true;
-  const re = lang === 'bn' ? /[\u0980-\u09FF]/ : /[\u0900-\u097F]/;
-  if (!re.test(cur) && typeof target === 'string' && re.test(target)) return true;
-  return false;
-};
-
-function populateRuleI18n(category, dataObj) {
-  if (!dataObj || typeof dataObj !== 'object') return false;
-  let changed = false;
-  if (!dataObj.i18n || typeof dataObj.i18n !== 'object') {
-    dataObj.i18n = { bn: {}, hi: {} };
-    changed = true;
-  }
-  if (!dataObj.i18n.bn) { dataObj.i18n.bn = {}; changed = true; }
-  if (!dataObj.i18n.hi) { dataObj.i18n.hi = {}; changed = true; }
-
-  for (const [k, v] of Object.entries(dataObj)) {
-    if (NON_TEXT_KEYS.has(k)) continue;
-    if (typeof v === 'string' && v.trim()) {
-      const bnVal = trSeed(v, 'bn');
-      const hiVal = trSeed(v, 'hi');
-      if (needsUpgrade(dataObj.i18n.bn[k], bnVal, 'bn')) { dataObj.i18n.bn[k] = bnVal; changed = true; }
-      if (needsUpgrade(dataObj.i18n.hi[k], hiVal, 'hi')) { dataObj.i18n.hi[k] = hiVal; changed = true; }
-    } else if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'string') {
-      const bnArr = trSeed(v, 'bn');
-      const hiArr = trSeed(v, 'hi');
-      if (needsUpgrade(dataObj.i18n.bn[k], bnArr, 'bn')) { dataObj.i18n.bn[k] = bnArr; changed = true; }
-      if (needsUpgrade(dataObj.i18n.hi[k], hiArr, 'hi')) { dataObj.i18n.hi[k] = hiArr; changed = true; }
-    }
-  }
-
-  if (category === 'nakshatra' && dataObj.padas && typeof dataObj.padas === 'object') {
-    for (const pNum of ['1', '2', '3', '4']) {
-      const pd = dataObj.padas[pNum];
-      if (!pd || typeof pd !== 'object') continue;
-      if (!pd.i18n || typeof pd.i18n !== 'object') {
-        pd.i18n = { bn: {}, hi: {} };
-        changed = true;
-      }
-      if (!pd.i18n.bn) { pd.i18n.bn = {}; changed = true; }
-      if (!pd.i18n.hi) { pd.i18n.hi = {}; changed = true; }
-      for (const pk of ['good', 'moderate', 'bad']) {
-        if (typeof pd[pk] === 'string' && pd[pk].trim()) {
-          const bnVal = trSeed(pd[pk], 'bn');
-          const hiVal = trSeed(pd[pk], 'hi');
-          if (needsUpgrade(pd.i18n.bn[pk], bnVal, 'bn')) { pd.i18n.bn[pk] = bnVal; changed = true; }
-          if (needsUpgrade(pd.i18n.hi[pk], hiVal, 'hi')) { pd.i18n.hi[pk] = hiVal; changed = true; }
-        }
-      }
-    }
-  }
-  return changed;
+function registerCustomI18n(enText, bnText, hiText) {
+  if (!enText || typeof enText !== 'string') return;
+  const k = enText.trim();
+  if (!k) return;
+  if (bnText && typeof bnText === 'string' && bnText.trim()) CUSTOM_I18N.bn[k] = bnText.trim();
+  if (hiText && typeof hiText === 'string' && hiText.trim()) CUSTOM_I18N.hi[k] = hiText.trim();
 }
 
 function toArr(val) {
@@ -189,7 +55,6 @@ function applyPredictionRuleLive(category, ruleKey, data) {
     if (constants.PLANET_REMEDY[ruleKey]) {
       if (data.mantra !== undefined) constants.PLANET_REMEDY[ruleKey].mantra = data.mantra;
       if (data.daan !== undefined) constants.PLANET_REMEDY[ruleKey].daan = data.daan;
-      if (data.donate !== undefined) constants.PLANET_REMEDY[ruleKey].daan = data.donate;
       if (data.habit !== undefined) constants.PLANET_REMEDY[ruleKey].habit = data.habit;
     }
   } else if (category === 'topic') {
@@ -199,76 +64,90 @@ function applyPredictionRuleLive(category, ruleKey, data) {
       if (data.moderate !== undefined) constants.TOPICS[ruleKey].moderate = data.moderate;
       if (data.bad !== undefined) constants.TOPICS[ruleKey].bad = data.bad;
     }
-    if (data.practical !== undefined && constants.TOPIC_PRACTICAL[ruleKey] !== undefined) {
+    if (constants.TOPIC_PRACTICAL[ruleKey] !== undefined && data.practical !== undefined) {
       constants.TOPIC_PRACTICAL[ruleKey] = toArr(data.practical);
     }
   } else if (category === 'kp_topic') {
     if (constants.KP_TOPICS[ruleKey]) {
       if (data.label !== undefined) constants.KP_TOPICS[ruleKey].label = data.label;
-      if (data.rule !== undefined) constants.KP_TOPICS[ruleKey].rule = data.rule;
       if (data.good !== undefined) constants.KP_TOPICS[ruleKey].goodText = data.good;
       if (data.moderate !== undefined) constants.KP_TOPICS[ruleKey].moderateText = data.moderate;
       if (data.bad !== undefined) constants.KP_TOPICS[ruleKey].badText = data.bad;
+      if (data.rule !== undefined) constants.KP_TOPICS[ruleKey].rule = data.rule;
     }
   } else if (category === 'transit') {
-    if (data.goodNote !== undefined && rashiTransit.PARASHARI_GOOD_NOTES[ruleKey] !== undefined) {
+    if (rashiTransit.PARASHARI_GOOD_NOTES[ruleKey] !== undefined && data.goodNote !== undefined) {
       rashiTransit.PARASHARI_GOOD_NOTES[ruleKey] = data.goodNote;
     }
-    if (data.moderateNote !== undefined && rashiTransit.PARASHARI_MODERATE_NOTES && rashiTransit.PARASHARI_MODERATE_NOTES[ruleKey] !== undefined) {
+    if (rashiTransit.PARASHARI_MODERATE_NOTES && rashiTransit.PARASHARI_MODERATE_NOTES[ruleKey] !== undefined && data.moderateNote !== undefined) {
       rashiTransit.PARASHARI_MODERATE_NOTES[ruleKey] = data.moderateNote;
     }
-    if (data.badNote !== undefined && rashiTransit.PARASHARI_BAD_NOTES[ruleKey] !== undefined) {
+    if (rashiTransit.PARASHARI_BAD_NOTES[ruleKey] !== undefined && data.badNote !== undefined) {
       rashiTransit.PARASHARI_BAD_NOTES[ruleKey] = data.badNote;
     }
   } else if (category === 'nakshatra') {
-    const nak = nakshatraData.NAKSHATRA_DETAILS[ruleKey];
-    if (nak) {
-      for (const k of ['lord', 'gana', 'deity', 'symbol', 'good', 'moderate', 'bad']) {
-        if (data[k] !== undefined) nak[k] = data[k];
-      }
-      if (data.padas && typeof data.padas === 'object') {
+    const nd = nakshatraData.NAKSHATRA_DETAILS[ruleKey];
+    if (nd) {
+      if (data.deity !== undefined) nd.deity = data.deity;
+      if (data.symbol !== undefined) nd.symbol = data.symbol;
+      if (data.gana !== undefined) nd.gana = data.gana;
+      if (data.purushartha !== undefined) nd.purushartha = data.purushartha;
+      if (data.nature !== undefined) nd.nature = data.nature;
+      if (data.good !== undefined) nd.good = data.good;
+      if (data.moderate !== undefined) nd.moderate = data.moderate;
+      if (data.bad !== undefined) nd.bad = data.bad;
+      if (data.padas && nd.padas) {
         for (const pNum of ['1', '2', '3', '4']) {
-          if (data.padas[pNum] && nak.padas[pNum]) {
-            Object.assign(nak.padas[pNum], data.padas[pNum]);
+          if (data.padas[pNum] && nd.padas[pNum]) {
+            if (data.padas[pNum].good !== undefined) nd.padas[pNum].good = data.padas[pNum].good;
+            if (data.padas[pNum].moderate !== undefined) nd.padas[pNum].moderate = data.padas[pNum].moderate;
+            if (data.padas[pNum].bad !== undefined) nd.padas[pNum].bad = data.padas[pNum].bad;
           }
         }
       }
     }
   } else if (category === 'numerology') {
-    const num = Number(ruleKey);
-    const nd = numerology.NUM_DATA[num];
-    if (nd) {
-      for (const k of ['planet', 'trait', 'career', 'health', 'love', 'color', 'day', 'gem', 'good', 'moderate', 'bad']) {
-        if (data[k] !== undefined) nd[k] = data[k];
-      }
+    const n = Number(ruleKey);
+    if (numerology.NUM_DATA[n]) {
+      ['trait', 'career', 'health', 'love', 'color', 'day', 'gem', 'good', 'moderate', 'bad'].forEach((k) => {
+        if (data[k] !== undefined) numerology.NUM_DATA[n][k] = data[k];
+      });
     }
-    if (data.missingRemedy !== undefined && numerology.MISSING_REMEDY[num] !== undefined) {
-      numerology.MISSING_REMEDY[num] = data.missingRemedy;
+    if (numerology.MISSING_REMEDY[n] !== undefined && data.missingRemedy !== undefined) {
+      numerology.MISSING_REMEDY[n] = data.missingRemedy;
     }
-    if (data.yearForecast !== undefined && numerology.YEAR_FORECAST[num] !== undefined) {
-      numerology.YEAR_FORECAST[num] = data.yearForecast;
+    if (numerology.YEAR_FORECAST[n] !== undefined && data.yearForecast !== undefined) {
+      numerology.YEAR_FORECAST[n] = data.yearForecast;
     }
   } else if (category === 'numerology_plane') {
     const pl = (numerology.LOSHU_PLANES || []).find((x) => x.key === ruleKey);
     if (pl) {
-      for (const k of ['name', 'desc', 'good', 'moderate', 'bad']) {
-        if (data[k] !== undefined) pl[k] = data[k];
-      }
+      if (data.name !== undefined) pl.name = data.name;
+      if (data.desc !== undefined) pl.desc = data.desc;
+      if (data.good !== undefined) pl.good = data.good;
+      if (data.moderate !== undefined) pl.moderate = data.moderate;
+      if (data.bad !== undefined) pl.bad = data.bad;
     }
   }
 
-  // Register custom BN/HI overrides for live multilingual reports
   if (data.i18n && typeof data.i18n === 'object') {
     const bnMap = data.i18n.bn || {};
     const hiMap = data.i18n.hi || {};
     for (const k of new Set([...Object.keys(bnMap), ...Object.keys(hiMap)])) {
-      registerCustomI18n(data[k], bnMap[k], hiMap[k]);
+      const enVal = data[k];
+      if (Array.isArray(enVal)) {
+        const bnArr = Array.isArray(bnMap[k]) ? bnMap[k] : [];
+        const hiArr = Array.isArray(hiMap[k]) ? hiMap[k] : [];
+        enVal.forEach((item, idx) => registerCustomI18n(item, bnArr[idx], hiArr[idx]));
+      } else if (typeof enVal === 'string') {
+        registerCustomI18n(enVal, bnMap[k], hiMap[k]);
+      }
     }
   }
-  if (category === 'nakshatra' && data.padas && typeof data.padas === 'object') {
+  if (category === 'nakshatra' && data.padas) {
     for (const pNum of ['1', '2', '3', '4']) {
       const pd = data.padas[pNum];
-      if (pd && pd.i18n && typeof pd.i18n === 'object') {
+      if (pd && pd.i18n) {
         const bnMap = pd.i18n.bn || {};
         const hiMap = pd.i18n.hi || {};
         for (const k of new Set([...Object.keys(bnMap), ...Object.keys(hiMap)])) {
@@ -279,365 +158,142 @@ function applyPredictionRuleLive(category, ruleKey, data) {
   }
 }
 
-function seedPredictionRulesIfEmpty() {
-  const now = new Date().toISOString();
-  const insertIgnore = (cat, key, title, dataObj) => {
-    const cloned = JSON.parse(JSON.stringify(dataObj));
-    populateRuleI18n(cat, cloned);
-    runSql(
-      'INSERT OR IGNORE INTO prediction_rules (category, rule_key, title, is_system, data_json, updated_at) VALUES (?, ?, ?, 1, ?, ?)',
-      [cat, key, title, JSON.stringify(cloned), now]
-    );
-  };
-
-  // 1. 12 Houses
-  for (let h = 1; h <= 12; h++) {
-    const hr = constants.HOUSE_RESULTS[h] || {};
-    const data = {
-      theme: constants.HOUSE_THEME[h] || '',
-      good: hr.good || [],
-      moderate: hr.moderate || [],
-      bad: hr.bad || [],
-      note: hr.note || '',
-    };
-    insertIgnore('house', String(h), `House ${h}: ${data.theme}`, data);
-  }
-
-  // 2. 9 Planets
-  for (const pName of Object.keys(constants.PLANET_NATURE)) {
-    const rem = constants.PLANET_REMEDY[pName] || {};
-    const pp = (constants.PLANET_PREDICTIONS && constants.PLANET_PREDICTIONS[pName]) || {};
-    const data = {
-      nature: constants.PLANET_NATURE[pName] || '',
-      good: pp.good || '',
-      moderate: pp.moderate || '',
-      bad: pp.bad || '',
-      mantra: rem.mantra || '',
-      daan: rem.daan || '',
-      habit: rem.habit || '',
-    };
-    insertIgnore('planet', pName, `Planet: ${pName}`, data);
-  }
-
-  // 3. 11 Life Topics
-  for (const [key, cfg] of Object.entries(constants.TOPICS)) {
-    const data = {
-      title: cfg.label || key,
-      houses: cfg.houses || [],
-      karakas: typeof cfg.karakas === 'function' ? cfg.karakas() : (cfg.karakas || []),
-      good: cfg.good || '',
-      moderate: cfg.moderate || '',
-      bad: cfg.bad || '',
-      practical: constants.TOPIC_PRACTICAL[key] || [],
-    };
-    insertIgnore('topic', key, `Topic: ${data.title}`, data);
-  }
-
-  // 4. 8 KP Topics
-  for (const [key, cfg] of Object.entries(constants.KP_TOPICS)) {
-    const data = {
-      label: cfg.label || key,
-      cusp: cfg.cusp,
-      good: cfg.goodText || '',
-      moderate: cfg.moderateText || '',
-      bad: cfg.badText || '',
-      rule: cfg.rule || '',
-    };
-    insertIgnore('kp_topic', key, `KP: ${data.label}`, data);
-  }
-
-  // 5. 9 Transit Notes
-  for (const pName of Object.keys(rashiTransit.PARASHARI_GOOD_NOTES)) {
-    const data = {
-      goodNote: rashiTransit.PARASHARI_GOOD_NOTES[pName] || '',
-      moderateNote: (rashiTransit.PARASHARI_MODERATE_NOTES && rashiTransit.PARASHARI_MODERATE_NOTES[pName]) || '',
-      badNote: rashiTransit.PARASHARI_BAD_NOTES[pName] || '',
-    };
-    insertIgnore('transit', pName, `Transit: ${pName}`, data);
-  }
-
-  // 6. 27 Nakshatras (each with 4 Padas + Good/Moderate/Bad)
-  for (const [nakName, nd] of Object.entries(nakshatraData.NAKSHATRA_DETAILS)) {
-    insertIgnore('nakshatra', nakName, `Nakshatra ${nd.index}: ${nakName} (${nd.lord})`, nd);
-  }
-
-  // 7. 9 Numerology Numbers (Mulank / Bhagyank / Personal Year / Remedies)
-  for (const [numKey, nd] of Object.entries(numerology.NUM_DATA)) {
-    const data = {
-      planet: nd.planet,
-      trait: nd.trait,
-      career: nd.career,
-      health: nd.health,
-      love: nd.love,
-      color: nd.color,
-      day: nd.day,
-      gem: nd.gem,
-      good: nd.good || '',
-      moderate: nd.moderate || '',
-      bad: nd.bad || '',
-      missingRemedy: numerology.MISSING_REMEDY[Number(numKey)] || '',
-      yearForecast: numerology.YEAR_FORECAST[Number(numKey)] || '',
-    };
-    insertIgnore('numerology', String(numKey), `Numerology ${numKey}: ${nd.planet}`, data);
-  }
-
-  // 8. 8 Numerology Lo Shu Planes
-  for (const pl of numerology.LOSHU_PLANES || []) {
-    const data = {
-      name: pl.name,
-      nums: pl.nums,
-      desc: pl.desc,
-      good: pl.good || '',
-      moderate: pl.moderate || '',
-      bad: pl.bad || '',
-    };
-    insertIgnore('numerology_plane', pl.key, `Plane: ${pl.name}`, data);
-  }
-
-  // Backfill BN/HI i18n for any existing rows created before v1.0.40
-  const allRules = queryAll('SELECT id, category, data_json FROM prediction_rules');
-  for (const row of allRules) {
-    try {
-      const parsed = JSON.parse(row.data_json || '{}');
-      if (populateRuleI18n(row.category, parsed)) {
-        runSql('UPDATE prediction_rules SET data_json = ? WHERE id = ?', [JSON.stringify(parsed), row.id]);
-      }
-    } catch {}
-  }
-
-  persistDb();
+function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return { salt, hash };
 }
 
-function applyAllStoredPredictionRules() {
-  const rows = queryAll('SELECT * FROM prediction_rules');
-  for (const r of rows) {
-    try {
-      const parsed = JSON.parse(r.data_json || '{}');
-      applyPredictionRuleLive(r.category, r.rule_key, parsed);
-    } catch {}
-  }
-}
-
-async function seedIfEmpty() {
-  const { getSeedModules } = require('./tutorialSeed');
-  const modules = getSeedModules();
-  const now = new Date().toISOString();
-  const modCountRow = queryOne('SELECT COUNT(*) AS cnt FROM tutorial_modules');
-  const lesCountRow = queryOne('SELECT COUNT(*) AS cnt FROM tutorial_lessons');
-  const alreadySeeded = modCountRow && modCountRow.cnt > 0 && lesCountRow && lesCountRow.cnt > 0;
-
-  // Ensure core modules remain marked is_system = 1
-  if (alreadySeeded) {
-    for (const slug of SYSTEM_MODULE_SLUGS) {
-      runSql('UPDATE tutorial_modules SET is_system = 1 WHERE slug = ?', [slug]);
-    }
-    return;
-  }
-
-  modules.forEach((mod, mIdx) => {
-    const isSys = SYSTEM_MODULE_SLUGS.includes(mod.id) ? 1 : 0;
-    runSql(
-      `INSERT OR IGNORE INTO tutorial_modules (slug, sort_order, is_system, title_bn, title_en, title_hi, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [mod.id, mIdx + 1, isSys, mod.title.bn, mod.title.en, mod.title.hi, now, now]
-    );
-    const modRow = queryOne('SELECT id FROM tutorial_modules WHERE slug = ?', [mod.id]);
-    if (!modRow) return;
-    const modId = modRow.id;
-
-    (mod.lessons || []).forEach((les, lIdx) => {
-      runSql(
-        `INSERT OR IGNORE INTO tutorial_lessons (
-          module_id, slug, step_order,
-          title_bn, title_en, title_hi,
-          summary_bn, summary_en, summary_hi,
-          content_json, chart_json, video_url,
-          practice_bn, practice_en, practice_hi,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          modId,
-          les.id,
-          les.step || lIdx + 1,
-          les.title.bn,
-          les.title.en,
-          les.title.hi,
-          les.summary.bn,
-          les.summary.en,
-          les.summary.hi,
-          JSON.stringify(les.sections || []),
-          JSON.stringify(les.chart || null),
-          String(les.videoUrl || ''),
-          les.practice ? les.practice.bn : '',
-          les.practice ? les.practice.en : '',
-          les.practice ? les.practice.hi : '',
-          now,
-          now,
-        ]
-      );
-    });
-  });
-
-  persistDb();
+function verifyPassword(password, salt, expectedHash) {
+  const { hash } = hashPassword(password, salt);
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expectedHash, 'hex'));
 }
 
 async function ensureDb() {
-  if (db) return db;
-  if (initPromise) return initPromise;
-
-  initPromise = (async () => {
-    SQL = await initSqlJs();
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    if (fs.existsSync(DB_PATH)) {
-      const buf = fs.readFileSync(DB_PATH);
-      db = new SQL.Database(buf);
-    } else {
-      db = new SQL.Database();
-    }
-
-    db.run(`
-      CREATE TABLE IF NOT EXISTS admin_config (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        salt TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS admin_sessions (
-        token TEXT PRIMARY KEY,
-        username TEXT NOT NULL,
-        expires_at INTEGER NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS tutorial_modules (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        slug TEXT UNIQUE NOT NULL,
-        sort_order INTEGER NOT NULL DEFAULT 1,
-        is_system INTEGER NOT NULL DEFAULT 0,
-        title_bn TEXT NOT NULL,
-        title_en TEXT NOT NULL,
-        title_hi TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS tutorial_lessons (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        module_id INTEGER NOT NULL,
-        slug TEXT UNIQUE NOT NULL,
-        step_order INTEGER NOT NULL DEFAULT 1,
-        title_bn TEXT NOT NULL,
-        title_en TEXT NOT NULL,
-        title_hi TEXT NOT NULL,
-        summary_bn TEXT NOT NULL DEFAULT '',
-        summary_en TEXT NOT NULL DEFAULT '',
-        summary_hi TEXT NOT NULL DEFAULT '',
-        content_json TEXT NOT NULL DEFAULT '[]',
-        chart_json TEXT DEFAULT 'null',
-        video_url TEXT NOT NULL DEFAULT '',
-        practice_bn TEXT NOT NULL DEFAULT '',
-        practice_en TEXT NOT NULL DEFAULT '',
-        practice_hi TEXT NOT NULL DEFAULT '',
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        FOREIGN KEY (module_id) REFERENCES tutorial_modules(id) ON DELETE CASCADE
-      );
-      CREATE TABLE IF NOT EXISTS prediction_rules (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        category TEXT NOT NULL,
-        rule_key TEXT NOT NULL,
-        title TEXT NOT NULL,
-        is_system INTEGER NOT NULL DEFAULT 1,
-        data_json TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        UNIQUE(category, rule_key)
-      );
-    `);
-
-    // Safe migration if upgrading from v1.0.23-1.0.27 SQLite DB
+  const knex = await ensureKnexDb();
+  if (!rulesAppliedOnce) {
+    rulesAppliedOnce = true;
     try {
-      const cols = queryAll('PRAGMA table_info(tutorial_modules)');
-      if (!cols.some((c) => c.name === 'is_system')) {
-        db.run('ALTER TABLE tutorial_modules ADD COLUMN is_system INTEGER NOT NULL DEFAULT 0');
+      const rows = await knex('prediction_rules').select('*');
+      for (const r of rows) {
+        try {
+          applyPredictionRuleLive(r.category, r.rule_key, JSON.parse(r.data_json || '{}'));
+        } catch {}
       }
     } catch {}
-    try {
-      const lCols = queryAll('PRAGMA table_info(tutorial_lessons)');
-      if (!lCols.some((c) => c.name === 'video_url')) {
-        db.run("ALTER TABLE tutorial_lessons ADD COLUMN video_url TEXT NOT NULL DEFAULT ''");
-      }
-    } catch {}
-
-    // Ensure developer default admin exists
-    const existingAdmin = queryOne('SELECT * FROM admin_config WHERE username = ?', [
-      adminConfig.defaultUsername,
-    ]);
-    if (!existingAdmin) {
-      const { salt, hash } = hashPassword(adminConfig.defaultPassword);
-      runSql(
-        'INSERT INTO admin_config (username, password_hash, salt, updated_at) VALUES (?, ?, ?, ?)',
-        [adminConfig.defaultUsername, hash, salt, new Date().toISOString()]
-      );
-      persistDb();
-    }
-
-    await seedIfEmpty();
-    seedPredictionRulesIfEmpty();
-    applyAllStoredPredictionRules();
-    return db;
-  })().catch((err) => {
-    initPromise = null;
-    throw err;
-  });
-
-  return initPromise;
+  }
+  return knex;
 }
 
+// =====================================================================
+//  Admin Auth & Sub-Users
+// =====================================================================
 async function loginAdmin(username, password) {
-  await ensureDb();
-  const user = queryOne('SELECT * FROM admin_config WHERE username = ?', [String(username || '').trim()]);
-  if (!user) return null;
-  const { hash } = hashPassword(String(password || ''), user.salt);
-  if (hash !== user.password_hash) return null;
+  const knex = await ensureDb();
+  const uname = String(username || '').trim();
+  const pass = String(password || '');
 
-  const token = crypto.randomBytes(32).toString('hex');
-  const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
-  runSql('INSERT INTO admin_sessions (token, username, expires_at) VALUES (?, ?, ?)', [
-    token,
-    user.username,
-    expiresAt,
-  ]);
-  persistDb();
-  return { token, username: user.username, expiresAt };
+  const row = await knex('admin_config').where({ username: uname }).first();
+  if (row && verifyPassword(pass, row.salt, row.password_hash)) {
+    const token = crypto.randomBytes(32).toString('hex');
+    const allPerms = {
+      overview: true, pages: true, predictions: true, pdf: true,
+      tutorials: true, backup: true, settings: true, bugs: true, analytics: true, users: true,
+    };
+    await knex('admin_sessions').insert({
+      token,
+      username: row.username,
+      role: 'super_admin',
+      permissions_json: JSON.stringify(allPerms),
+      created_at: new Date().toISOString(),
+    });
+    return { token, username: row.username, role: 'super_admin', permissions: allPerms };
+  }
+
+  const sub = await knex('sub_users').where({ username: uname }).first();
+  if (sub && sub.is_active && verifyPassword(pass, sub.salt, sub.password_hash)) {
+    const token = crypto.randomBytes(32).toString('hex');
+    let perms = {};
+    try { perms = JSON.parse(sub.permissions_json || '{}'); } catch {}
+    await knex('admin_sessions').insert({
+      token,
+      username: sub.username,
+      role: sub.role || 'sub_admin',
+      permissions_json: JSON.stringify(perms),
+      created_at: new Date().toISOString(),
+    });
+    return { token, username: sub.username, displayName: sub.display_name || sub.username, role: sub.role || 'sub_admin', permissions: perms };
+  }
+  return null;
 }
 
 async function verifyAdminToken(token) {
+  const knex = await ensureDb();
   if (!token) return null;
-  await ensureDb();
-  const row = queryOne('SELECT * FROM admin_sessions WHERE token = ?', [token]);
-  if (!row) return null;
-  if (row.expires_at < Date.now()) {
-    runSql('DELETE FROM admin_sessions WHERE token = ?', [token]);
-    persistDb();
-    return null;
+  const sess = await knex('admin_sessions').where({ token: String(token) }).first();
+  if (!sess) return null;
+  let permissions = {};
+  try { permissions = JSON.parse(sess.permissions_json || '{}'); } catch {}
+  if (sess.role === 'super_admin' || Object.keys(permissions).length === 0) {
+    const isSub = await knex('sub_users').where({ username: sess.username }).first('id', 'is_active');
+    if (isSub && !isSub.is_active) return null;
+    if (!isSub) {
+      permissions = {
+        overview: true, pages: true, predictions: true, pdf: true,
+        tutorials: true, backup: true, settings: true, bugs: true, analytics: true, users: true,
+      };
+    }
   }
-  return { username: row.username };
+  return { username: sess.username, role: sess.role || 'super_admin', permissions };
 }
 
 async function logoutAdmin(token) {
+  const knex = await ensureDb();
   if (!token) return;
-  await ensureDb();
-  runSql('DELETE FROM admin_sessions WHERE token = ?', [token]);
-  persistDb();
+  await knex('admin_sessions').where({ token: String(token) }).del();
 }
 
+async function changeAdminPassword(username, currentPassword, newPassword) {
+  const knex = await ensureDb();
+  const uname = String(username || '').trim();
+  if (!uname || !currentPassword || !newPassword) {
+    throw new Error('Current password and new password are required.');
+  }
+  if (String(newPassword).length < 6) {
+    throw new Error('New password must be at least 6 characters.');
+  }
+  const row = await knex('admin_config').where({ username: uname }).first();
+  if (row) {
+    if (!verifyPassword(String(currentPassword), row.salt, row.password_hash)) {
+      throw new Error('Current password is incorrect.');
+    }
+    const { salt, hash } = hashPassword(String(newPassword));
+    await knex('admin_config').where({ username: uname }).update({ password_hash: hash, salt });
+    return { changed: true, role: 'super_admin' };
+  }
+  const sub = await knex('sub_users').where({ username: uname }).first();
+  if (sub) {
+    if (!verifyPassword(String(currentPassword), sub.salt, sub.password_hash)) {
+      throw new Error('Current password is incorrect.');
+    }
+    const { salt, hash } = hashPassword(String(newPassword));
+    await knex('sub_users').where({ id: sub.id }).update({
+      password_hash: hash,
+      salt,
+      updated_at: new Date().toISOString(),
+    });
+    return { changed: true, role: sub.role || 'sub_admin' };
+  }
+  throw new Error('Account not found.');
+}
+
+// =====================================================================
+//  Tutorials CRUD
+// =====================================================================
 function formatLesson(row) {
   let sections = [];
   let chart = null;
-  try {
-    sections = JSON.parse(row.content_json || '[]');
-  } catch {}
-  try {
-    chart = JSON.parse(row.chart_json || 'null');
-  } catch {}
+  try { sections = JSON.parse(row.content_json || '[]'); } catch {}
+  try { chart = JSON.parse(row.chart_json || 'null'); } catch {}
   return {
     dbId: row.id,
     moduleId: row.module_id,
@@ -654,9 +310,15 @@ function formatLesson(row) {
 }
 
 async function getAllTutorials() {
-  await ensureDb();
-  const mods = queryAll('SELECT * FROM tutorial_modules ORDER BY sort_order ASC, id ASC');
-  const lessons = queryAll('SELECT * FROM tutorial_lessons ORDER BY step_order ASC, id ASC');
+  const knex = await ensureDb();
+  let mods = await knex('tutorial_modules').orderBy('sort_order', 'asc').orderBy('id', 'asc');
+  let lessons = await knex('tutorial_lessons').orderBy('step_order', 'asc').orderBy('id', 'asc');
+  if (mods.length === 0 || lessons.length === 0) {
+    const seeder = require('./db/seeders/001_initial_seed');
+    await seeder.seed(knex);
+    mods = await knex('tutorial_modules').orderBy('sort_order', 'asc').orderBy('id', 'asc');
+    lessons = await knex('tutorial_lessons').orderBy('step_order', 'asc').orderBy('id', 'asc');
+  }
 
   return mods.map((m) => ({
     dbId: m.id,
@@ -669,217 +331,187 @@ async function getAllTutorials() {
 }
 
 async function createModule(data) {
-  await ensureDb();
-  const maxRow = queryOne('SELECT COALESCE(MAX(sort_order), 0) AS mx FROM tutorial_modules');
-  const sortOrder = (maxRow ? maxRow.mx : 0) + 1;
+  const knex = await ensureDb();
+  const maxRow = await knex('tutorial_modules').max('sort_order as mx').first();
+  const sortOrder = Number(maxRow?.mx || 0) + 1;
   const now = new Date().toISOString();
   const slug = data.slug || `mod-${Date.now()}`;
   const t = data.title || {};
-  runSql(
-    `INSERT INTO tutorial_modules (slug, sort_order, is_system, title_bn, title_en, title_hi, created_at, updated_at)
-     VALUES (?, ?, 0, ?, ?, ?, ?, ?)`,
-    [slug, sortOrder, t.bn || t.en || 'New Module', t.en || t.bn || 'New Module', t.hi || t.en || 'New Module', now, now]
-  );
-  const created = queryOne('SELECT * FROM tutorial_modules WHERE slug = ?', [slug]);
-  persistDb();
-  return created;
+  await knex('tutorial_modules').insert({
+    slug,
+    sort_order: sortOrder,
+    is_system: 0,
+    title_bn: t.bn || t.en || 'New Module',
+    title_en: t.en || t.bn || 'New Module',
+    title_hi: t.hi || t.en || 'New Module',
+    created_at: now,
+    updated_at: now,
+  });
+  const m = await knex('tutorial_modules').where({ slug }).first();
+  return { dbId: m.id, id: m.slug, sortOrder: m.sort_order, isSystem: Boolean(m.is_system), title: { bn: m.title_bn, en: m.title_en, hi: m.title_hi }, lessons: [] };
 }
 
 async function updateModule(id, data) {
-  await ensureDb();
+  const knex = await ensureDb();
   const t = data.title || {};
   const now = new Date().toISOString();
-  runSql(
-    `UPDATE tutorial_modules
-     SET title_bn = COALESCE(?, title_bn),
-         title_en = COALESCE(?, title_en),
-         title_hi = COALESCE(?, title_hi),
-         updated_at = ?
-     WHERE id = ?`,
-    [t.bn || null, t.en || null, t.hi || null, now, Number(id)]
-  );
-  persistDb();
-  return queryOne('SELECT * FROM tutorial_modules WHERE id = ?', [Number(id)]);
+  await knex('tutorial_modules').where({ id: Number(id) }).update({
+    title_bn: t.bn || '',
+    title_en: t.en || '',
+    title_hi: t.hi || '',
+    updated_at: now,
+  });
+  const m = await knex('tutorial_modules').where({ id: Number(id) }).first();
+  return m ? { dbId: m.id, id: m.slug, sortOrder: m.sort_order, isSystem: Boolean(m.is_system), title: { bn: m.title_bn, en: m.title_en, hi: m.title_hi } } : null;
 }
 
 async function deleteModule(id) {
-  await ensureDb();
-  const mod = queryOne('SELECT * FROM tutorial_modules WHERE id = ?', [Number(id)]);
+  const knex = await ensureDb();
+  const mod = await knex('tutorial_modules').where({ id: Number(id) }).first();
   if (mod && mod.is_system) {
     const err = new Error('Core system modules cannot be deleted; only updates are allowed.');
     err.status = 403;
     throw err;
   }
-  runSql('DELETE FROM tutorial_lessons WHERE module_id = ?', [Number(id)]);
-  runSql('DELETE FROM tutorial_modules WHERE id = ?', [Number(id)]);
-  persistDb();
+  await knex('tutorial_lessons').where({ module_id: Number(id) }).del();
+  await knex('tutorial_modules').where({ id: Number(id) }).del();
   return { deleted: true };
 }
 
 async function reorderModules(orderedDbIds) {
-  await ensureDb();
-  (orderedDbIds || []).forEach((id, idx) => {
-    runSql('UPDATE tutorial_modules SET sort_order = ? WHERE id = ?', [idx + 1, Number(id)]);
-  });
-  persistDb();
+  const knex = await ensureDb();
+  const ids = orderedDbIds || [];
+  for (let idx = 0; idx < ids.length; idx++) {
+    await knex('tutorial_modules').where({ id: Number(ids[idx]) }).update({ sort_order: idx + 1 });
+  }
   return { reordered: true };
 }
 
 async function createLesson(data) {
-  await ensureDb();
+  const knex = await ensureDb();
   const modId = Number(data.moduleId);
-  const maxRow = queryOne('SELECT COALESCE(MAX(step_order), 0) AS mx FROM tutorial_lessons WHERE module_id = ?', [modId]);
-  const stepOrder = data.step ? Number(data.step) : (maxRow ? maxRow.mx : 0) + 1;
+  const maxRow = await knex('tutorial_lessons').where({ module_id: modId }).max('step_order as mx').first();
+  const stepOrder = data.step ? Number(data.step) : Number(maxRow?.mx || 0) + 1;
   const now = new Date().toISOString();
   const slug = data.slug || `lesson-${Date.now()}`;
   const t = data.title || {};
   const s = data.summary || {};
   const p = data.practice || {};
 
-  runSql(
-    `INSERT INTO tutorial_lessons (
-      module_id, slug, step_order,
-      title_bn, title_en, title_hi,
-      summary_bn, summary_en, summary_hi,
-      content_json, chart_json,
-      practice_bn, practice_en, practice_hi,
-      created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      modId,
-      slug,
-      stepOrder,
-      t.bn || t.en || 'New Lesson',
-      t.en || t.bn || 'New Lesson',
-      t.hi || t.en || 'New Lesson',
-      s.bn || '',
-      s.en || '',
-      s.hi || '',
-      JSON.stringify(data.sections || []),
-      JSON.stringify(data.chart || null),
-      String(data.videoUrl || '').trim(),
-      p.bn || '',
-      p.en || '',
-      p.hi || '',
-      now,
-      now,
-    ]
-  );
-  const created = queryOne('SELECT * FROM tutorial_lessons WHERE slug = ?', [slug]);
-  persistDb();
-  return formatLesson(created);
+  await knex('tutorial_lessons').insert({
+    module_id: modId,
+    slug,
+    step_order: stepOrder,
+    title_bn: t.bn || t.en || 'New Lesson',
+    title_en: t.en || t.bn || 'New Lesson',
+    title_hi: t.hi || t.en || 'New Lesson',
+    summary_bn: s.bn || '',
+    summary_en: s.en || '',
+    summary_hi: s.hi || '',
+    content_json: JSON.stringify(Array.isArray(data.sections) ? data.sections : []),
+    chart_json: JSON.stringify(data.chart || null),
+    video_url: String(data.videoUrl || ''),
+    practice_bn: p.bn || '',
+    practice_en: p.en || '',
+    practice_hi: p.hi || '',
+    created_at: now,
+    updated_at: now,
+  });
+  const row = await knex('tutorial_lessons').where({ slug }).first();
+  return formatLesson(row);
 }
 
 async function updateLesson(id, data) {
-  await ensureDb();
+  const knex = await ensureDb();
+  const existing = await knex('tutorial_lessons').where({ id: Number(id) }).first();
+  if (!existing) return null;
   const now = new Date().toISOString();
   const t = data.title || {};
   const s = data.summary || {};
   const p = data.practice || {};
-  runSql(
-    `UPDATE tutorial_lessons
-     SET module_id = COALESCE(?, module_id),
-         step_order = COALESCE(?, step_order),
-         title_bn = COALESCE(?, title_bn),
-         title_en = COALESCE(?, title_en),
-         title_hi = COALESCE(?, title_hi),
-         summary_bn = COALESCE(?, summary_bn),
-         summary_en = COALESCE(?, summary_en),
-         summary_hi = COALESCE(?, summary_hi),
-         content_json = COALESCE(?, content_json),
-         chart_json = COALESCE(?, chart_json),
-         video_url = COALESCE(?, video_url),
-         practice_bn = COALESCE(?, practice_bn),
-         practice_en = COALESCE(?, practice_en),
-         practice_hi = COALESCE(?, practice_hi),
-         updated_at = ?
-     WHERE id = ?`,
-    [
-      data.moduleId != null ? Number(data.moduleId) : null,
-      data.step != null ? Number(data.step) : null,
-      t.bn !== undefined ? t.bn : null,
-      t.en !== undefined ? t.en : null,
-      t.hi !== undefined ? t.hi : null,
-      s.bn !== undefined ? s.bn : null,
-      s.en !== undefined ? s.en : null,
-      s.hi !== undefined ? s.hi : null,
-      data.sections !== undefined ? JSON.stringify(data.sections) : null,
-      data.chart !== undefined ? JSON.stringify(data.chart) : null,
-      data.videoUrl !== undefined ? String(data.videoUrl || '').trim() : null,
-      p.bn !== undefined ? p.bn : null,
-      p.en !== undefined ? p.en : null,
-      p.hi !== undefined ? p.hi : null,
-      now,
-      Number(id),
-    ]
-  );
-  const updated = queryOne('SELECT * FROM tutorial_lessons WHERE id = ?', [Number(id)]);
-  persistDb();
-  return updated ? formatLesson(updated) : null;
+  const modId = data.moduleId ? Number(data.moduleId) : existing.module_id;
+  const stepOrder = data.step ? Number(data.step) : existing.step_order;
+
+  await knex('tutorial_lessons').where({ id: Number(id) }).update({
+    module_id: modId,
+    step_order: stepOrder,
+    title_bn: t.bn !== undefined ? t.bn : existing.title_bn,
+    title_en: t.en !== undefined ? t.en : existing.title_en,
+    title_hi: t.hi !== undefined ? t.hi : existing.title_hi,
+    summary_bn: s.bn !== undefined ? s.bn : existing.summary_bn,
+    summary_en: s.en !== undefined ? s.en : existing.summary_en,
+    summary_hi: s.hi !== undefined ? s.hi : existing.summary_hi,
+    content_json: data.sections !== undefined ? JSON.stringify(data.sections) : existing.content_json,
+    chart_json: data.chart !== undefined ? JSON.stringify(data.chart) : existing.chart_json,
+    video_url: data.videoUrl !== undefined ? String(data.videoUrl || '') : (existing.video_url || ''),
+    practice_bn: p.bn !== undefined ? p.bn : existing.practice_bn,
+    practice_en: p.en !== undefined ? p.en : existing.practice_en,
+    practice_hi: p.hi !== undefined ? p.hi : existing.practice_hi,
+    updated_at: now,
+  });
+  const updated = await knex('tutorial_lessons').where({ id: Number(id) }).first();
+  return formatLesson(updated);
 }
 
 async function deleteLesson(id) {
-  await ensureDb();
-  runSql('DELETE FROM tutorial_lessons WHERE id = ?', [Number(id)]);
-  persistDb();
+  const knex = await ensureDb();
+  await knex('tutorial_lessons').where({ id: Number(id) }).del();
   return { deleted: true };
 }
 
 async function reorderLessons(moduleId, orderedDbIds) {
-  await ensureDb();
-  (orderedDbIds || []).forEach((id, idx) => {
-    runSql('UPDATE tutorial_lessons SET step_order = ? WHERE id = ? AND module_id = ?', [
-      idx + 1,
-      Number(id),
-      Number(moduleId),
-    ]);
-  });
-  persistDb();
+  const knex = await ensureDb();
+  const ids = orderedDbIds || [];
+  for (let idx = 0; idx < ids.length; idx++) {
+    await knex('tutorial_lessons')
+      .where({ id: Number(ids[idx]), module_id: Number(moduleId) })
+      .update({ step_order: idx + 1 });
+  }
   return { reordered: true };
 }
 
+// =====================================================================
+//  Prediction Rules
+// =====================================================================
 async function getAllPredictionRules() {
-  await ensureDb();
-  let rows = queryAll('SELECT * FROM prediction_rules ORDER BY category ASC, id ASC');
-  if (!rows.length) {
-    seedPredictionRulesIfEmpty();
-    rows = queryAll('SELECT * FROM prediction_rules ORDER BY category ASC, id ASC');
-  }
+  const knex = await ensureDb();
+  const rows = await knex('prediction_rules').orderBy('category', 'asc').orderBy('id', 'asc');
   return rows.map((r) => {
-    let parsed = {};
-    try {
-      parsed = JSON.parse(r.data_json || '{}');
-    } catch {}
+    let data = {};
+    try { data = JSON.parse(r.data_json || '{}'); } catch {}
     return {
       id: r.id,
       category: r.category,
       ruleKey: r.rule_key,
       title: r.title,
       isSystem: Boolean(r.is_system),
-      data: parsed,
+      data,
       updatedAt: r.updated_at,
     };
   });
 }
 
 async function updatePredictionRule(id, payload) {
-  await ensureDb();
-  const existing = queryOne('SELECT * FROM prediction_rules WHERE id = ?', [Number(id)]);
+  const knex = await ensureDb();
+  const existing = await knex('prediction_rules').where({ id: Number(id) }).first();
   if (!existing) return null;
-  const curData = JSON.parse(existing.data_json || '{}');
-  const nextData = { ...curData, ...(payload.data || payload) };
-  const nextTitle = payload.title || existing.title;
+
+  let curData = {};
+  try { curData = JSON.parse(existing.data_json || '{}'); } catch {}
+  const nextData = { ...curData, ...(payload.data || {}) };
+  if (populateRuleI18n(existing.category, nextData)) {
+    // auto-populated missing BN/HI translations
+  }
+  const nextTitle = payload.title !== undefined ? String(payload.title) : existing.title;
   const now = new Date().toISOString();
 
-  runSql('UPDATE prediction_rules SET title = ?, data_json = ?, updated_at = ? WHERE id = ?', [
-    nextTitle,
-    JSON.stringify(nextData),
-    now,
-    Number(id),
-  ]);
+  await knex('prediction_rules').where({ id: Number(id) }).update({
+    title: nextTitle,
+    data_json: JSON.stringify(nextData),
+    updated_at: now,
+  });
   applyPredictionRuleLive(existing.category, existing.rule_key, nextData);
-  persistDb();
-  const updated = queryOne('SELECT * FROM prediction_rules WHERE id = ?', [Number(id)]);
+  const updated = await knex('prediction_rules').where({ id: Number(id) }).first();
   return {
     id: updated.id,
     category: updated.category,
@@ -891,7 +523,9 @@ async function updatePredictionRule(id, payload) {
   };
 }
 
-
+// =====================================================================
+//  Export / Import CMS Bundle
+// =====================================================================
 async function exportAllCmsData() {
   await ensureDb();
   const tutorialModules = await getAllTutorials();
@@ -912,7 +546,7 @@ async function exportAllCmsData() {
 }
 
 async function importAllCmsData(payload = {}) {
-  await ensureDb();
+  const knex = await ensureDb();
   const now = new Date().toISOString();
   let modCount = 0;
   let lessonCount = 0;
@@ -920,123 +554,91 @@ async function importAllCmsData(payload = {}) {
 
   const mods = Array.isArray(payload.tutorialModules)
     ? payload.tutorialModules
-    : Array.isArray(payload.tutorials)
-    ? payload.tutorials
+    : Array.isArray(payload.modules)
+    ? payload.modules
     : [];
 
   for (let mIdx = 0; mIdx < mods.length; mIdx++) {
     const mod = mods[mIdx];
-    if (!mod || !mod.id) continue;
-    const slug = String(mod.id).trim();
-    const isSys = SYSTEM_MODULE_SLUGS.includes(slug) || mod.isSystem ? 1 : 0;
+    const slug = mod.id || mod.slug || `mod-${Date.now()}-${mIdx}`;
     const t = mod.title || {};
-    const existingMod = queryOne('SELECT id FROM tutorial_modules WHERE slug = ?', [slug]);
-    let modDbId;
+    const isSys = SYSTEM_MODULE_SLUGS.includes(slug) || mod.isSystem ? 1 : 0;
+    const existingMod = await knex('tutorial_modules').where({ slug }).first('id');
+
+    let modId;
     if (existingMod) {
-      modDbId = existingMod.id;
-      runSql(
-        `UPDATE tutorial_modules
-         SET sort_order = ?, is_system = ?, title_bn = ?, title_en = ?, title_hi = ?, updated_at = ?
-         WHERE id = ?`,
-        [
-          mod.sortOrder || mIdx + 1,
-          isSys,
-          t.bn || t.en || slug,
-          t.en || t.bn || slug,
-          t.hi || t.en || slug,
-          now,
-          modDbId,
-        ]
-      );
+      modId = existingMod.id;
+      await knex('tutorial_modules').where({ id: modId }).update({
+        sort_order: mod.sortOrder || mIdx + 1,
+        is_system: isSys,
+        title_bn: t.bn || '',
+        title_en: t.en || '',
+        title_hi: t.hi || '',
+        updated_at: now,
+      });
     } else {
-      runSql(
-        `INSERT INTO tutorial_modules (slug, sort_order, is_system, title_bn, title_en, title_hi, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          slug,
-          mod.sortOrder || mIdx + 1,
-          isSys,
-          t.bn || t.en || slug,
-          t.en || t.bn || slug,
-          t.hi || t.en || slug,
-          now,
-          now,
-        ]
-      );
-      const inserted = queryOne('SELECT id FROM tutorial_modules WHERE slug = ?', [slug]);
-      modDbId = inserted ? inserted.id : null;
+      await knex('tutorial_modules').insert({
+        slug,
+        sort_order: mod.sortOrder || mIdx + 1,
+        is_system: isSys,
+        title_bn: t.bn || t.en || 'Module',
+        title_en: t.en || t.bn || 'Module',
+        title_hi: t.hi || t.en || 'Module',
+        created_at: now,
+        updated_at: now,
+      });
+      const row = await knex('tutorial_modules').where({ slug }).first('id');
+      modId = row.id;
     }
-    if (!modDbId) continue;
     modCount++;
 
     const lessons = Array.isArray(mod.lessons) ? mod.lessons : [];
     for (let lIdx = 0; lIdx < lessons.length; lIdx++) {
       const les = lessons[lIdx];
-      if (!les || !les.id) continue;
-      const lSlug = String(les.id).trim();
+      const lSlug = les.id || les.slug || `lesson-${Date.now()}-${mIdx}-${lIdx}`;
       const lt = les.title || {};
       const ls = les.summary || {};
       const lp = les.practice || {};
-      const existingLes = queryOne('SELECT id FROM tutorial_lessons WHERE slug = ?', [lSlug]);
+      const existingLes = await knex('tutorial_lessons').where({ slug: lSlug }).first('id');
+
       if (existingLes) {
-        runSql(
-          `UPDATE tutorial_lessons
-           SET module_id = ?, step_order = ?,
-               title_bn = ?, title_en = ?, title_hi = ?,
-               summary_bn = ?, summary_en = ?, summary_hi = ?,
-               content_json = ?, chart_json = ?, video_url = ?,
-               practice_bn = ?, practice_en = ?, practice_hi = ?,
-               updated_at = ?
-           WHERE id = ?`,
-          [
-            modDbId,
-            les.step || lIdx + 1,
-            lt.bn || lt.en || lSlug,
-            lt.en || lt.bn || lSlug,
-            lt.hi || lt.en || lSlug,
-            ls.bn || '',
-            ls.en || '',
-            ls.hi || '',
-            JSON.stringify(les.sections || []),
-            JSON.stringify(les.chart || null),
-            String(les.videoUrl || '').trim(),
-            lp.bn || '',
-            lp.en || '',
-            lp.hi || '',
-            now,
-            existingLes.id,
-          ]
-        );
+        await knex('tutorial_lessons').where({ id: existingLes.id }).update({
+          module_id: modId,
+          step_order: les.step || lIdx + 1,
+          title_bn: lt.bn || '',
+          title_en: lt.en || '',
+          title_hi: lt.hi || '',
+          summary_bn: ls.bn || '',
+          summary_en: ls.en || '',
+          summary_hi: ls.hi || '',
+          content_json: JSON.stringify(les.sections || []),
+          chart_json: JSON.stringify(les.chart || null),
+          video_url: String(les.videoUrl || ''),
+          practice_bn: lp.bn || '',
+          practice_en: lp.en || '',
+          practice_hi: lp.hi || '',
+          updated_at: now,
+        });
       } else {
-        runSql(
-          `INSERT INTO tutorial_lessons (
-            module_id, slug, step_order,
-            title_bn, title_en, title_hi,
-            summary_bn, summary_en, summary_hi,
-            content_json, chart_json, video_url,
-            practice_bn, practice_en, practice_hi,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            modDbId,
-            lSlug,
-            les.step || lIdx + 1,
-            lt.bn || lt.en || lSlug,
-            lt.en || lt.bn || lSlug,
-            lt.hi || lt.en || lSlug,
-            ls.bn || '',
-            ls.en || '',
-            ls.hi || '',
-            JSON.stringify(les.sections || []),
-            JSON.stringify(les.chart || null),
-            String(les.videoUrl || '').trim(),
-            lp.bn || '',
-            lp.en || '',
-            lp.hi || '',
-            now,
-            now,
-          ]
-        );
+        await knex('tutorial_lessons').insert({
+          module_id: modId,
+          slug: lSlug,
+          step_order: les.step || lIdx + 1,
+          title_bn: lt.bn || lt.en || 'Lesson',
+          title_en: lt.en || lt.bn || 'Lesson',
+          title_hi: lt.hi || lt.en || 'Lesson',
+          summary_bn: ls.bn || '',
+          summary_en: ls.en || '',
+          summary_hi: ls.hi || '',
+          content_json: JSON.stringify(les.sections || []),
+          chart_json: JSON.stringify(les.chart || null),
+          video_url: String(les.videoUrl || ''),
+          practice_bn: lp.bn || '',
+          practice_en: lp.en || '',
+          practice_hi: lp.hi || '',
+          created_at: now,
+          updated_at: now,
+        });
       }
       lessonCount++;
     }
@@ -1044,55 +646,854 @@ async function importAllCmsData(payload = {}) {
 
   const rules = Array.isArray(payload.predictionRules) ? payload.predictionRules : [];
   for (const r of rules) {
-    if (!r || !r.category || r.ruleKey === undefined) continue;
-    const cat = String(r.category);
-    const key = String(r.ruleKey);
+    if (!r.category || !r.ruleKey) continue;
     const dataObj = r.data || {};
-    const title = r.title || `${cat}: ${key}`;
-    const existingRule = queryOne(
-      'SELECT id FROM prediction_rules WHERE category = ? AND rule_key = ?',
-      [cat, key]
-    );
+    populateRuleI18n(r.category, dataObj);
+    const existingRule = await knex('prediction_rules')
+      .where({ category: r.category, rule_key: String(r.ruleKey) })
+      .first('id');
     if (existingRule) {
-      runSql('UPDATE prediction_rules SET title = ?, data_json = ?, updated_at = ? WHERE id = ?', [
-        title,
-        JSON.stringify(dataObj),
-        now,
-        existingRule.id,
-      ]);
+      await knex('prediction_rules').where({ id: existingRule.id }).update({
+        title: r.title || `${r.category}: ${r.ruleKey}`,
+        data_json: JSON.stringify(dataObj),
+        updated_at: now,
+      });
     } else {
-      runSql(
-        'INSERT INTO prediction_rules (category, rule_key, title, is_system, data_json, updated_at) VALUES (?, ?, ?, 1, ?, ?)',
-        [cat, key, title, JSON.stringify(dataObj), now]
-      );
+      await knex('prediction_rules').insert({
+        category: r.category,
+        rule_key: String(r.ruleKey),
+        title: r.title || `${r.category}: ${r.ruleKey}`,
+        is_system: 1,
+        data_json: JSON.stringify(dataObj),
+        updated_at: now,
+      });
     }
-    applyPredictionRuleLive(cat, key, dataObj);
+    applyPredictionRuleLive(r.category, String(r.ruleKey), dataObj);
     ruleCount++;
   }
 
-  persistDb();
-  return { modules: modCount, lessons: lessonCount, predictionRules: ruleCount };
+  return { imported: { modules: modCount, lessons: lessonCount, predictionRules: ruleCount } };
+}
+
+function getCustomI18n() {
+  return CUSTOM_I18N;
+}
+
+// =====================================================================
+//  CMS Pages (SSR / SEO)
+// =====================================================================
+async function getAllCmsPages() {
+  const knex = await ensureDb();
+  const rows = await knex('cms_pages').orderBy('slug', 'asc');
+  return rows.map((r) => {
+    let i18n = {};
+    try { i18n = JSON.parse(r.i18n_json || '{}'); } catch {}
+    return {
+      slug: r.slug,
+      routePath: r.route_path,
+      tabId: r.tab_id || '',
+      i18n,
+      updatedAt: r.updated_at,
+    };
+  });
+}
+
+async function getCmsPageByRoute(routePath) {
+  const knex = await ensureDb();
+  const clean = String(routePath || '/').replace(/\/+$/, '') || '/';
+  const r = await knex('cms_pages').where({ route_path: clean }).first();
+  if (!r) return null;
+  let i18n = {};
+  try { i18n = JSON.parse(r.i18n_json || '{}'); } catch {}
+  return {
+    slug: r.slug,
+    routePath: r.route_path,
+    tabId: r.tab_id || '',
+    i18n,
+    updatedAt: r.updated_at,
+  };
+}
+
+async function updateCmsPage(slug, payload) {
+  const knex = await ensureDb();
+  const existing = await knex('cms_pages').where({ slug: String(slug) }).first();
+  if (!existing) return null;
+  let curI18n = {};
+  try { curI18n = JSON.parse(existing.i18n_json || '{}'); } catch {}
+  const nextI18n = { ...curI18n, ...(payload.i18n || {}) };
+  const now = new Date().toISOString();
+  await knex('cms_pages').where({ slug: String(slug) }).update({
+    i18n_json: JSON.stringify(nextI18n),
+    updated_at: now,
+  });
+  return {
+    slug: existing.slug,
+    routePath: existing.route_path,
+    tabId: existing.tab_id || '',
+    i18n: nextI18n,
+    updatedAt: now,
+  };
+}
+
+// =====================================================================
+//  App Settings (Site Settings & PDF Settings)
+// =====================================================================
+async function getSiteSettings() {
+  const knex = await ensureDb();
+  const row = await knex('app_settings').where({ key: 'site_settings' }).first('value');
+  if (row && row.value) {
+    try { return JSON.parse(row.value); } catch {}
+  }
+  return null;
+}
+
+async function saveSiteSettings(settings) {
+  const knex = await ensureDb();
+  const cur = (await getSiteSettings()) || {};
+  const incoming = { ...(settings || {}) };
+  if (incoming.smtpPass === '••••••••') {
+    incoming.smtpPass = cur.smtpPass || '';
+  }
+  const merged = { ...cur, ...incoming };
+  await knex('app_settings')
+    .insert({ key: 'site_settings', value: JSON.stringify(merged) })
+    .onConflict('key')
+    .merge();
+  return merged;
 }
 
 async function getPdfSettings() {
-  await ensureDb();
-  db.run(`CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT)`);
-  const res = db.exec(`SELECT value FROM app_settings WHERE key = 'pdf_book_settings'`);
-  if (res.length && res[0].values.length && res[0].values[0][0]) {
-    try {
-      return JSON.parse(res[0].values[0][0]);
-    } catch {}
+  const knex = await ensureDb();
+  const row = await knex('app_settings').where({ key: 'pdf_book_settings' }).first('value');
+  if (row && row.value) {
+    try { return JSON.parse(row.value); } catch {}
   }
   return null;
 }
 
 async function savePdfSettings(settings) {
-  await ensureDb();
-  db.run(`CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT)`);
-  const json = JSON.stringify(settings || {});
-  db.run(`INSERT OR REPLACE INTO app_settings (key, value) VALUES ('pdf_book_settings', ?)`, [json]);
-  persistDb();
+  const knex = await ensureDb();
+  await knex('app_settings')
+    .insert({ key: 'pdf_book_settings', value: JSON.stringify(settings || {}) })
+    .onConflict('key')
+    .merge();
   return settings;
+}
+
+// =====================================================================
+//  Sub-Users
+// =====================================================================
+async function listSubUsers() {
+  const knex = await ensureDb();
+  const rows = await knex('sub_users')
+    .select('id', 'username', 'display_name', 'role', 'permissions_json', 'is_active', 'created_at', 'updated_at')
+    .orderBy('id', 'asc');
+  return rows.map((r) => {
+    let permissions = {};
+    try { permissions = JSON.parse(r.permissions_json || '{}'); } catch {}
+    return {
+      id: r.id,
+      username: r.username,
+      displayName: r.display_name || r.username,
+      role: r.role || 'sub_admin',
+      permissions,
+      isActive: Boolean(r.is_active),
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    };
+  });
+}
+
+async function createSubUser({ username, displayName, password, role, permissions, isActive = true }) {
+  const knex = await ensureDb();
+  const uname = String(username || '').trim();
+  if (!uname || !password) throw new Error('Username and password are required.');
+  const existsMain = await knex('admin_config').where({ username: uname }).first('username');
+  const existsSub = await knex('sub_users').where({ username: uname }).first('id');
+  if (existsMain || existsSub) throw new Error('Username already exists.');
+
+  const { salt, hash } = hashPassword(String(password));
+  const now = new Date().toISOString();
+  await knex('sub_users').insert({
+    username: uname,
+    display_name: String(displayName || uname).trim(),
+    password_hash: hash,
+    salt,
+    role: String(role || 'sub_admin'),
+    permissions_json: JSON.stringify(permissions || {}),
+    is_active: isActive ? 1 : 0,
+    created_at: now,
+    updated_at: now,
+  });
+  const created = await knex('sub_users')
+    .where({ username: uname })
+    .first('id', 'username', 'display_name', 'role', 'permissions_json', 'is_active', 'created_at', 'updated_at');
+  return {
+    id: created.id,
+    username: created.username,
+    displayName: created.display_name,
+    role: created.role,
+    permissions: JSON.parse(created.permissions_json || '{}'),
+    isActive: Boolean(created.is_active),
+    createdAt: created.created_at,
+    updatedAt: created.updated_at,
+  };
+}
+
+async function updateSubUser(id, payload = {}) {
+  const knex = await ensureDb();
+  const existing = await knex('sub_users').where({ id: Number(id) }).first();
+  if (!existing) return null;
+  const now = new Date().toISOString();
+  let hash = existing.password_hash;
+  let salt = existing.salt;
+  if (payload.password && String(payload.password).trim()) {
+    const res = hashPassword(String(payload.password));
+    hash = res.hash;
+    salt = res.salt;
+  }
+  const permsJson = payload.permissions !== undefined ? JSON.stringify(payload.permissions || {}) : existing.permissions_json;
+  const isActive = payload.isActive !== undefined ? (payload.isActive ? 1 : 0) : existing.is_active;
+  const displayName = payload.displayName !== undefined ? String(payload.displayName).trim() : existing.display_name;
+  const role = payload.role !== undefined ? String(payload.role) : existing.role;
+
+  await knex('sub_users').where({ id: Number(id) }).update({
+    display_name: displayName,
+    password_hash: hash,
+    salt,
+    role,
+    permissions_json: permsJson,
+    is_active: isActive,
+    updated_at: now,
+  });
+  await knex('admin_sessions').where({ username: existing.username }).update({ role, permissions_json: permsJson });
+  if (!isActive) {
+    await knex('admin_sessions').where({ username: existing.username }).del();
+  }
+  return {
+    id: existing.id,
+    username: existing.username,
+    displayName,
+    role,
+    permissions: JSON.parse(permsJson || '{}'),
+    isActive: Boolean(isActive),
+    createdAt: existing.created_at,
+    updatedAt: now,
+  };
+}
+
+async function deleteSubUser(id) {
+  const knex = await ensureDb();
+  const existing = await knex('sub_users').where({ id: Number(id) }).first('username');
+  if (existing) {
+    await knex('admin_sessions').where({ username: existing.username }).del();
+    await knex('sub_users').where({ id: Number(id) }).del();
+  }
+  return { deleted: true };
+}
+
+// =====================================================================
+//  Bug Reports
+// =====================================================================
+function mapBugRow(r) {
+  return {
+    id: r.id,
+    title: r.title,
+    category: r.category,
+    comment: r.comment,
+    body: r.body,
+    appVersion: r.app_version,
+    platform: r.platform,
+    status: r.status || 'open',
+    githubIssueNumber: r.github_issue_number || null,
+    githubIssueUrl: r.github_issue_url || '',
+    githubStatus: r.github_status || 'pending',
+    githubError: r.github_error || '',
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+async function createBugReport({ title, category = 'bug', comment = '', body = '', appVersion = '', platform = '' }) {
+  const knex = await ensureDb();
+  const now = new Date().toISOString();
+  await knex('bug_reports').insert({
+    title: String(title || 'Bug Report').slice(0, 200),
+    category: String(category || 'bug').slice(0, 60),
+    comment: String(comment || ''),
+    body: String(body || ''),
+    app_version: String(appVersion || ''),
+    platform: String(platform || ''),
+    status: 'open',
+    github_status: 'pending',
+    created_at: now,
+    updated_at: now,
+  });
+  const row = await knex('bug_reports').orderBy('id', 'desc').first();
+  return row ? mapBugRow(row) : null;
+}
+
+async function listBugReports() {
+  const knex = await ensureDb();
+  const rows = await knex('bug_reports').orderBy('id', 'desc');
+  return rows.map(mapBugRow);
+}
+
+async function updateBugReport(id, payload = {}) {
+  const knex = await ensureDb();
+  const existing = await knex('bug_reports').where({ id: Number(id) }).first();
+  if (!existing) return null;
+  const now = new Date().toISOString();
+  await knex('bug_reports').where({ id: Number(id) }).update({
+    status: payload.status !== undefined ? String(payload.status) : existing.status,
+    github_issue_number: payload.githubIssueNumber !== undefined ? payload.githubIssueNumber : existing.github_issue_number,
+    github_issue_url: payload.githubIssueUrl !== undefined ? String(payload.githubIssueUrl || '') : existing.github_issue_url,
+    github_status: payload.githubStatus !== undefined ? String(payload.githubStatus || 'pending') : existing.github_status,
+    github_error: payload.githubError !== undefined ? String(payload.githubError || '') : existing.github_error,
+    updated_at: now,
+  });
+  const updated = await knex('bug_reports').where({ id: Number(id) }).first();
+  return updated ? mapBugRow(updated) : null;
+}
+
+async function deleteBugReport(id) {
+  const knex = await ensureDb();
+  await knex('bug_reports').where({ id: Number(id) }).del();
+  return { deleted: true };
+}
+
+// =====================================================================
+//  Public User Accounts & Device / Profile / Usage Analytics
+// =====================================================================
+async function registerAppUser({ username, displayName, email, phone, password, deviceId = '' }) {
+  const knex = await ensureDb();
+  const uname = String(username || '').trim();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPhone = String(phone || '').trim();
+  const cleanPass = String(password || '');
+  if (!uname || !cleanEmail || !cleanPhone || !cleanPass) {
+    throw new Error('Username, email, mobile number, and password are required.');
+  }
+  if (cleanPass.length < 6) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+  const dupUser = await knex('app_users').whereRaw('LOWER(username) = LOWER(?)', [uname]).first('id');
+  if (dupUser) throw new Error('Username already registered.');
+  const dupEmail = await knex('app_users').whereRaw('LOWER(email) = LOWER(?)', [cleanEmail]).first('id');
+  if (dupEmail) throw new Error('Email already registered.');
+
+  const { salt, hash } = hashPassword(cleanPass);
+  const now = new Date().toISOString();
+  await knex('app_users').insert({
+    username: uname,
+    display_name: String(displayName || uname).trim(),
+    email: cleanEmail,
+    phone: cleanPhone,
+    password_hash: hash,
+    salt,
+    device_id: String(deviceId || ''),
+    is_active: 1,
+    created_at: now,
+    last_login_at: now,
+  });
+  const created = await knex('app_users').whereRaw('LOWER(username) = LOWER(?)', [uname]).first();
+  const token = crypto.randomBytes(32).toString('hex');
+  await knex('app_user_sessions').insert({
+    token,
+    user_id: created.id,
+    device_id: String(deviceId || ''),
+    created_at: now,
+  });
+  return {
+    token,
+    user: {
+      id: created.id,
+      username: created.username,
+      displayName: created.display_name || created.username,
+      email: created.email,
+      phone: created.phone,
+      deviceId: created.device_id,
+      createdAt: created.created_at,
+    },
+  };
+}
+
+async function loginAppUser({ identifier, password, deviceId = '' }) {
+  const knex = await ensureDb();
+  const ident = String(identifier || '').trim();
+  const cleanPass = String(password || '');
+  if (!ident || !cleanPass) throw new Error('Username/Email/Phone and password are required.');
+  const user = await knex('app_users')
+    .whereRaw('LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) OR phone = ?', [ident, ident, ident])
+    .first();
+  if (!user || !user.is_active) throw new Error('Invalid credentials or account disabled.');
+  if (!verifyPassword(cleanPass, user.salt, user.password_hash)) {
+    throw new Error('Invalid credentials.');
+  }
+  const now = new Date().toISOString();
+  const nextDevice = String(deviceId || user.device_id || '');
+  await knex('app_users').where({ id: user.id }).update({ last_login_at: now, device_id: nextDevice });
+  const token = crypto.randomBytes(32).toString('hex');
+  await knex('app_user_sessions').insert({
+    token,
+    user_id: user.id,
+    device_id: nextDevice,
+    created_at: now,
+  });
+  return {
+    token,
+    user: {
+      id: user.id,
+      username: user.username,
+      displayName: user.display_name || user.username,
+      email: user.email,
+      phone: user.phone,
+      deviceId: nextDevice,
+      createdAt: user.created_at,
+    },
+  };
+}
+
+async function verifyAppUserToken(token) {
+  const knex = await ensureDb();
+  if (!token) return null;
+  const sess = await knex('app_user_sessions').where({ token: String(token) }).first();
+  if (!sess) return null;
+  const user = await knex('app_users').where({ id: sess.user_id }).first();
+  if (!user || !user.is_active) return null;
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.display_name || user.username,
+    email: user.email,
+    phone: user.phone,
+    deviceId: user.device_id,
+    createdAt: user.created_at,
+  };
+}
+
+async function logoutAppUser(token) {
+  const knex = await ensureDb();
+  if (!token) return;
+  await knex('app_user_sessions').where({ token: String(token) }).del();
+}
+
+async function toggleAppUserActive(id, isActive) {
+  const knex = await ensureDb();
+  await knex('app_users').where({ id: Number(id) }).update({ is_active: isActive ? 1 : 0 });
+  if (!isActive) {
+    await knex('app_user_sessions').where({ user_id: Number(id) }).del();
+  }
+  return { updated: true };
+}
+
+async function recordTrackingEvent({
+  deviceId = '',
+  platform = '',
+  userAgent = '',
+  ipAddress = '',
+  userId = null,
+  username = '',
+  eventType = 'usage',
+  feature = '',
+  profileName = '',
+  birthDate = '',
+  birthTime = '',
+  birthPlace = '',
+  viewType = '',
+  tabId = '',
+  details = {},
+}) {
+  const knex = await ensureDb();
+  const devId = String(deviceId || '').trim() || 'unknown-device';
+  const now = new Date().toISOString();
+  const existingDev = await knex('device_registry').where({ device_id: devId }).first();
+  if (existingDev) {
+    await knex('device_registry').where({ device_id: devId }).update({
+      platform: platform ? String(platform) : existingDev.platform,
+      user_agent: userAgent ? String(userAgent).slice(0, 250) : existingDev.user_agent,
+      ip_address: ipAddress ? String(ipAddress) : existingDev.ip_address,
+      last_seen_at: now,
+      total_events: Number(existingDev.total_events || 0) + 1,
+    });
+  } else {
+    await knex('device_registry').insert({
+      device_id: devId,
+      platform: String(platform || ''),
+      user_agent: String(userAgent || '').slice(0, 250),
+      ip_address: String(ipAddress || ''),
+      first_seen_at: now,
+      last_seen_at: now,
+      total_events: 1,
+    });
+  }
+
+  await knex('usage_events').insert({
+    device_id: devId,
+    user_id: userId ? Number(userId) : null,
+    username: String(username || ''),
+    event_type: String(eventType || 'usage'),
+    feature: String(feature || tabId || ''),
+    details_json: JSON.stringify(details || {}),
+    created_at: now,
+  });
+
+  if (profileName || viewType === 'user_profile') {
+    await knex('profile_views').insert({
+      device_id: devId,
+      user_id: userId ? Number(userId) : null,
+      username: String(username || ''),
+      profile_name: String(profileName || username || 'Profile'),
+      birth_date: String(birthDate || ''),
+      birth_time: String(birthTime || ''),
+      birth_place: String(birthPlace || ''),
+      view_type: String(viewType || 'kundali'),
+      tab_id: String(tabId || ''),
+      created_at: now,
+    });
+  }
+
+  // Cap usage_events table at maximum 100 latest activities
+  try {
+    const keepRows = await knex('usage_events').select('id').orderBy('id', 'desc').limit(100);
+    if (keepRows.length >= 100) {
+      const minKeepId = keepRows[keepRows.length - 1].id;
+      await knex('usage_events').where('id', '<', minKeepId).del();
+    }
+  } catch {}
+
+  return { recorded: true };
+}
+
+async function getAnalyticsDashboard() {
+  const knex = await ensureDb();
+  const users = (
+    await knex('app_users')
+      .select('id', 'username', 'display_name', 'email', 'phone', 'device_id', 'is_active', 'created_at', 'last_login_at')
+      .orderBy('id', 'desc')
+  ).map((u) => ({
+    id: u.id,
+    username: u.username,
+    displayName: u.display_name || u.username,
+    email: u.email,
+    phone: u.phone,
+    deviceId: u.device_id,
+    isActive: Boolean(u.is_active),
+    createdAt: u.created_at,
+    lastLoginAt: u.last_login_at,
+  }));
+
+  const devicesRaw = await knex('device_registry').orderBy('last_seen_at', 'desc');
+  const allProfileViews = await knex('profile_views').orderBy('id', 'desc').limit(500);
+  const allEvents = await knex('usage_events').orderBy('id', 'desc').limit(100);
+
+  const devices = devicesRaw.map((d) => {
+    const devUsers = users.filter((u) => u.deviceId === d.device_id);
+    const devProfiles = allProfileViews.filter((p) => p.device_id === d.device_id);
+    const devEvents = allEvents.filter((e) => e.device_id === d.device_id);
+    const uniqueProfiles = Array.from(new Set(devProfiles.map((p) => p.profile_name).filter(Boolean)));
+    const featureCounts = {};
+    devEvents.forEach((e) => {
+      const k = e.feature || e.event_type || 'other';
+      featureCounts[k] = (featureCounts[k] || 0) + 1;
+    });
+    return {
+      deviceId: d.device_id,
+      platform: d.platform,
+      userAgent: d.user_agent,
+      ipAddress: d.ip_address,
+      firstSeenAt: d.first_seen_at,
+      lastSeenAt: d.last_seen_at,
+      totalEvents: d.total_events,
+      linkedUsersCount: devUsers.length,
+      linkedUsers: devUsers.map((u) => ({ id: u.id, username: u.username, email: u.email, phone: u.phone })),
+      profileViewsCount: devProfiles.length,
+      uniqueProfilesCount: uniqueProfiles.length,
+      uniqueProfiles,
+      topFeatures: Object.entries(featureCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([feature, count]) => ({ feature, count })),
+    };
+  });
+
+  const featureMap = {};
+  allEvents.forEach((e) => {
+    const k = e.feature || e.event_type || 'other';
+    featureMap[k] = (featureMap[k] || 0) + 1;
+  });
+  const featureBreakdown = Object.entries(featureMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([feature, count]) => ({ feature, count }));
+
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const activeTodayDevices = devicesRaw.filter((d) => String(d.last_seen_at || '').startsWith(todayPrefix)).length;
+
+  return {
+    summary: {
+      totalUsers: users.length,
+      totalDevices: devicesRaw.length,
+      activeTodayDevices,
+      totalProfileViews: allProfileViews.length,
+      totalEvents: devicesRaw.reduce((s, d) => s + (d.total_events || 0), 0),
+    },
+    users,
+    devices,
+    profileViews: allProfileViews.map((p) => ({
+      id: p.id,
+      deviceId: p.device_id,
+      userId: p.user_id,
+      username: p.username,
+      profileName: p.profile_name,
+      birthDate: p.birth_date,
+      birthTime: p.birth_time,
+      birthPlace: p.birth_place,
+      viewType: p.view_type,
+      tabId: p.tab_id,
+      createdAt: p.created_at,
+    })),
+    adminSubUsers: await listSubUsers(),
+    recentEvents: allEvents.slice(0, 100).map((e) => {
+      let details = {};
+      try { details = JSON.parse(e.details_json || '{}'); } catch {}
+      return {
+        id: e.id,
+        deviceId: e.device_id,
+        userId: e.user_id,
+        username: e.username,
+        eventType: e.event_type,
+        feature: e.feature,
+        details,
+        createdAt: e.created_at,
+      };
+    }),
+    featureBreakdown,
+  };
+}
+
+async function getDeviceHistory(deviceId) {
+  const knex = await ensureDb();
+  const devId = String(deviceId || '');
+  const device = await knex('device_registry').where({ device_id: devId }).first();
+  if (!device) return null;
+  const users = await knex('app_users')
+    .select('id', 'username', 'display_name', 'email', 'phone', 'is_active', 'created_at', 'last_login_at')
+    .where({ device_id: devId })
+    .orderBy('id', 'desc');
+  const profiles = await knex('profile_views').where({ device_id: devId }).orderBy('id', 'desc').limit(200);
+  const events = await knex('usage_events').where({ device_id: devId }).orderBy('id', 'desc').limit(300);
+
+  return {
+    device: {
+      deviceId: device.device_id,
+      platform: device.platform,
+      userAgent: device.user_agent,
+      ipAddress: device.ip_address,
+      firstSeenAt: device.first_seen_at,
+      lastSeenAt: device.last_seen_at,
+      totalEvents: device.total_events,
+    },
+    users: users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      displayName: u.display_name || u.username,
+      email: u.email,
+      phone: u.phone,
+      isActive: Boolean(u.is_active),
+      createdAt: u.created_at,
+      lastLoginAt: u.last_login_at,
+    })),
+    profiles: profiles.map((p) => ({
+      id: p.id,
+      username: p.username,
+      profileName: p.profile_name,
+      birthDate: p.birth_date,
+      birthTime: p.birth_time,
+      birthPlace: p.birth_place,
+      viewType: p.view_type,
+      tabId: p.tab_id,
+      createdAt: p.created_at,
+    })),
+    events: events.map((e) => {
+      let details = {};
+      try { details = JSON.parse(e.details_json || '{}'); } catch {}
+      return {
+        id: e.id,
+        username: e.username,
+        eventType: e.event_type,
+        feature: e.feature,
+        details,
+        createdAt: e.created_at,
+      };
+    }),
+  };
+}
+
+
+async function getAdminOverviewStats() {
+  const knex = await ensureDb();
+  const [
+    pagesRow,
+    rulesRow,
+    modsRow,
+    lessonsRow,
+    appUsersRow,
+    subUsersRow,
+    devicesRow,
+    profilesRow,
+    bugsRow,
+    openBugsRow,
+    pdfsRow,
+  ] = await Promise.all([
+    knex('cms_pages').count('* as cnt').first(),
+    knex('prediction_rules').count('* as cnt').first(),
+    knex('tutorial_modules').count('* as cnt').first(),
+    knex('tutorial_lessons').count('* as cnt').first(),
+    knex('app_users').count('* as cnt').first(),
+    knex('sub_users').count('* as cnt').first(),
+    knex('device_registry').count('* as cnt').first(),
+    knex('profile_views').count('* as cnt').first(),
+    knex('bug_reports').count('* as cnt').first(),
+    knex('bug_reports').whereNot({ status: 'resolved' }).count('* as cnt').first(),
+    knex('usage_events').where({ event_type: 'pdf_generated' }).count('* as cnt').first(),
+  ]);
+
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const allDevices = await knex('device_registry').select('last_seen_at', 'total_events');
+  const activeTodayDevices = allDevices.filter((d) => String(d.last_seen_at || '').startsWith(todayPrefix)).length;
+  const totalEvents = allDevices.reduce((s, d) => s + Number(d.total_events || 0), 0);
+
+  const recentPdfsRaw = await knex('usage_events')
+    .where({ event_type: 'pdf_generated' })
+    .orderBy('id', 'desc')
+    .limit(8);
+  const recentPdfs = recentPdfsRaw.map((r) => {
+    let details = {};
+    try { details = JSON.parse(r.details_json || '{}'); } catch {}
+    return {
+      id: r.id,
+      nativeName: details.nativeName || r.username || 'Kundali',
+      bookLang: details.bookLang || 'bn',
+      bookTitle: details.bookTitle || '',
+      deviceId: r.device_id,
+      createdAt: r.created_at,
+    };
+  });
+
+  const recentBugs = (await knex('bug_reports').orderBy('id', 'desc').limit(5)).map((b) => ({
+    id: b.id,
+    title: b.title,
+    category: b.category,
+    status: b.status || 'open',
+    createdAt: b.created_at,
+  }));
+
+  const recentEvents = await knex('usage_events').orderBy('id', 'desc').limit(300);
+  const featureMap = {};
+  for (const ev of recentEvents) {
+    const k = ev.feature || ev.event_type || 'other';
+    featureMap[k] = (featureMap[k] || 0) + 1;
+  }
+  const topFeatures = Object.entries(featureMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([feature, count]) => ({ feature, count }));
+
+  const site = (await getSiteSettings()) || {};
+
+  const recentActivities = recentEvents.slice(0, 8).map((e) => ({
+    id: e.id,
+    username: e.username,
+    eventType: e.event_type,
+    feature: e.feature,
+    deviceId: e.device_id,
+    createdAt: e.created_at,
+  }));
+
+  return {
+    counts: {
+      pages: Number(pagesRow?.cnt || 0),
+      rules: Number(rulesRow?.cnt || 0),
+      modules: Number(modsRow?.cnt || 0),
+      lessons: Number(lessonsRow?.cnt || 0),
+      registeredUsers: Number(appUsersRow?.cnt || 0),
+      subUsers: Number(subUsersRow?.cnt || 0),
+      devices: Number(devicesRow?.cnt || 0),
+      activeTodayDevices,
+      profileViews: Number(profilesRow?.cnt || 0),
+      pdfsGenerated: Number(pdfsRow?.cnt || 0),
+      totalEvents,
+      totalBugs: Number(bugsRow?.cnt || 0),
+      openBugs: Number(openBugsRow?.cnt || 0),
+    },
+    recentPdfs,
+    recentBugs,
+    topFeatures,
+    recentActivities,
+    system: {
+      smtpConfigured: Boolean(site.smtpHost && site.smtpPort),
+      dbDialect: dbConfig.dialect || 'sqlite',
+    },
+  };
+}
+
+
+async function resetAppUserPassword(id, newPassword) {
+  const knex = await ensureDb();
+  const cleanPass = String(newPassword || '');
+  if (cleanPass.length < 6) throw new Error('Password must be at least 6 characters.');
+  const user = await knex('app_users').where({ id: Number(id) }).first('id', 'username');
+  if (!user) throw new Error('User not found.');
+  const { salt, hash } = hashPassword(cleanPass);
+  await knex('app_users').where({ id: user.id }).update({ password_hash: hash, salt });
+  await knex('app_user_sessions').where({ user_id: user.id }).del();
+  return { reset: true, username: user.username };
+}
+
+async function createAppUserResetCode(identifier) {
+  const knex = await ensureDb();
+  const ident = String(identifier || '').trim();
+  if (!ident) throw new Error('Username, email, or mobile number is required.');
+  const user = await knex('app_users')
+    .whereRaw('LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) OR phone = ?', [ident, ident, ident])
+    .first('id', 'username', 'email', 'phone', 'is_active');
+  if (!user || !user.is_active) throw new Error('No active account found with that username, email, or phone.');
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const expiresAt = Date.now() + 15 * 60 * 1000;
+  await knex('app_settings')
+    .insert({
+      key: `user_reset_${user.id}`,
+      value: JSON.stringify({ code, expiresAt }),
+    })
+    .onConflict('key')
+    .merge();
+  return { user, code };
+}
+
+async function verifyAppUserResetCode(identifier, code, newPassword) {
+  const knex = await ensureDb();
+  const ident = String(identifier || '').trim();
+  const cleanCode = String(code || '').trim();
+  const cleanPass = String(newPassword || '');
+  if (!ident || !cleanCode || cleanPass.length < 6) {
+    throw new Error('Identifier, 6-digit code, and new password (min 6 chars) are required.');
+  }
+  const user = await knex('app_users')
+    .whereRaw('LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) OR phone = ?', [ident, ident, ident])
+    .first('id', 'username');
+  if (!user) throw new Error('Account not found.');
+  const row = await knex('app_settings').where({ key: `user_reset_${user.id}` }).first('value');
+  if (!row || !row.value) throw new Error('No reset code requested or code expired.');
+  let parsed = null;
+  try { parsed = JSON.parse(row.value); } catch {}
+  if (!parsed || parsed.code !== cleanCode || Date.now() > Number(parsed.expiresAt || 0)) {
+    throw new Error('Invalid or expired reset code.');
+  }
+  const { salt, hash } = hashPassword(cleanPass);
+  await knex('app_users').where({ id: user.id }).update({ password_hash: hash, salt });
+  await knex('app_user_sessions').where({ user_id: user.id }).del();
+  await knex('app_settings').where({ key: `user_reset_${user.id}` }).del();
+  return { reset: true, username: user.username };
 }
 
 module.exports = {
@@ -1101,6 +1502,7 @@ module.exports = {
   loginAdmin,
   verifyAdminToken,
   logoutAdmin,
+  changeAdminPassword,
   getAllTutorials,
   createModule,
   updateModule,
@@ -1117,4 +1519,29 @@ module.exports = {
   importAllCmsData,
   getPdfSettings,
   savePdfSettings,
+  getAllCmsPages,
+  getCmsPageByRoute,
+  updateCmsPage,
+  getSiteSettings,
+  saveSiteSettings,
+  listSubUsers,
+  createSubUser,
+  updateSubUser,
+  deleteSubUser,
+  createBugReport,
+  listBugReports,
+  updateBugReport,
+  deleteBugReport,
+  registerAppUser,
+  loginAppUser,
+  verifyAppUserToken,
+  logoutAppUser,
+  toggleAppUserActive,
+  resetAppUserPassword,
+  createAppUserResetCode,
+  verifyAppUserResetCode,
+  recordTrackingEvent,
+  getAnalyticsDashboard,
+  getDeviceHistory,
+  getAdminOverviewStats,
 };

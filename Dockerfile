@@ -8,12 +8,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci || npm install
+RUN npm ci || (rm -f package-lock.json && npm install --no-audit --no-fund)
 
-COPY vite.config.js index.html ./
+COPY vite.config.js index.html knexfile.js ./
 COPY public ./public
 COPY src ./src
 COPY server ./server
+COPY seeds ./seeds
 
 RUN npm run build
 RUN npm prune --omit=dev
@@ -26,12 +27,19 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3456 \
     HOST=0.0.0.0 \
-    ALLOW_CORS=true
+    ALLOW_CORS=true \
+    JYOTISH_DATA_DIR=/data
 
-COPY --from=builder /app/package*.json ./
+RUN mkdir -p /data
+
+COPY --from=builder /app/package*.json /app/knexfile.js ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/server ./server
+COPY --from=builder /app/seeds ./seeds
+COPY --from=builder /app/src/data ./src/data
 COPY --from=builder /app/dist ./dist
+
+VOLUME ["/data"]
 
 EXPOSE 3456
 

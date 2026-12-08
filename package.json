@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.0.76",
+  "version": "1.0.104",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -18,7 +18,9 @@
     "test": "node test/e2e-integrity.test.js && node test/kp-subtable.test.js && node test/kp-chart.test.js && node test/kp-timing.test.js && node test/kp-horary.test.js && node test/numerology-match.test.js",
     "test:ui": "npm run build && cross-env DBUS_SESSION_BUS_ADDRESS=/dev/null xvfb-run -a electron --no-sandbox --disable-gpu test/electron-kp-test.js",
     "mcp": "node server/mcp.js",
-    "start:web": "npm run build && node server/server.js"
+    "start:web": "npm run build && node server/server.js",
+    "db:migrate": "node server/db/cli.js migrate",
+    "db:seed": "node server/db/cli.js seed"
   },
   "dependencies": {
     "country-state-city": "^3.2.1",
@@ -29,7 +31,8 @@
     "react-dom": "^18.3.1",
     "sweph": "^2.10.3-8",
     "electron-updater": "^6.6.2",
-    "sql.js": "^1.12.0"
+    "sql.js": "^1.12.0",
+    "knex": "^3.1.0"
   },
   "devDependencies": {
     "@fontsource/noto-sans-bengali": "^5.2.5",
@@ -57,12 +60,15 @@
       "package.json",
       "build/icon.png",
       "src/data/**",
-      "seeds/**"
+      "seeds/**",
+      "knexfile.js"
     ],
     "asarUnpack": [
       "**/node_modules/sweph/**",
       "**/node_modules/sql.js/**",
-      "dist/**"
+      "dist/**",
+      "**/node_modules/knex/**",
+      "server/db/**"
     ],
     "mac": {
       "category": "public.app-category.lifestyle",

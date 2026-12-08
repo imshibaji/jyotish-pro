@@ -102,8 +102,12 @@ function renderSsrHtml({ baseHtml, modules, activeLesson, lang = 'bn', origin = 
   return html;
 }
 
-function buildSitemapXml(origin, modules) {
-  const urls = [`${origin}/`, `${origin}/tutorials`];
+function buildSitemapXml(origin, modules, cmsPages = []) {
+  const urlSet = new Set([`${origin}/`, `${origin}/tutorials`]);
+  for (const p of cmsPages || []) {
+    if (p && p.routePath) urlSet.add(`${origin}${p.routePath}`);
+  }
+  const urls = Array.from(urlSet);
   for (const m of modules || []) {
     for (const l of m.lessons || []) {
       urls.push(`${origin}/tutorials/${l.id}`);
@@ -127,4 +131,92 @@ function loadBaseHtml(staticDir) {
     .replace(/(href|src)="\.\//g, '$1="/');
 }
 
-module.exports = { renderSsrHtml, buildSitemapXml, loadBaseHtml };
+function renderPageSsrHtml({ origin, baseHtml, page, allPages = [], lang = 'bn' }) {
+  if (!page) return baseHtml;
+  const l = lang === 'hi' || lang === 'en' ? lang : 'bn';
+  const loc = (page.i18n && (page.i18n[l] || page.i18n.bn || page.i18n.en)) || {};
+  const title = loc.seoTitle || loc.heading || 'Jyotish Pro';
+  const desc = loc.metaDesc || loc.body || '';
+  const canonicalUrl = `${origin}${page.routePath || '/'}`;
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: title,
+    description: desc,
+    url: canonicalUrl,
+    inLanguage: l,
+  });
+
+  const seoHead = `
+  <title>${escHtml(title)}</title>
+  <meta name="description" content="${escHtml(desc)}" />
+  <link rel="canonical" href="${escHtml(canonicalUrl)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${escHtml(title)}" />
+  <meta property="og:description" content="${escHtml(desc)}" />
+  <meta property="og:url" content="${escHtml(canonicalUrl)}" />
+  <script type="application/ld+json">${jsonLd}</script>`;
+
+  const navLinks = (allPages || [])
+    .map((p) => {
+      const pl = (p.i18n && (p.i18n[l] || p.i18n.bn || p.i18n.en)) || {};
+      return `<li><a href="${escHtml(p.routePath)}">${escHtml(pl.heading || p.slug)}</a></li>`;
+    })
+    .join('');
+
+  const ssrBody = `<div id="ssr-seo-content" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+    <article>
+      <h1>${escHtml(loc.heading || title)}</h1>
+      <p>${escHtml(loc.body || desc)}</p>
+      <nav aria-label="Jyotish Navigation"><ul>${navLinks}<li><a href="/tutorials">Tutorials</a></li></ul></nav>
+    </article>
+  </div>`;
+
+  let out = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, '');
+  out = out.replace('</head>', `${seoHead}\n</head>`);
+  out = out.replace('<div id="root"></div>', `${ssrBody}<div id="root"></div>`);
+  return out;
+}
+
+function buildLlmsTxt(origin, cmsPages = [], modules = [], full = false) {
+  const lines = [
+    '# Jyotish Pro — Vedic Astrology, KP, Numerology & Matchmaking',
+    '',
+    '> Swiss Ephemeris powered Vedic (Parashari), Krishnamurti Paddhati (KP), Lo Shu Grid Numerology, Ashtakoot Matchmaking, and 12-Rashi Transit platform in Bengali, Hindi, and English.',
+    '',
+    '## Core Web Pages (SSR)',
+  ];
+  for (const p of cmsPages || []) {
+    const en = (p.i18n && (p.i18n.en || p.i18n.bn)) || {};
+    lines.push(`- [${en.seoTitle || en.heading || p.slug}](${origin}${p.routePath}): ${en.metaDesc || en.body || ''}`);
+    if (full && p.i18n) {
+      for (const lc of ['bn', 'hi']) {
+        if (p.i18n[lc]?.heading) {
+          lines.push(`  - (${lc.toUpperCase()}) ${p.i18n[lc].heading}: ${p.i18n[lc].metaDesc || ''}`);
+        }
+      }
+    }
+  }
+  lines.push('', '## Learning Academy & Tutorials');
+  for (const m of modules || []) {
+    const mTitle = (m.title && (m.title.en || m.title.bn)) || '';
+    for (const l of m.lessons || []) {
+      const lTitle = (l.title && (l.title.en || l.title.bn)) || l.id;
+      const lSum = (l.summary && (l.summary.en || l.summary.bn)) || '';
+      lines.push(`- [${mTitle} — ${lTitle}](${origin}/tutorials/${l.id}): ${lSum}`);
+    }
+  }
+  lines.push(
+    '',
+    '## Public API & MCP Endpoints',
+    `- [Horoscope & Life Report API](${origin}/api/life-report): Vedic chart, 16 Vargas, Dasha, Transits`,
+    `- [KP Astrology API](${origin}/api/kp): Placidus cusps, Sub-Lords, Significators, Horary (1-249)`,
+    `- [Numerology API](${origin}/api/numerology): Lo Shu Grid, Mulank, Bhagyank, Name & Business analysis`,
+    `- [Matchmaking API](${origin}/api/matchmaking): 36-point Ashtakoot, Manglik, KP & Lo Shu comparison`,
+    `- [Model Context Protocol (MCP)](${origin}/mcp): JSON-RPC 2.0 endpoint for AI agents`,
+    `- [Sitemap](${origin}/sitemap.xml)`,
+  );
+  return lines.join('\n') + '\n';
+}
+
+module.exports = { renderSsrHtml, renderPageSsrHtml, buildSitemapXml, buildLlmsTxt, loadBaseHtml };

@@ -49,12 +49,17 @@ export default function ContactView({ onExit }) {
   const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    fetch('/api/contact-info')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && d.success && d.info) setInfo(d.info);
-      })
-      .catch(() => {});
+    const load = () => {
+      fetch('/api/contact-info', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && d.success && d.info) setInfo(d.info);
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener('jyotish:site-settings-updated', load);
+    return () => window.removeEventListener('jyotish:site-settings-updated', load);
   }, []);
 
   const pickVal = (obj) => {

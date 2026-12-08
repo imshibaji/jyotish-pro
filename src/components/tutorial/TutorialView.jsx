@@ -5,8 +5,6 @@ import { TUTORIAL_MODULES } from '../../data/tutorials';
 import { MUTED } from '../../utils/constants';
 import NorthChart from '../common/NorthChart';
 import TutorialEditorModal from './TutorialEditorModal';
-import PredictionRulesManager from './PredictionRulesManager';
-import PdfBookMaker from './PdfBookMaker';
 import { parseVideoEmbed } from '../../utils/videoEmbed';
 
 const PROGRESS_KEY = 'jyotish.tutorialProgress.v1';
@@ -20,7 +18,7 @@ function loadCompleted() {
   }
 }
 
-export default function TutorialView({ onExit, adminUser, adminToken }) {
+export default function TutorialView({ onExit, onBackToAdmin, adminUser, adminToken }) {
   const { lang, tr, bn } = useI18n();
   const { tutorialSlug, setTutorialSlug } = useApp();
   const l = lang === 'bn' || lang === 'hi' ? lang : 'en';
@@ -41,7 +39,7 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
 
   const fetchTutorials = useCallback(async () => {
     try {
-      const res = await fetch('/api/tutorials');
+      const res = await fetch('/api/tutorials', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.success && Array.isArray(data.modules) && data.modules.length > 0) {
         setModules(data.modules);
@@ -56,6 +54,8 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
 
   useEffect(() => {
     fetchTutorials();
+    window.addEventListener('jyotish:tutorials-updated', fetchTutorials);
+    return () => window.removeEventListener('jyotish:tutorials-updated', fetchTutorials);
   }, [fetchTutorials]);
 
   const flatLessons = useMemo(() => {
@@ -163,8 +163,15 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
 
   const handleDeleteLesson = async (les) => {
     if (!les.dbId || !window.confirm(tr('এই অধ্যায়টি মুছে ফেলবেন?'))) return;
-    await fetch(`/api/tutorials/lessons/${les.dbId}`, { method: 'DELETE', headers: authHeaders });
+    setCmsNotice('');
+    const res = await fetch(`/api/tutorials/lessons/${les.dbId}`, { method: 'DELETE', headers: authHeaders });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      setCmsNotice(data.message || tr('মুছে ফেলা যায়নি।'));
+      return;
+    }
     await fetchTutorials();
+    setCmsNotice(tr('✓ অধ্যায় মুছে ফেলা হয়েছে।'));
   };
 
   const handleMoveLesson = async (mod, idx, dir) => {
@@ -172,26 +179,59 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
     const swapIdx = idx + dir;
     if (swapIdx < 0 || swapIdx >= arr.length) return;
     [arr[idx], arr[swapIdx]] = [arr[swapIdx], arr[idx]];
-    await fetch('/api/tutorials/lessons/reorder', {
+    setCmsNotice('');
+    const res = await fetch('/api/tutorials/lessons/reorder', {
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({ moduleId: mod.dbId, orderedIds: arr.map((x) => x.dbId) }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      setCmsNotice(data.message || tr('রিঅর্ডার করা যায়নি।'));
+      return;
+    }
     await fetchTutorials();
   };
 
   const handleCreateModule = async () => {
     if (!newModName.trim()) return;
-    await fetch('/api/tutorials/modules', {
+    setCmsNotice('');
+    const res = await fetch('/api/tutorials/modules', {
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({
         title: { bn: newModName.trim(), en: newModName.trim(), hi: newModName.trim() },
       }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      setCmsNotice(data.message || tr('মডিউল তৈরি করা যায়নি।'));
+      return;
+    }
     setNewModName('');
     setShowNewMod(false);
     await fetchTutorials();
+  };
+
+  const handleRenameModule = async (mod) => {
+    const curTitle = mod.title[l] || mod.title.en || '';
+    const nextName = window.prompt(tr('মডিউলের নতুন নাম দিন:'), curTitle);
+    if (!nextName || !nextName.trim()) return;
+    setCmsNotice('');
+    const res = await fetch(`/api/tutorials/modules/${mod.dbId}`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: { ...mod.title, [l]: nextName.trim() },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      setCmsNotice(data.message || tr('মডিউল আপডেট করা যায়নি।'));
+      return;
+    }
+    await fetchTutorials();
+    setCmsNotice(tr('✓ মডিউল আপডেট হয়েছে।'));
   };
 
   const handleMoveModule = async (idx, dir) => {
@@ -199,11 +239,17 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
     const swapIdx = idx + dir;
     if (swapIdx < 0 || swapIdx >= arr.length) return;
     [arr[idx], arr[swapIdx]] = [arr[swapIdx], arr[idx]];
-    await fetch('/api/tutorials/modules/reorder', {
+    setCmsNotice('');
+    const res = await fetch('/api/tutorials/modules/reorder', {
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({ orderedIds: arr.map((x) => x.dbId) }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      setCmsNotice(data.message || tr('রিঅর্ডার করা যায়নি।'));
+      return;
+    }
     await fetchTutorials();
   };
 
@@ -259,8 +305,15 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
 
   const handleDeleteModule = async (mod) => {
     if (!mod.dbId || !window.confirm(tr('এই মডিউল ও এর সব অধ্যায় মুছে ফেলবেন?'))) return;
-    await fetch(`/api/tutorials/modules/${mod.dbId}`, { method: 'DELETE', headers: authHeaders });
+    setCmsNotice('');
+    const res = await fetch(`/api/tutorials/modules/${mod.dbId}`, { method: 'DELETE', headers: authHeaders });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      setCmsNotice(data.message || tr('মডিউল মুছে ফেলা যায়নি।'));
+      return;
+    }
     await fetchTutorials();
+    setCmsNotice(tr('✓ মডিউল মুছে ফেলা হয়েছে।'));
   };
 
   return (
@@ -277,12 +330,16 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
             </p>
           </div>
           <button type="button" onClick={() => {
+            if (isAdmin && onBackToAdmin) {
+              onBackToAdmin();
+              return;
+            }
             if (/^https?:$/i.test(window.location.protocol) && window.location.pathname.startsWith('/tutorials')) {
               window.history.pushState({}, '', '/');
             }
             onExit();
           }} className="btn-ghost px-2.5 py-1 text-xs">
-            ← {tr('ফিরুন')}
+            ← {isAdmin && onBackToAdmin ? tr('অ্যাডমিন প্যানেল') : tr('ফিরুন')}
           </button>
         </div>
 
@@ -318,64 +375,8 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/80 p-0.5 dark:bg-slate-900/70">
-              <button
-                type="button"
-                onClick={() => setCmsTab('tutorials')}
-                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
-                  cmsTab === 'tutorials'
-                    ? 'bg-saffron-600 text-white'
-                    : 'text-stone-700 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
-              >
-                {tr('টিউটোরিয়াল')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCmsTab('predictions')}
-                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
-                  cmsTab === 'predictions'
-                    ? 'bg-saffron-600 text-white'
-                    : 'text-stone-700 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
-              >
-                {tr('প্রেডিকশন ডেটা')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCmsTab('pdf')}
-                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
-                  cmsTab === 'pdf'
-                    ? 'bg-saffron-600 text-white'
-                    : 'text-stone-700 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
-              >
-                PDF
-              </button>
-            </div>
-            <div className="flex items-center gap-1 pt-0.5">
-              <button
-                type="button"
-                onClick={handleExportCms}
-                className="flex-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                ⬇ {tr('এক্সপোর্ট')}
-              </button>
-              <button
-                type="button"
-                onClick={() => importInputRef.current && importInputRef.current.click()}
-                className="flex-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                ⬆ {tr('ইমপোর্ট')}
-              </button>
-              <input
-                ref={importInputRef}
-                type="file"
-                accept=".json,application/json"
-                className="hidden"
-                onChange={handleImportCms}
-              />
-            </div>
+
+
             {cmsNotice && (
               <div className="rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-slate-900 dark:text-emerald-400">
                 {cmsNotice}
@@ -435,12 +436,20 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
                     </button>
                     <button
                       type="button"
+                      onClick={() => handleRenameModule(mod)}
+                      className="rounded px-1 text-saffron-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/60"
+                      title={tr('মডিউল এডিট করুন')}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         setEditingLesson(null);
                         setDefaultModId(mod.dbId);
                         setEditorOpen(true);
                       }}
-                      className="rounded px-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-400"
+                      className="rounded px-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
                       title="Add lesson"
                     >
                       +
@@ -449,7 +458,7 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
                       <button
                         type="button"
                         onClick={() => handleDeleteModule(mod)}
-                        className="rounded px-1 text-rose-600 hover:bg-rose-100"
+                        className="rounded px-1 text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/60"
                         title="Delete module"
                       >
                         ✕
@@ -484,10 +493,34 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
                         </span>
                         <span className="leading-snug">{les.title[l] || les.title.en}{les.videoUrl ? ' ▶' : ''}</span>
                       </button>
-                      {isAdmin && les.dbId && !query && (
-                        <div className="flex flex-col text-[10px] opacity-70 group-hover:opacity-100">
-                          <button type="button" onClick={() => handleMoveLesson(mod, lIdx, -1)} className="hover:text-saffron-600">↑</button>
-                          <button type="button" onClick={() => handleMoveLesson(mod, lIdx, 1)} className="hover:text-saffron-600">↓</button>
+                      {isAdmin && les.dbId && (
+                        <div className="flex items-center gap-0.5 text-[10px] opacity-80 group-hover:opacity-100">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingLesson(les);
+                              setDefaultModId(mod.dbId);
+                              setEditorOpen(true);
+                            }}
+                            className="rounded px-1 text-saffron-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/60"
+                            title={tr('এডিট করুন')}
+                          >
+                            ✎
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLesson(les)}
+                            className="rounded px-1 text-rose-600 hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                            title={tr('মুছুন')}
+                          >
+                            ✕
+                          </button>
+                          {!query && (
+                            <div className="flex flex-col leading-none">
+                              <button type="button" onClick={() => handleMoveLesson(mod, lIdx, -1)} className="hover:text-saffron-600">↑</button>
+                              <button type="button" onClick={() => handleMoveLesson(mod, lIdx, 1)} className="hover:text-saffron-600">↓</button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -500,11 +533,7 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
       </aside>
 
       {/* RIGHT MAIN LESSON CONTENT OR PREDICTION RULES CMS */}
-      {isAdmin && cmsTab === 'pdf' ? (
-        <PdfBookMaker adminToken={adminToken} onOpenPredictions={() => setCmsTab('predictions')} />
-      ) : isAdmin && cmsTab === 'predictions' ? (
-        <PredictionRulesManager adminToken={adminToken} />
-      ) : !current ? (
+      {!current ? (
         <main className="flex w-full min-w-0 flex-1 flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm lg:h-full dark:border-slate-700 dark:bg-slate-900">
           <p className={`text-sm ${MUTED}`}>{tr('কোনো অধ্যায় পাওয়া যায়নি।')}</p>
           <button type="button" onClick={fetchTutorials} className="btn-primary mt-3 px-4 py-1.5 text-xs">

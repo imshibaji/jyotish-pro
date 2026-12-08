@@ -1,15 +1,18 @@
 import React from 'react';
 import { APP_META } from '../../config/appMeta';
 import { useI18n } from '../../context/I18nContext';
+import { useApp } from '../../context/AppContext';
+import { pickSiteI18n } from '../../utils/menuConfig';
 
 export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
-  const { tr } = useI18n();
+  const { lang, tr } = useI18n();
+  const { siteSettings } = useApp();
 
   const openWebsite = (e) => {
-    if (!APP_META.websiteUrl) return;
+    if (!((siteSettings && siteSettings.websiteUrl) || APP_META.websiteUrl)) return;
     if (typeof window !== 'undefined' && window.desktop && window.desktop.openExternal) {
       e.preventDefault();
-      window.desktop.openExternal(APP_META.websiteUrl);
+      window.desktop.openExternal(((siteSettings && siteSettings.websiteUrl) || APP_META.websiteUrl));
     }
   };
 
@@ -20,7 +23,7 @@ export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
           <span>
             © {APP_META.copyrightYear}{' '}
             <strong className="font-semibold text-[#2b1c04] dark:text-amber-100">
-              {APP_META.appName}
+              {pickSiteI18n(siteSettings, 'appNameI18n', 'appName', lang, APP_META.appName)}
             </strong>
             {' · '}
             {tr('সর্বস্বত্ব সংরক্ষিত')}
@@ -30,18 +33,18 @@ export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
             <span>
               {tr('ডেভেলপড বাই:')}{' '}
               <strong className="font-semibold text-[#2b1c04] dark:text-white">
-                {APP_META.developerName}
+                {pickSiteI18n(siteSettings, 'developerNameI18n', 'developerName', lang, APP_META.developerName)}
               </strong>
             </span>
-            {APP_META.websiteUrl && (
+            {((siteSettings && siteSettings.websiteUrl) || APP_META.websiteUrl) && (
               <a
-                href={APP_META.websiteUrl}
+                href={((siteSettings && siteSettings.websiteUrl) || APP_META.websiteUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={openWebsite}
                 className="font-semibold text-saffron-700 underline decoration-saffron-400/70 underline-offset-2 hover:text-saffron-600 dark:text-amber-300 dark:hover:text-amber-200"
               >
-                {APP_META.websiteLabel || APP_META.websiteUrl}
+                {(siteSettings && (siteSettings.websiteLabel || siteSettings.websiteUrl)) || APP_META.websiteLabel || APP_META.websiteUrl}
               </a>
             )}
           </span>

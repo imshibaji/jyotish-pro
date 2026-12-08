@@ -382,7 +382,7 @@ export default function PredictionRulesManager({ adminToken }) {
           className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
             onlyBlank
               ? 'bg-rose-600 text-white shadow-xs'
-              : 'border border-rose-300 bg-rose-50/70 text-rose-800 hover:bg-rose-100 dark:border-rose-700/60 dark:bg-rose-950/40 dark:text-rose-200'
+              : 'border border-rose-300 bg-rose-50/70 text-rose-800 hover:bg-rose-100 dark:border-rose-700/60 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-900/70'
           }`}
         >
           ⚠ {tr('শুধু ফাঁকা দেখান')} ({incompleteCount})

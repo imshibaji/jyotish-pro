@@ -297,3 +297,89 @@ module.exports = {
 - `POST /api/admin/login` — Authenticate and receive Bearer session token
 - `POST/PUT/DELETE /api/tutorials/modules` & `/api/tutorials/modules/reorder` (Admin Bearer token)
 - `POST/PUT/DELETE /api/tutorials/lessons` & `/api/tutorials/lessons/reorder` (Admin Bearer token)
+
+---
+
+## 10. Docker Deployment, Persistent Storage Volume & LLM SEO (`llms.txt`)
+
+When launching **Jyotish Pro** as a Web Application via Docker, the SQLite database (`tutorials.sqlite` — storing Admin CMS pages, Prediction Rules, Tutorials, and PDF Book Settings) **must** be mounted to a persistent volume at `/data` (`JYOTISH_DATA_DIR=/data`).
+
+### Recommended Launch (Docker Compose — Auto Volume)
+
+```bash
+docker compose up -d --build
+```
+
+`docker-compose.yml` automatically creates a named persistent volume `jyotish_data:/data` and sets `JYOTISH_DATA_DIR=/data`. Your database persists across container restarts, rebuilds, and updates.
+
+### Manual `docker run` with Persistent Storage
+
+```bash
+docker build -t jyotish-web .
+docker volume create jyotish_data
+docker run -d \
+  --name jyotish-web \
+  --restart unless-stopped \
+  -p 3456:3456 \
+  -e JYOTISH_DATA_DIR=/data \
+  -e JYOTISH_ADMIN_USER=admin \
+  -e JYOTISH_ADMIN_PASS=your-strong-password \
+  -v jyotish_data:/data \
+  jyotish-web
+```
+
+### Backup & Restore SQLite Database
+
+```bash
+# Backup database from Docker volume
+docker cp jyotish-web:/data/tutorials.sqlite ./tutorials-backup.sqlite
+
+# Restore database into Docker volume
+docker cp ./tutorials-backup.sqlite jyotish-web:/data/tutorials.sqlite
+docker restart jyotish-web
+```
+
+### Search Engine & AI/LLM Crawler Endpoints
+
+- **`/llms.txt`** (and `/lm.txt`) — Concise Markdown index for ChatGPT, Perplexity, Claude & Gemini crawlers
+- **`/llms-full.txt`** — Full multilingual (EN/BN/HI) LLM index of all SSR pages, tutorials, and APIs
+- **`/sitemap.xml`** — Dynamic XML sitemap covering all 19 SSR app routes and all tutorial lessons
+- **`/robots.txt`** — Explicit crawler permissions (`GPTBot`, `OAI-SearchBot`, `PerplexityBot`, `ClaudeBot`, `Google-Extended`, `*`)
+- **`/admin`** — Direct Admin CMS & PDF Book Maker portal
+
+---
+
+## 11. Knex.js Database, Migrations, Seeding & Dialect Switching
+
+All backend persistence, schema migrations, and initial data seeding in **Jyotish Pro** are managed via **Knex.js** (`knex`).
+
+### Default Database Engine (SQLite via `sql.js`)
+- By default, Knex uses a custom SQLite client (`server/db/sqlJsKnexClient.js`) powered by `sql.js` (WebAssembly SQLite), requiring **zero native C++ compilation** across macOS, Windows, Linux, Electron, and Docker.
+- Database file path: `JYOTISH_DATA_DIR/tutorials.sqlite` (defaults to `./data/tutorials.sqlite` locally or `/data/tutorials.sqlite` in Docker).
+
+### Directory Structure
+- `knexfile.js` — Root Knex configuration (development & production environments)
+- `server/db/config.js` — Central developer database configuration (`dialect`, `sqlite.dbPath`, `connectionString`)
+- `server/db/sqlJsKnexClient.js` — Custom Knex `Client_SQLite3` adapter for `sql.js`
+- `server/db/migrations/001_initial_schema.js` — Knex schema migrations for all 14 tables (`admin_config`, `admin_sessions`, `tutorial_modules`, `tutorial_lessons`, `prediction_rules`, `cms_pages`, `app_settings`, `sub_users`, `bug_reports`, `app_users`, `app_user_sessions`, `device_registry`, `profile_views`, `usage_events`)
+- `server/db/seeders/001_initial_seed.js` — Knex idempotent master seeder (Super Admin, Tutorials, Prediction Rules, SSR/SEO CMS Pages)
+- `server/db/index.js` — Auto-runs `knex.migrate.latest()` and `knex.seed.run()` on server startup
+- `server/db/cli.js` — CLI runner for manual migrations and seeds
+
+### Manual Knex CLI Commands
+```bash
+npm run db:migrate                # Run pending Knex migrations
+npm run db:seed                   # Run Knex seeders
+node server/db/cli.js status      # Check completed & pending migrations
+node server/db/cli.js rollback    # Rollback last migration batch
+```
+
+### Switching the Default Database Dialect (Developer Guide)
+To migrate from SQLite (`sql.js`) to PostgreSQL, MySQL, or `better-sqlite3` in the future:
+1. Install the target database driver (e.g., `npm install pg` or `npm install mysql2`).
+2. Update `dialect` in `server/db/config.js` (or set environment variables):
+```bash
+export JYOTISH_DB_DIALECT=pg
+export DATABASE_URL=postgres://user:password@localhost:5432/jyotish_pro
+```
+3. Run `npm run db:migrate && npm run db:seed` — all existing queries in `server/tutorialDb.js` use Knex QueryBuilder and work across dialects without rewriting SQL.

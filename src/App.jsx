@@ -16,11 +16,15 @@ import RashiTransitExplorer from './components/common/RashiTransitExplorer';
 import DeveloperModal from './components/modals/DeveloperModal';
 import BugReportModal from './components/modals/BugReportModal';
 import AdminLoginModal, { ADMIN_TOKEN_KEY } from './components/modals/AdminLoginModal';
+import UserAuthModal from './components/modals/UserAuthModal';
+import { getUserToken, setUserToken, trackUsage } from './utils/deviceTracker';
 import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
 import TutorialView from './components/tutorial/TutorialView';
 import ContactView from './components/contact/ContactView';
 import MantraSplash from './components/common/MantraSplash';
+import AdminDashboard from './components/admin/AdminDashboard';
+import { matchRoute } from './utils/routes';
 
 import ChartTab from './components/classic/ChartTab';
 import VargaTab from './components/classic/VargaTab';
@@ -394,47 +398,113 @@ function UpdateBanner() {
 function MainWorkspace() {
   const [devOpen, setDevOpen] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
 
   const [adminLoginOpen, setAdminLoginOpen] = useState(false);
-  const [adminAuth, setAdminAuth] = useState({ token: '', username: '' });
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [appUser, setAppUser] = useState(null);
+  useEffect(() => {
+    trackUsage({ eventType: 'app_open', feature: 'dashboard' });
+    const tok = getUserToken();
+    if (!tok) return;
+    fetch('/api/auth/me', { headers: { 'x-user-token': tok } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.success && d.user) setAppUser(d.user);
+        else setUserToken('');
+      })
+      .catch(() => {});
+  }, []);
+
+  const [adminAuth, setAdminAuth] = useState(() => {
+    try {
+      const t = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+      return { token: t, username: '', role: 'super_admin', permissions: {} };
+    } catch {
+      return { token: '', username: '', role: 'super_admin', permissions: {} };
+    }
+  });
+  const [adminAuthChecked, setAdminAuthChecked] = useState(false);
+  const { t, tr } = useI18n();
+  const { life, ask, kp, kpHorary, loading, activeTab, setTab, printMode, showRashiExplorer, setShowRashiExplorer, sidebarOpen, setSidebarOpen, tutorialOpen, setTutorialOpen } = useApp();
 
   useEffect(() => {
     const isAtAdminPath = typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname);
     try {
       const savedTok = localStorage.getItem(ADMIN_TOKEN_KEY);
       if (savedTok) {
-        fetch('/api/admin/me', { headers: { Authorization: `Bearer ${savedTok}` } })
+        fetch('/api/admin/me', { headers: { Authorization: `Bearer ${savedTok}` }, cache: 'no-store' })
           .then((r) => r.json())
           .then((d) => {
             if (d && d.authenticated) {
-              setAdminAuth({ token: savedTok, username: d.username });
-              if (isAtAdminPath) setTutorialOpen(true);
+              setAdminAuth({
+                token: savedTok,
+                username: d.username,
+                role: d.role || 'super_admin',
+                permissions: d.permissions || {},
+              });
+              if (isAtAdminPath) setAdminOpen(true);
             } else {
               localStorage.removeItem(ADMIN_TOKEN_KEY);
+              setAdminAuth({ token: '', username: '', role: 'super_admin', permissions: {} });
               if (isAtAdminPath) setAdminLoginOpen(true);
             }
           })
           .catch(() => {
-            if (isAtAdminPath) setAdminLoginOpen(true);
-          });
-      } else if (isAtAdminPath) {
-        setAdminLoginOpen(true);
+            if (isAtAdminPath) setAdminOpen(true);
+          })
+          .finally(() => setAdminAuthChecked(true));
+      } else {
+        setAdminAuthChecked(true);
+        if (isAtAdminPath) setAdminLoginOpen(true);
       }
     } catch {
+      setAdminAuthChecked(true);
       if (isAtAdminPath) setAdminLoginOpen(true);
     }
   }, []);
 
   useEffect(() => {
-    const onPopAdmin = () => {
-      if (/^\/admin(\/|$)/.test(window.location.pathname)) {
-        if (adminAuth.token) setTutorialOpen(true);
-        else setAdminLoginOpen(true);
+    const applyRoute = () => {
+      const p = window.location.pathname;
+      if (/^\/admin(\/|$)/.test(p)) {
+        setContactOpen(false);
+        setAiOpen(false);
+        setTutorialOpen(false);
+        if (adminAuth.token) setAdminOpen(true);
+        else if (adminAuthChecked) setAdminLoginOpen(true);
+        return;
+      }
+      const matched = matchRoute(p);
+      if (!matched) return;
+      setAdminOpen(false);
+      if (matched.view === 'contact') {
+        setContactOpen(true);
+        setAiOpen(false);
+        setTutorialOpen(false);
+      } else if (matched.view === 'ai') {
+        setContactOpen(false);
+        setTutorialOpen(false);
+        setAiOpen(true);
+      } else if (matched.view === 'rashi') {
+        setContactOpen(false);
+        setTutorialOpen(false);
+        setAiOpen(false);
+        setShowRashiExplorer(true);
+      } else if (matched.view === 'app') {
+        setContactOpen(false);
+        setTutorialOpen(false);
+        setAiOpen(false);
+        setShowRashiExplorer(false);
+        if (matched.tab) setTab(matched.tab, true);
       }
     };
-    window.addEventListener('popstate', onPopAdmin);
-    return () => window.removeEventListener('popstate', onPopAdmin);
-  }, [adminAuth.token]);
+    applyRoute();
+    window.addEventListener('popstate', applyRoute);
+    return () => window.removeEventListener('popstate', applyRoute);
+  }, [adminAuth.token, adminAuthChecked, setTab, setShowRashiExplorer]);
 
   const handleAdminLogout = async () => {
     try {
@@ -448,10 +518,7 @@ function MainWorkspace() {
     } catch {}
     setAdminAuth({ token: '', username: '' });
   };
-  const [aiOpen, setAiOpen] = useState(false);
-  const [contactOpen, setContactOpen] = useState(false);
-  const { t, tr } = useI18n();
-  const { life, ask, kp, kpHorary, loading, activeTab, printMode, showRashiExplorer, sidebarOpen, setSidebarOpen, tutorialOpen, setTutorialOpen } = useApp();
+
 
   const bannerText =
     printMode === 'kp' && kp ? kp.disclaimer : ask ? ask.disclaimer : '';
@@ -462,36 +529,92 @@ function MainWorkspace() {
         aiOpen={aiOpen}
         tutorialOpen={tutorialOpen}
         contactOpen={contactOpen}
+        adminOpen={adminOpen}
+        appUser={appUser}
+        onOpenAccount={() => setAccountOpen(true)}
+        onGoHome={() => {
+          setAiOpen(false);
+          setTutorialOpen(false);
+          setContactOpen(false);
+          setAdminOpen(false);
+          setShowRashiExplorer(false);
+          if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+            window.history.pushState({}, '', '/');
+          }
+        }}
         onOpenDev={() => setDevOpen(true)}
         onOpenBug={() => setBugOpen(true)}
         onOpenContact={() => {
           setAiOpen(false);
           setTutorialOpen(false);
-          setContactOpen((v) => !v);
+          setAdminOpen(false);
+          setContactOpen((v) => {
+            const next = !v;
+            if (typeof window !== 'undefined') window.history.pushState({}, '', next ? '/consultation' : '/');
+            return next;
+          });
         }}
         onOpenAi={() => {
           if (life) {
             setTutorialOpen(false);
             setContactOpen(false);
-            setAiOpen((v) => !v);
+            setAdminOpen(false);
+            setAiOpen((v) => {
+              const next = !v;
+              if (typeof window !== 'undefined') window.history.pushState({}, '', next ? '/ai-astrologer' : '/');
+              return next;
+            });
           }
         }}
         onCloseAi={() => setAiOpen(false)}
         onOpenTutorial={() => {
           setAiOpen(false);
           setContactOpen(false);
+          setAdminOpen(false);
           setTutorialOpen((v) => !v);
         }}
         onCloseTutorial={() => setTutorialOpen(false)}
       />
 
-      {contactOpen ? (
+      {adminOpen && adminAuth.token ? (
+        <AdminDashboard
+          adminUser={adminAuth.username}
+          adminToken={adminAuth.token}
+          adminRole={adminAuth.role}
+          adminPermissions={adminAuth.permissions}
+          onOpenTutorialsCms={() => {
+            setAdminOpen(false);
+            setTutorialOpen(true);
+          }}
+          onExit={() => {
+            setAdminOpen(false);
+            if (typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname)) {
+              window.history.pushState({}, '', '/');
+            }
+          }}
+          onLogout={() => {
+            handleAdminLogout();
+            setAdminOpen(false);
+            if (typeof window !== 'undefined') window.history.pushState({}, '', '/');
+          }}
+        />
+      ) : contactOpen ? (
         <ContactView onExit={() => setContactOpen(false)} />
       ) : tutorialOpen ? (
         <TutorialView
+          onBackToAdmin={
+            adminAuth.token
+              ? () => {
+                  setTutorialOpen(false);
+                  setAdminOpen(true);
+                }
+              : null
+          }
           onExit={() => {
             setTutorialOpen(false);
-            if (typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname)) {
+            if (adminAuth.token) {
+              setAdminOpen(true);
+            } else if (typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname)) {
               window.history.pushState({}, '', '/');
             }
           }}
@@ -592,20 +715,30 @@ function MainWorkspace() {
             )}
           </main>
         </div>
-        <Footer adminUser={adminAuth.username} onOpenAdminLogin={() => setAdminLoginOpen(true)} onAdminLogout={handleAdminLogout} />
         </>
       )}
+
+      <Footer adminUser={adminAuth.username} onOpenAdminLogin={() => setAdminLoginOpen(true)} onAdminLogout={handleAdminLogout} />
 
       <OfflineStatusPopup />
       <UpdateBanner />
 
       <BugReportModal open={bugOpen} onClose={() => setBugOpen(false)} />
+      <UserAuthModal
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        currentUser={appUser}
+        onAuthChange={setAppUser}
+      />
       <AdminLoginModal
         open={adminLoginOpen}
         onClose={() => setAdminLoginOpen(false)}
         onLoginSuccess={(info) => {
-          setAdminAuth({ token: info.token, username: info.username });
-          setTutorialOpen(true);
+          setAdminAuth({ token: info.token, username: info.username, role: info.role || 'super_admin', permissions: info.permissions || {} });
+          setTutorialOpen(false);
+          setContactOpen(false);
+          setAiOpen(false);
+          setAdminOpen(true);
           if (typeof window !== 'undefined' && !/^\/admin(\/|$)/.test(window.location.pathname)) {
             window.history.pushState({}, '', '/admin');
           }

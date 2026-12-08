@@ -75,7 +75,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="no-print space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-100px)] lg:self-start lg:overflow-y-auto">
+    <aside className="no-print space-y-4 lg:self-start">
       <form
         id="form"
         className="card space-y-3"

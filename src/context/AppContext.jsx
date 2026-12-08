@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getJSON, postJSON } from '../api/client';
 import { TABS } from '../utils/constants';
+import { pathForTab } from '../utils/routes';
 import { makeChartCacheKey, readChartCache, writeChartCache } from '../utils/chartCache';
+import { trackUsage } from '../utils/deviceTracker';
 import { useI18n } from './I18nContext';
 import { useTheme } from './ThemeContext';
 
@@ -47,6 +49,37 @@ export function AppProvider({ children }) {
   const [offlinePopup, setOfflinePopup] = useState(null);
   const [onlineSyncToast, setOnlineSyncToast] = useState('');
   const [usingCachedData, setUsingCachedData] = useState(null);
+  const [siteSettings, setSiteSettings] = useState({});
+  const [cmsPages, setCmsPages] = useState([]);
+
+  const refreshSiteSettings = useCallback(() => {
+    fetch('/api/site-settings', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.success && d.settings) setSiteSettings(d.settings);
+      })
+      .catch(() => {});
+  }, []);
+
+  const refreshCmsPages = useCallback(() => {
+    fetch('/api/cms-pages', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.success && Array.isArray(d.pages)) setCmsPages(d.pages);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshSiteSettings();
+    refreshCmsPages();
+    window.addEventListener('jyotish:site-settings-updated', refreshSiteSettings);
+    window.addEventListener('jyotish:cms-pages-updated', refreshCmsPages);
+    return () => {
+      window.removeEventListener('jyotish:site-settings-updated', refreshSiteSettings);
+      window.removeEventListener('jyotish:cms-pages-updated', refreshCmsPages);
+    };
+  }, [refreshSiteSettings, refreshCmsPages]);
   const dismissOfflinePopup = useCallback(() => setOfflinePopup(null), []);
   const [profiles, setProfiles] = useState(() => (hasDesktopProfiles ? [] : loadLocalProfiles()));
 
@@ -107,7 +140,7 @@ export function AppProvider({ children }) {
 
   const refreshTutorials = useCallback(async () => {
     try {
-      const res = await fetch('/api/tutorials');
+      const res = await fetch('/api/tutorials', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.success && Array.isArray(data.modules)) {
         setTutorialModules(data.modules);
@@ -407,6 +440,16 @@ export function AppProvider({ children }) {
         setAsk(askRes);
         setUsingCachedData(null);
         setOfflinePopup(null);
+        trackUsage({
+          eventType: 'chart_generated',
+          feature: 'vedic',
+          viewType: 'kundali',
+          tabId: 'chart',
+          profileName: d.name || d.place || 'Kundali',
+          birthDate: d.date || '',
+          birthTime: d.time || '',
+          birthPlace: d.place || '',
+        });
         writeChartCache(cacheKey, {
           asOf: lifeRes?.transits?.asOf || '',
           life: lifeRes,
@@ -555,6 +598,7 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     const onRulesUpdated = async () => {
+      try { localStorage.removeItem('jyotish.chartCache.v1'); } catch {}
       if (!params || !profileSnapshot) return;
       try {
         const [lifeRes, predRes, askRes] = await Promise.all([
@@ -665,12 +709,18 @@ export function AppProvider({ children }) {
   }, [numero, profileSnapshot, form, lang]);
 
   const setTab = useCallback(
-    (id) => {
+    (id, skipUrl = false) => {
       const entry = TABS.find(([tid]) => tid === id);
       const group = entry ? entry[2] : id.startsWith('kp-') ? 'kp' : 'classic';
       setActiveMode(group);
       setActiveTab(id);
       setLastTabByMode((prev) => ({ ...prev, [group]: id }));
+      if (!skipUrl && typeof window !== 'undefined' && !/^\/(admin|tutorials)/.test(window.location.pathname)) {
+        const nextPath = pathForTab(id);
+        if (nextPath && window.location.pathname !== nextPath) {
+          window.history.pushState({}, '', nextPath);
+        }
+      }
     },
     []
   );
@@ -689,6 +739,12 @@ export function AppProvider({ children }) {
           : 'chart';
       const nextTab = lastTabByMode[validMode] || fallback;
       setActiveTab(nextTab);
+      if (typeof window !== 'undefined' && !/^\/(admin|tutorials)/.test(window.location.pathname)) {
+        const nextPath = pathForTab(nextTab);
+        if (nextPath && window.location.pathname !== nextPath) {
+          window.history.pushState({}, '', nextPath);
+        }
+      }
     },
     [lastTabByMode]
   );
@@ -847,6 +903,9 @@ export function AppProvider({ children }) {
         dismissOfflinePopup,
         onlineSyncToast,
         usingCachedData,
+        siteSettings,
+        refreshSiteSettings,
+        cmsPages,
         compute,
         makePdf,
         buildPlaceParams,
