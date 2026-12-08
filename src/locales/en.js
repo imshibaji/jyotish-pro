@@ -1458,5 +1458,6 @@ window.LOCALES.en = {
     ["মন্ত্র শুনে প্রবেশ করুন", "Listen to Mantra & Enter"],
     ["প্রবেশ করুন", "Enter"],
     ["এড়িয়ে যান", "Skip"],
+    ["অ্যাপ ইনস্টল করুন", "Install App"],
   ],
 };

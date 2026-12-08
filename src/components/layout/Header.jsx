@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getCapturedBugs } from '../../utils/bugTracker';
+import { promptPwaInstall, subscribePwaInstall } from '../../utils/pwa';
 import logoImg from '../../assets/logo.png';
 import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -8,6 +9,9 @@ import { useApp } from '../../context/AppContext';
 export default function Header({ aiOpen, tutorialOpen, contactOpen, onOpenAi, onCloseAi, onOpenTutorial, onCloseTutorial, onOpenContact, onOpenDev, onOpenBug }) {
   const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [canInstallPwa, setCanInstallPwa] = useState(false);
+
+  useEffect(() => subscribePwaInstall(setCanInstallPwa), []);
 
   useEffect(() => {
     const sync = () => setBugCount(getCapturedBugs().length);
@@ -191,6 +195,17 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, onOpenAi, on
             KP PDF
           </button>
         </>
+      )}
+
+      {canInstallPwa && (
+        <button
+          id={mobile ? 'btn-pwa-install-mobile' : 'btn-pwa-install'}
+          type="button"
+          onClick={runAndClose(() => promptPwaInstall())}
+          className={`btn-primary py-1.5 text-xs font-bold ${mobile ? 'w-full justify-center' : 'py-1'}`}
+        >
+          ⬇ {tr('অ্যাপ ইনস্টল করুন')}
+        </button>
       )}
 
       <button

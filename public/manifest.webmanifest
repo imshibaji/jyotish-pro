@@ -1,0 +1,25 @@
+{
+  "name": "জ্যোতিষ — বৈদিক কুণ্ডলী ও ভবিষ্যৎফল",
+  "short_name": "জ্যোতিষ",
+  "description": "বৈদিক জ্যোতিষ, KP, সংখ্যাতত্ত্ব, ম্যাচমেকিং ও গোচর বিশ্লেষণ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161104",
+  "theme_color": "#b87e0c",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
