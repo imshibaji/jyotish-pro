@@ -4,17 +4,17 @@
 
 @theme {
   --font-bn: "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", system-ui, sans-serif;
-  --color-saffron-50: #fff7ed;
-  --color-saffron-100: #ffedd5;
-  --color-saffron-200: #fed7aa;
-  --color-saffron-300: #fdba74;
-  --color-saffron-400: #fb923c;
-  --color-saffron-500: #f97316;
-  --color-saffron-600: #ea580c;
-  --color-saffron-700: #c2410c;
-  --color-saffron-800: #9a3412;
-  --color-saffron-900: #7c2d12;
-  --color-saffron-950: #431407;
+  --color-saffron-50: #fbf6e8;
+  --color-saffron-100: #f5e9c8;
+  --color-saffron-200: #ebd396;
+  --color-saffron-300: #dfb760;
+  --color-saffron-400: #d49e2a;
+  --color-saffron-500: #c48814;
+  --color-saffron-600: #a66f09;
+  --color-saffron-700: #855706;
+  --color-saffron-800: #6b4508;
+  --color-saffron-900: #543608;
+  --color-saffron-950: #331f04;
 }
 
 /* ---------- ফন্ট (অফলাইনেও চলবে) ---------- */
@@ -26,28 +26,48 @@
 @font-face { font-family: "Noto Sans Bengali"; font-weight: 700; font-display: swap; src: url("./assets/fonts/noto-sans-bengali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
 @layer base {
-  html { font-family: var(--font-bn); }
-  body { @apply bg-stone-100 text-stone-800 antialiased; }
-  .dark body { @apply bg-slate-950 text-slate-100; }
+  html { font-family: var(--font-bn); overflow-x: hidden; }
+  body {
+    @apply overflow-x-hidden text-[#2b1c04] antialiased;
+    background-color: #f3e8ce;
+    background-image:
+      radial-gradient(at 12% 8%, rgba(223, 183, 96, 0.36) 0px, transparent 48%),
+      radial-gradient(at 88% 18%, rgba(212, 158, 42, 0.24) 0px, transparent 44%),
+      radial-gradient(at 50% 90%, rgba(235, 211, 150, 0.42) 0px, transparent 52%),
+      linear-gradient(135deg, #f4ead2 0%, #ecdfb9 50%, #f6edd7 100%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    @apply text-amber-50;
+    background-color: #161104;
+    background-image:
+      radial-gradient(at 15% 12%, rgba(212, 158, 42, 0.16) 0px, transparent 46%),
+      radial-gradient(at 85% 22%, rgba(166, 111, 9, 0.14) 0px, transparent 44%),
+      radial-gradient(at 50% 92%, rgba(133, 87, 6, 0.12) 0px, transparent 50%),
+      linear-gradient(135deg, #161104 0%, #1e1605 50%, #130e03 100%);
+    background-attachment: fixed;
+  }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { @apply rounded-full bg-stone-300; }
-  .dark ::-webkit-scrollbar-thumb { @apply bg-slate-700; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full bg-[#cfa954]/80; }
+  .dark ::-webkit-scrollbar-thumb { @apply bg-amber-700/75; }
 }
 
 @layer components {
-  .card { @apply rounded-2xl border border-stone-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900; }
-  .card-title { @apply mb-2 text-base font-bold text-stone-900 dark:text-white; }
-  .label { @apply mb-1 block text-xs font-semibold text-stone-600 dark:text-slate-300; }
-  .input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition focus:border-saffron-500 focus:ring-2 focus:ring-saffron-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-saffron-700/40; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 bg-saffron-600 text-white hover:bg-saffron-700 active:scale-[.98]; }
-  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border border-stone-300 bg-transparent text-stone-700 hover:bg-stone-100 dark:border-slate-600 dark:bg-slate-800/60 dark:text-slate-100 dark:hover:bg-slate-700; }
-  .tab { @apply whitespace-nowrap rounded-lg border border-transparent px-3 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-200/80 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:bg-slate-700; }
-  .tab-active { @apply border-saffron-500! bg-saffron-600! text-white! shadow-sm hover:bg-saffron-600! dark:border-saffron-400! dark:bg-saffron-500! dark:text-white! dark:hover:bg-saffron-500!; }
+  .card { @apply rounded-2xl border border-[#fff8e6]/85 bg-[#fbf5e6]/72 p-3 sm:p-4 shadow-[0_8px_28px_rgba(120,82,12,0.08)] ring-1 ring-[#caa350]/45 backdrop-blur-xl dark:border-amber-400/20 dark:bg-[#231a07]/72 dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] dark:ring-amber-500/15; }
+  .card-title { @apply mb-2 text-base font-bold text-[#2b1c04] dark:text-amber-100; }
+  .label { @apply mb-1 block text-xs font-semibold text-[#5c400d] dark:text-amber-200/90; }
+  .input { @apply w-full rounded-xl border border-[#cfa954]/80 bg-[#fffcf2]/78 px-3 py-2 text-sm text-[#2b1c04] backdrop-blur-sm outline-none transition focus:border-[#a66f09] focus:bg-[#fffdf6]/95 focus:ring-2 focus:ring-[#d49e2a]/35 dark:border-amber-600/50 dark:bg-[#2a200a]/75 dark:text-amber-50 dark:focus:border-yellow-400 dark:focus:bg-[#33260c]/90 dark:focus:ring-yellow-500/30; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 bg-gradient-to-r from-[#b87e0c] to-[#946104] text-white shadow-[0_4px_14px_rgba(148,97,4,0.28)] hover:from-[#a16c08] hover:to-[#7c5003] active:scale-[.98] dark:from-yellow-500 dark:to-amber-600 dark:text-stone-950 dark:shadow-[0_4px_16px_rgba(234,179,8,0.25)] dark:hover:from-yellow-400 dark:hover:to-amber-500; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border border-[#cfa954]/80 bg-[#f7edd6]/65 text-[#2b1c04] backdrop-blur-md hover:bg-[#efe0bc]/85 dark:border-amber-600/45 dark:bg-[#2a200a]/65 dark:text-amber-100 dark:hover:bg-amber-900/55; }
+  .tab { @apply whitespace-nowrap rounded-xl border border-transparent px-3 py-2 text-sm font-semibold text-[#3a2606] transition hover:bg-[#efe0bc]/75 dark:border-amber-800/40 dark:bg-[#2a200a]/60 dark:text-amber-100 dark:hover:bg-amber-900/50; }
+  .tab-active { @apply border-[#8f5d04]! bg-gradient-to-r! from-[#b87e0c]! to-[#946104]! text-white! shadow-[0_4px_12px_rgba(148,97,4,0.25)]! hover:from-[#a16c08]! hover:to-[#7c5003]! dark:border-yellow-300! dark:from-yellow-400! dark:to-amber-500! dark:text-stone-950!; }
   .chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-slate-300; }
-  .td { @apply px-3 py-2 text-sm; }
+  .th { @apply px-2 py-1.5 sm:px-3 sm:py-2 text-left text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-slate-300; }
+  .td { @apply px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
 /* ---------- প্রিন্ট / PDF ---------- */
@@ -63,7 +83,7 @@
 .print-all.print-only-classic .tab-panel[data-group="match"] { display: none !important; }
 .print-all .print-skip { display: none !important; }
 .print-all article, .print-all .rounded-xl, .print-all .rounded-lg, .print-all tr { break-inside: avoid; }
-.print-all .card { box-shadow: none; }
+.print-all .card { box-shadow: none; backdrop-filter: none !important; background: #ffffff !important; }
 .print-all aside { display: none !important; }
 .print-all #layout { display: block !important; }
 @media print { .no-print { display: none !important; } }

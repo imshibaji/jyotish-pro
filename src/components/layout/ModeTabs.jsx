@@ -16,7 +16,7 @@ export default function ModeTabs() {
   return (
     <div
       id="mode-tabs"
-      className="no-print grid grid-cols-2 gap-2 rounded-2xl border border-stone-200 bg-white p-1.5 sm:grid-cols-4 dark:border-slate-700 dark:bg-slate-900"
+      className="no-print grid grid-cols-2 gap-2 rounded-2xl border border-[#fff8e6]/80 bg-[#fbf5e6]/68 p-1.5 shadow-sm ring-1 ring-[#caa350]/40 backdrop-blur-xl sm:grid-cols-4 dark:border-amber-400/20 dark:bg-[#231a07]/68 dark:ring-amber-500/15"
     >
       {MODES.map((m) => (
         <button

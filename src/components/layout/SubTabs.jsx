@@ -12,7 +12,7 @@ export default function SubTabs() {
   return (
     <nav
       id="tabs"
-      className="no-print flex flex-wrap gap-1 rounded-2xl border border-stone-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
+      className="no-print no-scrollbar flex flex-nowrap gap-1 overflow-x-auto rounded-2xl border border-[#fff8e6]/80 bg-[#fbf5e6]/68 p-1 shadow-sm ring-1 ring-[#caa350]/40 backdrop-blur-xl sm:flex-wrap dark:border-amber-400/20 dark:bg-[#231a07]/68 dark:ring-amber-500/15"
     >
       {visibleTabs.map(([id, fallback]) => (
         <button
@@ -20,7 +20,7 @@ export default function SubTabs() {
           type="button"
           data-tab={id}
           onClick={() => setTab(id)}
-          className={`tab ${activeTab === id ? 'tab-active' : ''}`}
+          className={`tab shrink-0 ${activeTab === id ? 'tab-active' : ''}`}
         >
           {tabLabel(id, fallback)}
         </button>

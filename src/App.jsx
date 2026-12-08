@@ -20,6 +20,7 @@ import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
 import TutorialView from './components/tutorial/TutorialView';
 import ContactView from './components/contact/ContactView';
+import MantraSplash from './components/common/MantraSplash';
 
 import ChartTab from './components/classic/ChartTab';
 import VargaTab from './components/classic/VargaTab';
@@ -67,7 +68,7 @@ const PANEL_COMPONENTS = {
 };
 
 function NativeSummaryBanner() {
-  const { life, profileSnapshot, sidebarOpen, setSidebarOpen, maskName, maskNames, toggleMaskNames } = useApp();
+  const { life, profileSnapshot, sidebarOpen, setSidebarOpen, maskName, maskNames, toggleMaskNames, usingCachedData } = useApp();
   const { tr, bn } = useI18n();
 
   if (!life) return null;
@@ -164,6 +165,11 @@ function NativeSummaryBanner() {
           >
             {tr('কালসর্প দোষ:')} {kaalsarp ? tr('আছে') : tr('নেই')}
           </span>
+          {usingCachedData && (
+            <span className="rounded-md bg-amber-100 px-2 py-1 font-semibold text-amber-800 shadow-sm dark:bg-amber-900/40 dark:text-amber-300">
+              {tr('অফলাইন ক্যাশ')}{usingCachedData.asOf ? ` (${bn(usingCachedData.asOf)})` : ''}
+            </span>
+          )}
         </div>
       </div>
 
@@ -175,6 +181,50 @@ function NativeSummaryBanner() {
         >
           {tr('তথ্য পরিবর্তন')}
         </button>
+      )}
+    </div>
+  );
+}
+
+function OfflineStatusPopup() {
+  const { tr, bn } = useI18n();
+  const { offlinePopup, dismissOfflinePopup, onlineSyncToast } = useApp();
+
+  if (!offlinePopup && !onlineSyncToast) return null;
+
+  return (
+    <div className="no-print fixed left-4 bottom-4 z-50 flex flex-col gap-2">
+      {offlinePopup && (
+        <div
+          role="alert"
+          className="w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border border-amber-400 bg-[#fbf5e6]/85 p-3.5 text-xs text-[#2b1c04] shadow-2xl backdrop-blur-xl dark:border-amber-500/50 dark:bg-[#231a07]/85 dark:text-amber-100"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+              <span>⚠</span>
+              <span>{tr('ইন্টারনেট কানেকশন নেই')}</span>
+            </div>
+            <button
+              type="button"
+              onClick={dismissOfflinePopup}
+              className="text-amber-700 hover:text-amber-950 dark:text-amber-300 dark:hover:text-white"
+              aria-label={tr('বন্ধ করুন')}
+            >
+              ✕
+            </button>
+          </div>
+          <p className="mt-1.5 leading-relaxed">{offlinePopup.message}</p>
+          {offlinePopup.hasCache && offlinePopup.asOf && (
+            <p className="mt-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+              {tr('সর্বশেষ সংরক্ষিত গোচর:')} {bn(offlinePopup.asOf)}
+            </p>
+          )}
+        </div>
+      )}
+      {onlineSyncToast && (
+        <div className="w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border border-emerald-400 bg-emerald-50/85 p-3 text-xs font-semibold text-emerald-900 shadow-2xl backdrop-blur-xl dark:border-emerald-500/50 dark:bg-[#162216]/85 dark:text-emerald-200">
+          {onlineSyncToast}
+        </div>
       )}
     </div>
   );
@@ -231,7 +281,7 @@ function UpdateBanner() {
   if (!upd || dismissed) return null;
 
   return (
-    <div className="no-print fixed right-4 bottom-4 z-50 w-80 rounded-2xl border border-saffron-400 bg-white p-3.5 text-xs shadow-2xl dark:border-saffron-600 dark:bg-slate-900">
+    <div className="no-print fixed right-4 bottom-4 z-50 w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border border-[#cfa954] bg-[#fbf5e6]/85 p-3.5 text-xs shadow-2xl backdrop-blur-xl dark:border-amber-500/50 dark:bg-[#231a07]/85">
       <div className="flex items-start justify-between gap-2">
         <div className="font-bold text-stone-900 dark:text-white">
           {upd.status === 'downloaded'
@@ -425,7 +475,7 @@ function MainWorkspace() {
         <>
         <div
           id="layout"
-          className={`mx-auto grid w-full max-w-[1500px] flex-1 gap-4 p-4 ${
+          className={`mx-auto grid w-full max-w-[1500px] flex-1 gap-3 p-2.5 sm:gap-4 sm:p-4 ${
             sidebarOpen ? 'lg:grid-cols-[330px_minmax(0,1fr)]' : 'grid-cols-1'
           }`}
         >
@@ -517,6 +567,7 @@ function MainWorkspace() {
         </>
       )}
 
+      <OfflineStatusPopup />
       <UpdateBanner />
 
       <BugReportModal open={bugOpen} onClose={() => setBugOpen(false)} />
@@ -599,6 +650,7 @@ export default function App() {
     <ThemeProvider>
       <I18nProvider>
         <AppProvider>
+          <MantraSplash />
           <MainWorkspace />
         </AppProvider>
       </I18nProvider>

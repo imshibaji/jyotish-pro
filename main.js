@@ -5,6 +5,9 @@
 // =====================================================================
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 
+// Allow startup mantra audio autoplay in Electron without requiring a user gesture
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 // Prevent Chromium SUID sandbox crash on Ubuntu 24.04+ / Linux AppImage
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('no-sandbox');

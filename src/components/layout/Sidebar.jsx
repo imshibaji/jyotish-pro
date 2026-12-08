@@ -25,6 +25,7 @@ export default function Sidebar() {
     activeTab,
     ensureKp,
     maskName,
+    setSidebarOpen,
   } = useApp();
 
   const [expandedProfileId, setExpandedProfileId] = useState(null);
@@ -62,6 +63,7 @@ export default function Sidebar() {
     };
     setForm(next);
     compute(next);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
   };
 
   const handleKpSettingChange = (key, val) => {
@@ -81,9 +83,20 @@ export default function Sidebar() {
         onSubmit={(e) => {
           e.preventDefault();
           compute();
+          if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
         }}
       >
-        <h2 className="card-title">{t('birthInfo')}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="card-title mb-0!">{t('birthInfo')}</h2>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="btn-ghost px-2 py-1 text-xs lg:hidden"
+            aria-label={tr('বন্ধ করুন')}
+          >
+            ✕
+          </button>
+        </div>
 
         <div>
           <label className="label" htmlFor="name">{t('nameOpt')}</label>

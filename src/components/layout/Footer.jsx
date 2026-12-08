@@ -14,49 +14,51 @@ export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
   };
 
   return (
-    <footer className="no-print mt-auto border-t border-stone-200 bg-white/80 px-4 py-3 text-xs text-stone-600 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400">
-      <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <footer className="no-print mt-auto border-t border-[#d9bd78]/75 bg-[#f8eed8]/72 px-3 py-3.5 text-xs text-[#4a3208] backdrop-blur-xl sm:px-4 sm:py-3 dark:border-amber-700/40 dark:bg-[#1c1505]/78 dark:text-amber-200/85">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-col items-center gap-2.5 text-center md:flex-row md:items-center md:justify-between md:gap-2 md:text-left">
+        <div className="flex flex-col items-center gap-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-3 md:justify-start">
           <span>
             © {APP_META.copyrightYear}{' '}
-            <strong className="font-semibold text-stone-800 dark:text-slate-200">
+            <strong className="font-semibold text-[#2b1c04] dark:text-amber-100">
               {APP_META.appName}
             </strong>
             {' · '}
             {tr('সর্বস্বত্ব সংরক্ষিত')}
           </span>
-          <span className="hidden text-stone-300 sm:inline dark:text-slate-700">|</span>
-          <span>
-            {tr('ডেভেলপড বাই:')}{' '}
-            <strong className="font-semibold text-stone-900 dark:text-white">
-              {APP_META.developerName}
-            </strong>
+          <span className="hidden text-[#cfa954] sm:inline dark:text-amber-700/70">|</span>
+          <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <span>
+              {tr('ডেভেলপড বাই:')}{' '}
+              <strong className="font-semibold text-[#2b1c04] dark:text-white">
+                {APP_META.developerName}
+              </strong>
+            </span>
+            {APP_META.websiteUrl && (
+              <a
+                href={APP_META.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={openWebsite}
+                className="font-semibold text-saffron-700 underline decoration-saffron-400/70 underline-offset-2 hover:text-saffron-600 dark:text-amber-300 dark:hover:text-amber-200"
+              >
+                {APP_META.websiteLabel || APP_META.websiteUrl}
+              </a>
+            )}
           </span>
-          {APP_META.websiteUrl && (
-            <a
-              href={APP_META.websiteUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={openWebsite}
-              className="font-medium text-saffron-700 underline decoration-saffron-400/60 underline-offset-2 hover:text-saffron-600 dark:text-saffron-400 dark:hover:text-saffron-300"
-            >
-              {APP_META.websiteLabel || APP_META.websiteUrl}
-            </a>
-          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
+        <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end md:gap-x-3">
+          <span className="w-full text-[11px] sm:w-auto sm:text-xs">
             {tr('পাওয়ারড বাই:')}{' '}
-            <span className="font-medium text-stone-700 dark:text-slate-300">
+            <span className="font-medium text-[#2b1c04] dark:text-amber-100">
               {APP_META.poweredBy}
             </span>
           </span>
-          <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-stone-700 dark:bg-slate-800 dark:text-slate-300">
+          <span className="rounded-lg border border-[#cfa954]/70 bg-[#fbf5e6]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#2b1c04] md:px-2 md:py-0.5 dark:border-amber-700/50 dark:bg-[#2a200a]/80 dark:text-amber-200">
             {tr('ভার্সন')} v{APP_META.version}
           </span>
           {adminUser ? (
-            <span className="flex items-center gap-1.5 rounded-md bg-saffron-100 px-2 py-0.5 text-[11px] font-semibold text-saffron-800 dark:bg-saffron-900/40 dark:text-saffron-300">
+            <span className="flex items-center gap-1.5 rounded-lg border border-saffron-400/60 bg-saffron-100/85 px-2.5 py-1 text-[11px] font-semibold text-saffron-900 md:px-2 md:py-0.5 dark:border-amber-600/50 dark:bg-amber-900/45 dark:text-amber-200">
               <span>{tr('অ্যাডমিন:')} {adminUser}</span>
               <button type="button" onClick={onAdminLogout} className="underline hover:opacity-80">
                 {tr('লগআউট')}
@@ -67,7 +69,7 @@ export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
               id="btn-admin-login"
               type="button"
               onClick={onOpenAdminLogin}
-              className="rounded-md border border-stone-300 px-2 py-0.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg border border-[#cfa954]/85 bg-[#fbf5e6]/75 px-2.5 py-1 text-[11px] font-semibold text-[#2b1c04] transition hover:bg-[#efe0bc] md:px-2 md:py-0.5 dark:border-amber-600/50 dark:bg-[#2a200a]/80 dark:text-amber-100 dark:hover:bg-amber-900/55"
             >
               {tr('অ্যাডমিন লগইন')}
             </button>
