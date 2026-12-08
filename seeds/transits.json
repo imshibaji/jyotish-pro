@@ -1,8 +1,8 @@
 [
   {
     "planet": {
-      "bn": "Surya",
-      "hi": "Surya",
+      "bn": "সূর্য",
+      "hi": "सूर्य",
       "en": "Surya"
     },
     "planetKey": "Surya",
@@ -13,25 +13,25 @@
       11
     ],
     "goodNote": {
-      "bn": "সূর্য in a favorable house boosts confidence, authority, and recognition.",
-      "hi": "सूर्य in a favorable house boosts confidence, authority, and recognition.",
+      "bn": "অনুকূল ভাবে সূর্য আত্মবিশ্বাস, কর্তৃত্ব ও সম্মান বৃদ্ধি করে।",
+      "hi": "अनुकूल भाव में सूर्य आत्मविश्वास, अधिकार और मान-सम्मान बढ़ाता है।",
       "en": "Sun in a favorable house boosts confidence, authority, and recognition."
     },
     "moderateNote": {
-      "bn": "মিশ্র authority & workload — steady effort keeps recognition balanced.",
-      "hi": "मिश्रित authority & workload — steady effort keeps recognition balanced.",
+      "bn": "মিশ্র কর্তৃত্ব ও কাজের চাপ — নিয়মিত চেষ্টায় স্বীকৃতি বজায় থাকে।",
+      "hi": "मिश्रित अधिकार और कार्यभार — निरंतर प्रयास से सम्मान बना रहता है।",
       "en": "Mixed authority & workload — steady effort keeps recognition balanced."
     },
     "badNote": {
-      "bn": "সূর্য in a challenging house: avoid ego clashes and take care of vitality.",
-      "hi": "सूर्य in a challenging house: avoid ego clashes and take care of vitality.",
+      "bn": "চ্যালেঞ্জিং ভাবে সূর্য: অহংকারের সংঘাত এড়িয়ে চলুন ও স্বাস্থ্যের যত্ন নিন।",
+      "hi": "चुनौतीपूर्ण भाव में सूर्य: अहं के टकराव से बचें और स्वास्थ्य का ध्यान रखें।",
       "en": "Sun in a challenging house: avoid ego clashes and take care of vitality."
     }
   },
   {
     "planet": {
-      "bn": "Chandra",
-      "hi": "Chandra",
+      "bn": "চন্দ্র",
+      "hi": "चंद्र",
       "en": "Chandra"
     },
     "planetKey": "Chandra",
@@ -44,25 +44,25 @@
       11
     ],
     "goodNote": {
-      "bn": "চন্দ্র in a favorable house supports mental peace and emotional balance.",
-      "hi": "चंद्र in a favorable house supports mental peace and emotional balance.",
+      "bn": "অনুকূল ভাবে চন্দ্র মানসিক শান্তি ও আবেগের ভারসাম্য বজায় রাখে।",
+      "hi": "अनुकूल भाव में चंद्र मानसिक शांति और भावनात्मक संतुलन देता है।",
       "en": "Moon in a favorable house supports mental peace and emotional balance."
     },
     "moderateNote": {
-      "bn": "Neutral emotional pace — routine rest keeps mood steady.",
-      "hi": "Neutral emotional pace — routine rest keeps mood steady.",
+      "bn": "স্বাভাবিক মানসিক গতি — নিয়মিত বিশ্রামে মন স্থির থাকে।",
+      "hi": "सामान्य मानसिक गति — नियमित विश्राम से मन स्थिर रहता है।",
       "en": "Neutral emotional pace — routine rest keeps mood steady."
     },
     "badNote": {
-      "bn": "চন্দ্র in a challenging house: guard against restlessness and hasty decisions.",
-      "hi": "चंद्र in a challenging house: guard against restlessness and hasty decisions.",
+      "bn": "চ্যালেঞ্জিং ভাবে চন্দ্র: অস্থিরতা ও তাড়াহুড়োর সিদ্ধান্ত থেকে বিরত থাকুন।",
+      "hi": "चुनौतीपूर्ण भाव में चंद्र: बेचैनी और जल्दबाज़ी के निर्णयों से बचें।",
       "en": "Moon in a challenging house: guard against restlessness and hasty decisions."
     }
   },
   {
     "planet": {
-      "bn": "Mangal",
-      "hi": "Mangal",
+      "bn": "মঙ্গল",
+      "hi": "मंगल",
       "en": "Mangal"
     },
     "planetKey": "Mangal",
@@ -72,25 +72,25 @@
       11
     ],
     "goodNote": {
-      "bn": "মঙ্গল in a favorable house gives energy, courage, and victory over obstacles.",
-      "hi": "मंगल in a favorable house gives energy, courage, and victory over obstacles.",
+      "bn": "অনুকূল ভাবে মঙ্গল শক্তি, সাহস ও বাধা জয়ের ক্ষমতা দেয়।",
+      "hi": "अनुकूल भाव में मंगल ऊर्जा, साहस और बाधाओं पर विजय दिलाता है।",
       "en": "Mars in a favorable house gives energy, courage, and victory over obstacles."
     },
     "moderateNote": {
-      "bn": "Moderate drive — channel energy into planned tasks rather than debates.",
-      "hi": "Moderate drive — channel energy into planned tasks rather than debates.",
+      "bn": "মাঝারি উদ্যম — তর্কের বদলে পরিকল্পিত কাজে শক্তি লাগান।",
+      "hi": "मध्यम उत्साह — बहस के बजाय नियोजित कार्यों में ऊर्जा लगाएँ।",
       "en": "Moderate drive — channel energy into planned tasks rather than debates."
     },
     "badNote": {
-      "bn": "মঙ্গল in a challenging house: control anger and avoid unnecessary conflicts.",
-      "hi": "मंगल in a challenging house: control anger and avoid unnecessary conflicts.",
+      "bn": "চ্যালেঞ্জিং ভাবে মঙ্গল: রাগ নিয়ন্ত্রণ করুন ও অকারণ বিবাদ এড়িয়ে চলুন।",
+      "hi": "चुनौतीपूर्ण भाव में मंगल: क्रोध पर नियंत्रण रखें और अनावश्यक विवाद से बचें।",
       "en": "Mars in a challenging house: control anger and avoid unnecessary conflicts."
     }
   },
   {
     "planet": {
-      "bn": "Budha",
-      "hi": "Budha",
+      "bn": "বুধ",
+      "hi": "बुध",
       "en": "Budha"
     },
     "planetKey": "Budha",
@@ -103,25 +103,25 @@
       11
     ],
     "goodNote": {
-      "bn": "বুধ in a favorable house sharpens intellect, communication, and trade.",
-      "hi": "बुध in a favorable house sharpens intellect, communication, and trade.",
+      "bn": "অনুকূল ভাবে বুধ বুদ্ধি, যোগাযোগ ও ব্যবসায় উন্নতি আনে।",
+      "hi": "अनुकूल भाव में बुध बुद्धि, संवाद और व्यापार में उन्नति देता है।",
       "en": "Mercury in a favorable house sharpens intellect, communication, and trade."
     },
     "moderateNote": {
-      "bn": "Average communication flow — review details before key agreements.",
-      "hi": "Average communication flow — review details before key agreements.",
+      "bn": "যোগাযোগ স্বাভাবিক — জরুরি চুক্তির আগে খুঁটিনাটি যাচাই করুন।",
+      "hi": "संवाद सामान्य — मुख्य समझौतों से पहले विवरण अवश्य जाँचें।",
       "en": "Average communication flow — review details before key agreements."
     },
     "badNote": {
-      "bn": "বুধ in a challenging house: double-check finances and communication.",
-      "hi": "बुध in a challenging house: double-check finances and communication.",
+      "bn": "চ্যালেঞ্জিং ভাবে বুধ: আর্থিক লেনদেন ও কথাবার্তায় বাড়তি সতর্ক থাকুন।",
+      "hi": "चुनौतीपूर्ण भाव में बुध: धन के लेन-देन और संवाद में अतिरिक्त सावधानी रखें।",
       "en": "Mercury in a challenging house: double-check finances and communication."
     }
   },
   {
     "planet": {
-      "bn": "Guru",
-      "hi": "Guru",
+      "bn": "বৃহস্পতি",
+      "hi": "गुरु",
       "en": "Guru"
     },
     "planetKey": "Guru",
@@ -133,25 +133,25 @@
       11
     ],
     "goodNote": {
-      "bn": "বৃহস্পতি in a favorable house brings wisdom, luck, growth, and financial support.",
-      "hi": "बृहस्पति in a favorable house brings wisdom, luck, growth, and financial support.",
+      "bn": "অনুকূল ভাবে বৃহস্পতি জ্ঞান, ভাগ্য, বৃদ্ধি ও আর্থিক সহায়তা আনে।",
+      "hi": "अनुकूल भाव में बृहस्पति ज्ञान, भाग्य, वृद्धि और आर्थिक सहयोग लाता है।",
       "en": "Jupiter in a favorable house brings wisdom, luck, growth, and financial support."
     },
     "moderateNote": {
-      "bn": "Gradual growth — patience and steady learning bring quiet progress.",
-      "hi": "Gradual growth — patience and steady learning bring quiet progress.",
+      "bn": "ধাপে ধাপে উন্নতি — ধৈর্য ও নিয়মিত শেখায় নীরব অগ্রগতি হয়।",
+      "hi": "क्रमिक विकास — धैर्य और निरंतर सीखने से शांत प्रगति होती है।",
       "en": "Gradual growth — patience and steady learning bring quiet progress."
     },
     "badNote": {
-      "bn": "বৃহস্পতি in a challenging house: plan expenses carefully and stay patient.",
-      "hi": "बृहस्पति in a challenging house: plan expenses carefully and stay patient.",
+      "bn": "চ্যালেঞ্জিং ভাবে বৃহস্পতি: ব্যয় হিসাব করে করুন এবং ধৈর্য ধরুন।",
+      "hi": "चुनौतीपूर्ण भाव में बृहस्पति: खर्चों की योजना सोच-समझकर बनाएँ और धैर्य रखें।",
       "en": "Jupiter in a challenging house: plan expenses carefully and stay patient."
     }
   },
   {
     "planet": {
-      "bn": "Shukra",
-      "hi": "Shukra",
+      "bn": "শুক্র",
+      "hi": "शुक्र",
       "en": "Shukra"
     },
     "planetKey": "Shukra",
@@ -167,25 +167,25 @@
       12
     ],
     "goodNote": {
-      "bn": "শুক্র in a favorable house enhances comfort, harmony, and relationships.",
-      "hi": "शुक्र in a favorable house enhances comfort, harmony, and relationships.",
+      "bn": "অনুকূল ভাবে শুক্র সুখ-স্বাচ্ছন্দ্য, সম্প্রীতি ও সম্পর্ক মধুর করে।",
+      "hi": "अनुकूल भाव में शुक्र सुख-सुविधा, सामंजस्य और रिश्तों में मधुरता बढ़ाता है।",
       "en": "Venus in a favorable house enhances comfort, harmony, and relationships."
     },
     "moderateNote": {
-      "bn": "Balanced comfort & ties — avoid overspending while enjoying simple joys.",
-      "hi": "Balanced comfort & ties — avoid overspending while enjoying simple joys.",
+      "bn": "সুখ ও সম্পর্কে ভারসাম্য — সাধারণ আনন্দ উপভোগের সাথে অপচয় এড়ান।",
+      "hi": "सुख और संबंधों में संतुलन — साधारण खुशियों के साथ अनावश्यक खर्च से बचें।",
       "en": "Balanced comfort & ties — avoid overspending while enjoying simple joys."
     },
     "badNote": {
-      "bn": "শুক্র in a challenging house: maintain patience in relationships and spending.",
-      "hi": "शुक्र in a challenging house: maintain patience in relationships and spending.",
+      "bn": "চ্যালেঞ্জিং ভাবে শুক্র: সম্পর্ক ও খরচের ক্ষেত্রে সংযম ও ধৈর্য রাখুন।",
+      "hi": "चुनौतीपूर्ण भाव में शुक्र: रिश्तों और खर्च में संयम व धैर्य रखें।",
       "en": "Venus in a challenging house: maintain patience in relationships and spending."
     }
   },
   {
     "planet": {
-      "bn": "Shani",
-      "hi": "Shani",
+      "bn": "শনি",
+      "hi": "शनि",
       "en": "Shani"
     },
     "planetKey": "Shani",
@@ -195,18 +195,18 @@
       11
     ],
     "goodNote": {
-      "bn": "শনি in a favorable house rewards steady hard work and long-term gains.",
-      "hi": "शनि in a favorable house rewards steady hard work and long-term gains.",
+      "bn": "অনুকূল ভাবে শনি ধৈর্যশীল পরিশ্রমের স্থায়ী ও দীর্ঘমেয়াদী ফল দেয়।",
+      "hi": "अनुकूल भाव में शनि निरंतर परिश्रम का स्थायी और दीर्घकालिक फल देता है।",
       "en": "Saturn in a favorable house rewards steady hard work and long-term gains."
     },
     "moderateNote": {
-      "bn": "Steady discipline — consistent work prevents delays.",
-      "hi": "Steady discipline — consistent work prevents delays.",
+      "bn": "স্থির শৃঙ্খলা — ধারাবাহিক কাজ করলে বিলম্ব এড়ানো যায়।",
+      "hi": "स्थिर अनुशासन — निरंतर कार्य करने से देरी नहीं होती।",
       "en": "Steady discipline — consistent work prevents delays."
     },
     "badNote": {
-      "bn": "শনি in a challenging house: expect slower progress; stay disciplined.",
-      "hi": "शनि in a challenging house: expect slower progress; stay disciplined.",
+      "bn": "চ্যালেঞ্জিং ভাবে শনি: কাজে গতি কিছুটা ধীর হতে পারে; শৃঙ্খলা বজায় রাখুন।",
+      "hi": "चुनौतीपूर्ण भाव में शनि: प्रगति थोड़ी धीमी हो सकती है; अनुशासन बनाए रखें।",
       "en": "Saturn in a challenging house: expect slower progress; stay disciplined."
     }
   },
@@ -223,18 +223,18 @@
       11
     ],
     "goodNote": {
-      "bn": "রাহু in a favorable house brings sudden opportunities and bold breakthroughs.",
-      "hi": "राहु in a favorable house brings sudden opportunities and bold breakthroughs.",
+      "bn": "অনুকূল ভাবে রাহু আকস্মিক সুযোগ ও সাহসী সাফল্য এনে দেয়।",
+      "hi": "अनुकूल भाव में राहु अचानक अवसर और साहसिक सफलता दिलाता है।",
       "en": "Rahu in a favorable house brings sudden opportunities and bold breakthroughs."
     },
     "moderateNote": {
-      "bn": "মিশ্র ambition — stay grounded and verify plans carefully.",
-      "hi": "मिश्रित ambition — stay grounded and verify plans carefully.",
+      "bn": "মিশ্র উচ্চাকাঙ্ক্ষা — বাস্তবে থাকুন ও পরিকল্পনা ভালোভাবে যাচাই করুন।",
+      "hi": "मिश्रित महत्वाकांक्षा — यथार्थ में रहें और योजनाएँ सावधानी से जाँचें।",
       "en": "Mixed ambition — stay grounded and verify plans carefully."
     },
     "badNote": {
-      "bn": "রাহু in a challenging house: avoid shortcuts and watch for confusion.",
-      "hi": "राहु in a challenging house: avoid shortcuts and watch for confusion.",
+      "bn": "চ্যালেঞ্জিং ভাবে রাহু: শর্টকাট এড়িয়ে চলুন ও বিভ্রান্তি থেকে সতর্ক থাকুন।",
+      "hi": "चुनौतीपूर्ण भाव में राहु: शॉर्टकट से बचें और भ्रम से सतर्क रहें।",
       "en": "Rahu in a challenging house: avoid shortcuts and watch for confusion."
     }
   },
@@ -251,18 +251,18 @@
       11
     ],
     "goodNote": {
-      "bn": "কেতু in a favorable house supports focus, research, and spiritual insight.",
-      "hi": "केतु in a favorable house supports focus, research, and spiritual insight.",
+      "bn": "অনুকূল ভাবে কেতু একাগ্রতা, গবেষণা ও আধ্যাত্মিক অন্তর্দৃষ্টি বাড়ায়।",
+      "hi": "अनुकूल भाव में केतु एकाग्रता, शोध और आध्यात्मिक अंतर्दृष्टि बढ़ाता है।",
       "en": "Ketu in a favorable house supports focus, research, and spiritual insight."
     },
     "moderateNote": {
-      "bn": "Reflective phase — balance quiet introspection with daily duties.",
-      "hi": "Reflective phase — balance quiet introspection with daily duties.",
+      "bn": "আত্মচিন্তার সময় — নীরব ভাবনার সাথে দৈনন্দিন কাজের ভারসাম্য রাখুন।",
+      "hi": "आत्मचिंतन का चरण — शांत चिंतन के साथ दैनिक कर्तव्यों का संतुलन रखें।",
       "en": "Reflective phase — balance quiet introspection with daily duties."
     },
     "badNote": {
-      "bn": "কেতু in a challenging house: avoid detachment or neglecting routine duties.",
-      "hi": "केतु in a challenging house: avoid detachment or neglecting routine duties.",
+      "bn": "চ্যালেঞ্জিং ভাবে কেতু: উদাসীনতা এড়িয়ে নিয়মিত দায়িত্ব পালন করুন।",
+      "hi": "चुनौतीपूर्ण भाव में केतु: उदासीनता से बचें और नियमित कर्तव्यों का पालन करें।",
       "en": "Ketu in a challenging house: avoid detachment or neglecting routine duties."
     }
   }

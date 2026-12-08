@@ -2,46 +2,46 @@
   {
     "key": "Surya",
     "name": {
-      "bn": "Surya",
-      "hi": "Surya",
+      "bn": "সূর্য",
+      "hi": "सूर्य",
       "en": "Surya"
     },
     "nature": {
-      "bn": "Confidence, dignity & authority",
-      "hi": "Confidence, dignity & authority",
+      "bn": "আত্মবিশ্বাস, মর্যাদা ও কর্তৃত্ব",
+      "hi": "आत्मविश्वास, गरिमा और अधिकार",
       "en": "Confidence, dignity & authority"
     },
     "predictions": {
       "good": {
-        "bn": "প্রবল leadership, authority, government or senior support, and high vitality.",
-        "hi": "प्रबल leadership, authority, government or senior support, and high vitality.",
+        "bn": "দৃঢ় নেতৃত্ব, কর্তৃত্ব, সরকারি বা ঊর্ধ্বতন সহায়তা এবং প্রবল প্রাণশক্তি।",
+        "hi": "प्रबल नेतृत्व, अधिकार, सरकारी या वरिष्ठ सहयोग और उच्च जीवन शक्ति।",
         "en": "Strong leadership, authority, government or senior support, and high vitality."
       },
       "moderate": {
-        "bn": "Steady confidence and recognition; avoid ego clashes to keep progress smooth.",
-        "hi": "Steady confidence and recognition; avoid ego clashes to keep progress smooth.",
+        "bn": "স্থির আত্মবিশ্বাস ও স্বীকৃতি; উন্নতি অব্যাহত রাখতে অহংকারের সংঘাত এড়িয়ে চলুন।",
+        "hi": "स्थिर आत्मविश्वास और सम्मान; प्रगति सुचारू रखने के लिए अहं के टकराव से बचें।",
         "en": "Steady confidence and recognition; avoid ego clashes to keep progress smooth."
       },
       "bad": {
-        "bn": "Low vitality, friction with superiors or father, and delayed recognition.",
-        "hi": "Low vitality, friction with superiors or father, and delayed recognition.",
+        "bn": "প্রাণশক্তির অভাব, ঊর্ধ্বতন বা বাবার সাথে মতভেদ এবং স্বীকৃতিতে বিলম্ব।",
+        "hi": "ऊर्जा की कमी, वरिष्ठों या पिता से मतभेद और सम्मान मिलने में देरी।",
         "en": "Low vitality, friction with superiors or father, and delayed recognition."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Ghrini Suryaya Namah",
-        "hi": "Om Ghrini Suryaya Namah",
+        "bn": "ওঁ ঘৃণিঃ সূর্যায় নমঃ",
+        "hi": "ॐ घृणिः सूर्याय नमः",
         "en": "Om Ghrini Suryaya Namah"
       },
       "daan": {
-        "bn": "Donate a little jaggery or wheat on Sundays",
-        "hi": "Donate a little jaggery or wheat on Sundays",
+        "bn": "রবিবার গুড় বা গম সামান্য দান",
+        "hi": "रविवार को थोड़ा गुड़ या गेहूँ दान करें",
         "en": "Donate a little jaggery or wheat on Sundays"
       },
       "habit": {
-        "bn": "Offer water to the morning সূর্য; care for father and elders",
-        "hi": "Offer water to the morning सूर्य; care for father and elders",
+        "bn": "সকালে সূর্যকে জল দেওয়া, বাবা ও গুরুজনের সেবা",
+        "hi": "प्रातःकालीन सूर्य को जल अर्पित करें; पिता और बड़ों की सेवा करें",
         "en": "Offer water to the morning Sun; care for father and elders"
       }
     }
@@ -49,46 +49,46 @@
   {
     "key": "Chandra",
     "name": {
-      "bn": "Chandra",
-      "hi": "Chandra",
+      "bn": "চন্দ্র",
+      "hi": "चंद्र",
       "en": "Chandra"
     },
     "nature": {
-      "bn": "Mind, emotions & mental peace",
-      "hi": "Mind, emotions & mental peace",
+      "bn": "মন, আবেগ ও মানসিক শান্তি",
+      "hi": "मन, भावनाएँ और मानसिक शांति",
       "en": "Mind, emotions & mental peace"
     },
     "predictions": {
       "good": {
-        "bn": "Emotional peace, strong intuition, public goodwill, and supportive mother/home.",
-        "hi": "Emotional peace, strong intuition, public goodwill, and supportive mother/home.",
+        "bn": "মানসিক শান্তি, প্রবল অন্তর্জ্ঞান, জনসমর্থন এবং মা ও গৃহের সহায়তা।",
+        "hi": "मानसिक शांति, प्रबल अंतर्ज्ञान, जन-सद्भावना और माता व घर का सहयोग।",
         "en": "Emotional peace, strong intuition, public goodwill, and supportive mother/home."
       },
       "moderate": {
-        "bn": "Fluctuating moods but adaptable mind; meditation and rest keep balance.",
-        "hi": "Fluctuating moods but adaptable mind; meditation and rest keep balance.",
+        "bn": "মেজাজের ওঠানামা থাকলেও মানিয়ে নেওয়ার ক্ষমতা; ধ্যান ও বিশ্রামে ভারসাম্য থাকে।",
+        "hi": "मनोदशा में उतार-चढ़ाव पर अनुकूलनशील मन; ध्यान और विश्राम से संतुलन रहता है।",
         "en": "Fluctuating moods but adaptable mind; meditation and rest keep balance."
       },
       "bad": {
-        "bn": "Mental restlessness, anxiety, sleep disturbance, or emotional sensitivity.",
-        "hi": "Mental restlessness, anxiety, sleep disturbance, or emotional sensitivity.",
+        "bn": "মানসিক অস্থিরতা, দুশ্চিন্তা, ঘুমের ব্যাঘাত বা অতিরিক্ত আবেগপ্রবণতা।",
+        "hi": "मानसिक बेचैनी, चिंता, नींद में बाधा या अत्यधिक भावनात्मक संवेदनशीलता।",
         "en": "Mental restlessness, anxiety, sleep disturbance, or emotional sensitivity."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Somaya Namah",
-        "hi": "Om Somaya Namah",
+        "bn": "ওঁ সোমায় নমঃ",
+        "hi": "ॐ सोमाय नमः",
         "en": "Om Somaya Namah"
       },
       "daan": {
-        "bn": "Donate milk or rice on Mondays",
-        "hi": "Donate milk or rice on Mondays",
+        "bn": "সোমবার দুধ বা চাল দান",
+        "hi": "सोमवार को दूध या चावल दान करें",
         "en": "Donate milk or rice on Mondays"
       },
       "habit": {
-        "bn": "Care for mother, ensure adequate sleep and meditation",
-        "hi": "Care for mother, ensure adequate sleep and meditation",
+        "bn": "মায়ের সেবা, পর্যাপ্ত ঘুম ও ধ্যান",
+        "hi": "माता का ध्यान रखें, पर्याप्त नींद और ध्यान सुनिश्चित करें",
         "en": "Care for mother, ensure adequate sleep and meditation"
       }
     }
@@ -96,46 +96,46 @@
   {
     "key": "Mangal",
     "name": {
-      "bn": "Mangal",
-      "hi": "Mangal",
+      "bn": "মঙ্গল",
+      "hi": "मंगल",
       "en": "Mangal"
     },
     "nature": {
-      "bn": "Energy, courage & conflict",
-      "hi": "Energy, courage & conflict",
+      "bn": "শক্তি, সাহস ও সংঘাত",
+      "hi": "ऊर्जा, साहस और संघर्ष",
       "en": "Energy, courage & conflict"
     },
     "predictions": {
       "good": {
-        "bn": "High courage, decisive action, property gains, and victory over rivals.",
-        "hi": "High courage, decisive action, property gains, and victory over rivals.",
+        "bn": "অসীম সাহস, দৃঢ় সিদ্ধান্ত, ভূমি/সম্পত্তি লাভ এবং শত্রু জয়।",
+        "hi": "अदम्य साहस, निर्णायक कार्य, संपत्ति लाभ और विरोधियों पर विजय।",
         "en": "High courage, decisive action, property gains, and victory over rivals."
       },
       "moderate": {
-        "bn": "Active energy that works best when channeled into disciplined tasks.",
-        "hi": "Active energy that works best when channeled into disciplined tasks.",
+        "bn": "সক্রিয় শক্তি যা শৃঙ্খলাবদ্ধ কাজে লাগালে সবচেয়ে ভালো ফল দেয়।",
+        "hi": "सक्रिय ऊर्जा जो अनुशासित कार्यों में लगाने पर सर्वश्रेष्ठ परिणाम देती है।",
         "en": "Active energy that works best when channeled into disciplined tasks."
       },
       "bad": {
-        "bn": "Impulsiveness, anger, conflicts, or minor injuries/blood-pressure strain.",
-        "hi": "Impulsiveness, anger, conflicts, or minor injuries/blood-pressure strain.",
+        "bn": "হঠকারিতা, রাগ, বিবাদ বা ছোট আঘাত ও রক্তচাপজনিত চাপ।",
+        "hi": "जल्दबाज़ी, क्रोध, विवाद या मामूली चोट व रक्तचाप का तनाव।",
         "en": "Impulsiveness, anger, conflicts, or minor injuries/blood-pressure strain."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Angarakaya Namah",
-        "hi": "Om Angarakaya Namah",
+        "bn": "ওঁ অঙ্গারকায় নমঃ",
+        "hi": "ॐ अंगारकाय नमः",
         "en": "Om Angarakaya Namah"
       },
       "daan": {
-        "bn": "Donate red lentils (masoor dal) on Tuesdays",
-        "hi": "Donate red lentils (masoor dal) on Tuesdays",
+        "bn": "মঙ্গলবার মসুর ডাল দান",
+        "hi": "मंगलवार को लाल मसूर (मसूर दाल) दान करें",
         "en": "Donate red lentils (masoor dal) on Tuesdays"
       },
       "habit": {
-        "bn": "Regular exercise, anger control, recite Hanuman Chalisa",
-        "hi": "Regular exercise, anger control, recite Hanuman Chalisa",
+        "bn": "নিয়মিত ব্যায়াম, রাগ নিয়ন্ত্রণ, হনুমান চালিসা পাঠ",
+        "hi": "नियमित व्यायाम, क्रोध पर नियंत्रण, हनुमान चालीसा का पाठ",
         "en": "Regular exercise, anger control, recite Hanuman Chalisa"
       }
     }
@@ -143,46 +143,46 @@
   {
     "key": "Budha",
     "name": {
-      "bn": "Budha",
-      "hi": "Budha",
+      "bn": "বুধ",
+      "hi": "बुध",
       "en": "Budha"
     },
     "nature": {
-      "bn": "Intellect, communication & business",
-      "hi": "Intellect, communication & business",
+      "bn": "বুদ্ধি, যোগাযোগ ও ব্যবসা",
+      "hi": "बुद्धि, संवाद और व्यापार",
       "en": "Intellect, communication & business"
     },
     "predictions": {
       "good": {
-        "bn": "Sharp intellect, persuasive speech, business acumen, and academic success.",
-        "hi": "Sharp intellect, persuasive speech, business acumen, and academic success.",
+        "bn": "তীক্ষ্ণ বুদ্ধি, আকর্ষণীয় বাগ্মিতা, ব্যবসায়িক দক্ষতা এবং শিক্ষায় সাফল্য।",
+        "hi": "तीक्ष्ण बुद्धि, प्रभावशाली वाणी, व्यापारिक कुशलता और शैक्षणिक सफलता।",
         "en": "Sharp intellect, persuasive speech, business acumen, and academic success."
       },
       "moderate": {
-        "bn": "Practical thinking and steady communication; double-check key documents.",
-        "hi": "Practical thinking and steady communication; double-check key documents.",
+        "bn": "বাস্তবসম্মত চিন্তা ও স্বাভাবিক যোগাযোগ; জরুরি নথিপত্র ভালোভাবে যাচাই করুন।",
+        "hi": "व्यावहारिक सोच और स्थिर संवाद; महत्वपूर्ण दस्तावेज़ दोबारा जाँचें।",
         "en": "Practical thinking and steady communication; double-check key documents."
       },
       "bad": {
-        "bn": "Nervous overthinking, miscommunication, or indecisiveness in trade.",
-        "hi": "Nervous overthinking, miscommunication, or indecisiveness in trade.",
+        "bn": "অতিরিক্ত দুশ্চিন্তা, যোগাযোগে ভুল বোঝাবুঝি বা ব্যবসায় সিদ্ধান্তহীনতা।",
+        "hi": "अत्यधिक सोच-विचार, संवाद में गलतफहमी या व्यापार में अनिर्णय।",
         "en": "Nervous overthinking, miscommunication, or indecisiveness in trade."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Budhaya Namah",
-        "hi": "Om Budhaya Namah",
+        "bn": "ওঁ বুধায় নমঃ",
+        "hi": "ॐ बुधाय नमः",
         "en": "Om Budhaya Namah"
       },
       "daan": {
-        "bn": "Donate green gram (moong dal) on Wednesdays",
-        "hi": "Donate green gram (moong dal) on Wednesdays",
+        "bn": "বুধবার মুগ ডাল দান",
+        "hi": "बुधवार को हरी मूंग (मूंग दाल) दान करें",
         "en": "Donate green gram (moong dal) on Wednesdays"
       },
       "habit": {
-        "bn": "Reading and writing, speaking truthfully",
-        "hi": "Reading and writing, speaking truthfully",
+        "bn": "পড়াশোনা ও লেখালেখি, সত্য কথা বলা",
+        "hi": "पढ़ना-लिखना, सत्य बोलना",
         "en": "Reading and writing, speaking truthfully"
       }
     }
@@ -190,46 +190,46 @@
   {
     "key": "Guru",
     "name": {
-      "bn": "Guru",
-      "hi": "Guru",
+      "bn": "বৃহস্পতি",
+      "hi": "गुरु",
       "en": "Guru"
     },
     "nature": {
-      "bn": "Wisdom, fortune & growth",
-      "hi": "Wisdom, fortune & growth",
+      "bn": "জ্ঞান, ভাগ্য ও বৃদ্ধি",
+      "hi": "ज्ञान, भाग्य और वृद्धि",
       "en": "Wisdom, fortune & growth"
     },
     "predictions": {
       "good": {
-        "bn": "Wisdom, fortune, wealth expansion, supportive mentors, and family blessings.",
-        "hi": "Wisdom, fortune, wealth expansion, supportive mentors, and family blessings.",
+        "bn": "প্রজ্ঞা, সৌভাগ্য, ধনবৃদ্ধি, গুরুজনের সহায়তা ও পারিবারিক আশীর্বাদ।",
+        "hi": "ज्ञान, सौभाग्य, धन वृद्धि, गुरुजनों का सहयोग और पारिवारिक आशीर्वाद।",
         "en": "Wisdom, fortune, wealth expansion, supportive mentors, and family blessings."
       },
       "moderate": {
-        "bn": "Gradual growth through learning and ethical conduct; avoid over-optimism.",
-        "hi": "Gradual growth through learning and ethical conduct; avoid over-optimism.",
+        "bn": "শিক্ষা ও সৎ আচরণের মাধ্যমে ধাপে ধাপে উন্নতি; অতিরিক্ত আশাবাদ এড়িয়ে চলুন।",
+        "hi": "सीखने और नैतिक आचरण से क्रमिक विकास; अत्यधिक आशावाद से बचें।",
         "en": "Gradual growth through learning and ethical conduct; avoid over-optimism."
       },
       "bad": {
-        "bn": "Delayed luck, financial over-extension, or differences with elders/teachers.",
-        "hi": "Delayed luck, financial over-extension, or differences with elders/teachers.",
+        "bn": "ভাগ্যোদয়ে বিলম্ব, অতিরিক্ত আর্থিক ঝুঁকি বা গুরুজন/শিক্ষকের সাথে মতভেদ।",
+        "hi": "भाग्य में विलंब, आर्थिक अति-विस्तार या बड़ों/शिक्षकों से मतभेद।",
         "en": "Delayed luck, financial over-extension, or differences with elders/teachers."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Gurave Namah",
-        "hi": "Om Gurave Namah",
+        "bn": "ওঁ গুরবে নমঃ",
+        "hi": "ॐ गुरवे नमः",
         "en": "Om Gurave Namah"
       },
       "daan": {
-        "bn": "Donate chickpea lentils or yellow items on Thursdays",
-        "hi": "Donate chickpea lentils or yellow items on Thursdays",
+        "bn": "বৃহস্পতিবার ছোলার ডাল বা হলুদ জিনিস দান",
+        "hi": "गुरुवार को चने की दाल या पीली वस्तुएँ दान करें",
         "en": "Donate chickpea lentils or yellow items on Thursdays"
       },
       "habit": {
-        "bn": "Respect teachers and elders, share knowledge",
-        "hi": "Respect teachers and elders, share knowledge",
+        "bn": "শিক্ষক ও গুরুজনের সম্মান, জ্ঞান ভাগ করে নেওয়া",
+        "hi": "शिक्षकों और बड़ों का सम्मान करें, ज्ञान बाँटें",
         "en": "Respect teachers and elders, share knowledge"
       }
     }
@@ -237,46 +237,46 @@
   {
     "key": "Shukra",
     "name": {
-      "bn": "Shukra",
-      "hi": "Shukra",
+      "bn": "শুক্র",
+      "hi": "शुक्र",
       "en": "Shukra"
     },
     "nature": {
-      "bn": "Relationships, happiness & comfort",
-      "hi": "Relationships, happiness & comfort",
+      "bn": "সম্পর্ক, সুখ ও আরাম",
+      "hi": "संबंध, सुख और आराम",
       "en": "Relationships, happiness & comfort"
     },
     "predictions": {
       "good": {
-        "bn": "Harmonious relationships, comfort, artistic success, and material prosperity.",
-        "hi": "Harmonious relationships, comfort, artistic success, and material prosperity.",
+        "bn": "মধুর সম্পর্ক, সুখ-স্বাচ্ছন্দ্য, শিল্পকলায় সাফল্য ও বৈষয়িক সমৃদ্ধি।",
+        "hi": "मधुर संबंध, सुख-सुविधा, कलात्मक सफलता और भौतिक समृद्धि।",
         "en": "Harmonious relationships, comfort, artistic success, and material prosperity."
       },
       "moderate": {
-        "bn": "Pleasant social life with balanced spending; nurture mutual appreciation.",
-        "hi": "Pleasant social life with balanced spending; nurture mutual appreciation.",
+        "bn": "সুন্দর সামাজিক জীবন ও নিয়ন্ত্রিত ব্যয়; পারস্পরিক প্রশংসা বজায় রাখুন।",
+        "hi": "सुखद सामाजिक जीवन और संतुलित खर्च; आपसी सराहना को बढ़ावा दें।",
         "en": "Pleasant social life with balanced spending; nurture mutual appreciation."
       },
       "bad": {
-        "bn": "Relationship friction, over-indulgence, or dissatisfaction in comforts.",
-        "hi": "Relationship friction, over-indulgence, or dissatisfaction in comforts.",
+        "bn": "সম্পর্কে টানাপোড়েন, অতিরিক্ত বিলাসিতা বা সুখ-স্বাচ্ছন্দ্যে অতৃপ্তি।",
+        "hi": "रिश्तों में तनाव, अत्यधिक भोग-विलास या सुख-सुविधाओं में असंतोष।",
         "en": "Relationship friction, over-indulgence, or dissatisfaction in comforts."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Shukraya Namah",
-        "hi": "Om Shukraya Namah",
+        "bn": "ওঁ শুক্রায় নমঃ",
+        "hi": "ॐ शुक्राय नमः",
         "en": "Om Shukraya Namah"
       },
       "daan": {
-        "bn": "Donate white sweets or rice on Fridays",
-        "hi": "Donate white sweets or rice on Fridays",
+        "bn": "শুক্রবার সাদা মিষ্টি বা চাল দান",
+        "hi": "शुक्रवार को सफ़ेद मिठाई या चावल दान करें",
         "en": "Donate white sweets or rice on Fridays"
       },
       "habit": {
-        "bn": "Respect women, practice honesty and cleanliness in relationships",
-        "hi": "Respect women, practice honesty and cleanliness in relationships",
+        "bn": "নারীদের সম্মান, সম্পর্কে সততা ও পরিচ্ছন্নতা",
+        "hi": "महिलाओं का सम्मान करें, रिश्तों में ईमानदारी और स्वच्छता रखें",
         "en": "Respect women, practice honesty and cleanliness in relationships"
       }
     }
@@ -284,46 +284,46 @@
   {
     "key": "Shani",
     "name": {
-      "bn": "Shani",
-      "hi": "Shani",
+      "bn": "শনি",
+      "hi": "शनि",
       "en": "Shani"
     },
     "nature": {
-      "bn": "Hard work, responsibility & delay",
-      "hi": "Hard work, responsibility & delay",
+      "bn": "কঠোর পরিশ্রম, দায়িত্ব ও বিলম্ব",
+      "hi": "कठिन परिश्रम, जिम्मेदारी और विलंब",
       "en": "Hard work, responsibility & delay"
     },
     "predictions": {
       "good": {
-        "bn": "Enduring success, discipline, authority, property stability, and karmic rewards.",
-        "hi": "Enduring success, discipline, authority, property stability, and karmic rewards.",
+        "bn": "স্থায়ী সাফল্য, শৃঙ্খলা, কর্তৃত্ব, সম্পত্তিতে স্থিরতা ও কর্মফল লাভ।",
+        "hi": "स्थायी सफलता, अनुशासन, अधिकार, संपत्ति में स्थिरता और कर्मफल की प्राप्ति।",
         "en": "Enduring success, discipline, authority, property stability, and karmic rewards."
       },
       "moderate": {
-        "bn": "Slow but steady progress; patience and hard work eventually pay off.",
-        "hi": "Slow but steady progress; patience and hard work eventually pay off.",
+        "bn": "ধীর কিন্তু স্থির উন্নতি; ধৈর্য ও কঠোর পরিশ্রম শেষ পর্যন্ত সাফল্য আনে।",
+        "hi": "धीमी लेकिन स्थिर प्रगति; धैर्य और कड़ी मेहनत अंततः सफलता दिलाती है।",
         "en": "Slow but steady progress; patience and hard work eventually pay off."
       },
       "bad": {
-        "bn": "Delays, heavy workload, fatigue, or isolation requiring perseverance.",
-        "hi": "Delays, heavy workload, fatigue, or isolation requiring perseverance.",
+        "bn": "বিলম্ব, কাজের অতিরিক্ত চাপ, ক্লান্তি বা একাকিত্ব—যা ধৈর্য দাবি করে।",
+        "hi": "विलंब, भारी कार्यभार, थकान या अलगाव जिसमें धैर्य आवश्यक है।",
         "en": "Delays, heavy workload, fatigue, or isolation requiring perseverance."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Sham Shanaischaraya Namah",
-        "hi": "Om Sham Shanaischaraya Namah",
+        "bn": "ওঁ শং শনৈশ্চরায় নমঃ",
+        "hi": "ॐ शं शनैश्चराय नमः",
         "en": "Om Sham Shanaischaraya Namah"
       },
       "daan": {
-        "bn": "Donate sesame seeds or black lentils on Saturdays",
-        "hi": "Donate sesame seeds or black lentils on Saturdays",
+        "bn": "শনিবার তিল বা কালো ডাল দান",
+        "hi": "शनिवार को तिल या काली दाल (उड़द) दान करें",
         "en": "Donate sesame seeds or black lentils on Saturdays"
       },
       "habit": {
-        "bn": "Help workers and the elderly, practice punctuality and discipline",
-        "hi": "Help workers and the elderly, practice punctuality and discipline",
+        "bn": "কর্মচারী ও বয়স্কদের সাহায্য, সময়ানুবর্তিতা ও শৃঙ্খলা",
+        "hi": "श्रमिकों और बुजुर्गों की मदद करें, समय की पाबंदी और अनुशासन रखें",
         "en": "Help workers and the elderly, practice punctuality and discipline"
       }
     }
@@ -336,41 +336,41 @@
       "en": "Rahu"
     },
     "nature": {
-      "bn": "Ambition, sudden change & confusion",
-      "hi": "Ambition, sudden change & confusion",
+      "bn": "উচ্চাকাঙ্ক্ষা, আকস্মিক পরিবর্তন ও বিভ্রান্তি",
+      "hi": "महत्वाकांक्षा, अचानक परिवर्तन और भ्रम",
       "en": "Ambition, sudden change & confusion"
     },
     "predictions": {
       "good": {
-        "bn": "Sudden breakthroughs, foreign opportunities, innovation, and unconventional rise.",
-        "hi": "Sudden breakthroughs, foreign opportunities, innovation, and unconventional rise.",
+        "bn": "আকস্মিক সাফল্য, বিদেশের সুযোগ, নতুন উদ্ভাবন ও প্রথাবিরোধী উত্থান।",
+        "hi": "अचानक सफलता, विदेशी अवसर, नवाचार और अनूठा उत्थान।",
         "en": "Sudden breakthroughs, foreign opportunities, innovation, and unconventional rise."
       },
       "moderate": {
-        "bn": "Ambition runs high; verify facts carefully before taking bold leaps.",
-        "hi": "Ambition runs high; verify facts carefully before taking bold leaps.",
+        "bn": "উচ্চাকাঙ্ক্ষা প্রবল থাকে; বড় পদক্ষেপ নেওয়ার আগে সব তথ্য যাচাই করুন।",
+        "hi": "महत्वाकांक्षा प्रबल रहती है; बड़े कदम उठाने से पहले तथ्य अच्छी तरह जाँचें।",
         "en": "Ambition runs high; verify facts carefully before taking bold leaps."
       },
       "bad": {
-        "bn": "Confusion, illusions, sudden obstacles, or restless chasing of shortcuts.",
-        "hi": "Confusion, illusions, sudden obstacles, or restless chasing of shortcuts.",
+        "bn": "বিভ্রান্তি, মায়া, আকস্মিক বাধা বা শর্টকাটের পেছনে অস্থির ছোটাছুটি।",
+        "hi": "भ्रम, माया, अचानक बाधाएँ या शॉर्टकट के पीछे बेचैन भागदौड़।",
         "en": "Confusion, illusions, sudden obstacles, or restless chasing of shortcuts."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Ram Rahave Namah",
-        "hi": "Om Ram Rahave Namah",
+        "bn": "ওঁ রাং রাহবে নমঃ",
+        "hi": "ॐ रां राहवे नमः",
         "en": "Om Ram Rahave Namah"
       },
       "daan": {
-        "bn": "Donate a blanket or coconut on Saturdays",
-        "hi": "Donate a blanket or coconut on Saturdays",
+        "bn": "শনিবার কম্বল বা নারকেল দান",
+        "hi": "शनिवार को कंबल या नारियल दान करें",
         "en": "Donate a blanket or coconut on Saturdays"
       },
       "habit": {
-        "bn": "Avoid falsehood, intoxication, and shortcuts; meditate regularly",
-        "hi": "Avoid falsehood, intoxication, and shortcuts; meditate regularly",
+        "bn": "মিথ্যা, নেশা ও শর্টকাট এড়ানো, নিয়মিত ধ্যান",
+        "hi": "असत्य, नशा और शॉर्टकट से बचें; नियमित ध्यान करें",
         "en": "Avoid falsehood, intoxication, and shortcuts; meditate regularly"
       }
     }
@@ -383,41 +383,41 @@
       "en": "Ketu"
     },
     "nature": {
-      "bn": "Detachment, isolation & spirituality",
-      "hi": "Detachment, isolation & spirituality",
+      "bn": "বৈরাগ্য, একাকিত্ব ও আধ্যাত্মিকতা",
+      "hi": "वैराग्य, एकांत और अध्यात्म",
       "en": "Detachment, isolation & spirituality"
     },
     "predictions": {
       "good": {
-        "bn": "Deep insight, spiritual clarity, research mastery, and intuitive protection.",
-        "hi": "Deep insight, spiritual clarity, research mastery, and intuitive protection.",
+        "bn": "গভীর অন্তর্দৃষ্টি, আধ্যাত্মিক স্বচ্ছতা, গবেষণায় দক্ষতা ও অতীন্দ্রিয় সুরক্ষা।",
+        "hi": "गहरी अंतर्दृष्टि, आध्यात्मिक स्पष्टता, शोध में निपुणता और सहज सुरक्षा।",
         "en": "Deep insight, spiritual clarity, research mastery, and intuitive protection."
       },
       "moderate": {
-        "bn": "Detached perspective; focus on inner clarity while handling daily duties.",
-        "hi": "Detached perspective; focus on inner clarity while handling daily duties.",
+        "bn": "নির্লিপ্ত দৃষ্টিভঙ্গি; দৈনন্দিন দায়িত্ব পালনের পাশাপাশি অন্তরের স্বচ্ছতায় মন দিন।",
+        "hi": "निष्काम दृष्टिकोण; दैनिक कर्तव्यों के साथ आंतरिक स्पष्टता पर ध्यान दें।",
         "en": "Detached perspective; focus on inner clarity while handling daily duties."
       },
       "bad": {
-        "bn": "Lack of direction, sudden detachment, or hidden worries.",
-        "hi": "Lack of direction, sudden detachment, or hidden worries.",
+        "bn": "দিকনির্দেশনার অভাব, হঠাৎ বৈরাগ্য বা গোপন দুশ্চিন্তা।",
+        "hi": "दिशा की कमी, अचानक वैराग्य या छिपी चिंताएँ।",
         "en": "Lack of direction, sudden detachment, or hidden worries."
       }
     },
     "remedy": {
       "mantra": {
-        "bn": "Om Kem Ketave Namah",
-        "hi": "Om Kem Ketave Namah",
+        "bn": "ওঁ কেং কেতবে নমঃ",
+        "hi": "ॐ कें केतवे नमः",
         "en": "Om Kem Ketave Namah"
       },
       "daan": {
-        "bn": "Feed stray dogs",
-        "hi": "Feed stray dogs",
+        "bn": "পথের কুকুরকে খাওয়ানো",
+        "hi": "सड़क के कुत्तों को खिलाएँ",
         "en": "Feed stray dogs"
       },
       "habit": {
-        "bn": "Pray to Lord Ganesha, spend a little quiet time alone daily",
-        "hi": "Pray to Lord Ganesha, spend a little quiet time alone daily",
+        "bn": "গণেশ আরাধনা, প্রতিদিন কিছুক্ষণ নির্জন সময়",
+        "hi": "भगवान गणेश की आराधना करें, रोज़ थोड़ा शांत समय अकेले बिताएँ",
         "en": "Pray to Lord Ganesha, spend a little quiet time alone daily"
       }
     }

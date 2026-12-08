@@ -2,8 +2,8 @@
   {
     "key": "marriage",
     "label": {
-      "bn": "Marriage Timing",
-      "hi": "Marriage Timing",
+      "bn": "বিবাহের সময়",
+      "hi": "विवाह का समय",
       "en": "Marriage Timing"
     },
     "houses": [
@@ -39,8 +39,8 @@
   {
     "key": "spouse",
     "label": {
-      "bn": "spouse",
-      "hi": "spouse",
+      "bn": "স্বামী",
+      "hi": "जीवनसाथी",
       "en": "spouse"
     },
     "houses": [],
@@ -54,8 +54,8 @@
   {
     "key": "children",
     "label": {
-      "bn": "Favorable Time for Children",
-      "hi": "Favorable Time for Children",
+      "bn": "সন্তান লাভের সময়",
+      "hi": "संतान के लिए अनुकूल समय",
       "en": "Favorable Time for Children"
     },
     "houses": [
@@ -87,8 +87,8 @@
   {
     "key": "career",
     "label": {
-      "bn": "Career Growth / Transition Period",
-      "hi": "Career Growth / Transition Period",
+      "bn": "কর্মজীবনে উন্নতি/পরিবর্তনের সময়",
+      "hi": "करियर उन्नति / परिवर्तन काल",
       "en": "Career Growth / Transition Period"
     },
     "houses": [
@@ -124,8 +124,8 @@
   {
     "key": "health",
     "label": {
-      "bn": "Period of Health Stress",
-      "hi": "Period of Health Stress",
+      "bn": "স্বাস্থ্যে চাপের সময়",
+      "hi": "स्वास्थ्य तनाव का समय",
       "en": "Period of Health Stress"
     },
     "houses": [
@@ -158,8 +158,8 @@
   {
     "key": "father",
     "label": {
-      "bn": "Period of Stress Concerning Father / Father's Health",
-      "hi": "Period of Stress Concerning Father / Father's Health",
+      "bn": "বাবার স্বাস্থ্যে/বিষয়ে চাপের সময়",
+      "hi": "पिता / पिता के स्वास्थ्य संबंधी तनाव का समय",
       "en": "Period of Stress Concerning Father / Father's Health"
     },
     "houses": [
@@ -189,8 +189,8 @@
   {
     "key": "mother",
     "label": {
-      "bn": "Period of Stress Concerning Mother / Mother's Health",
-      "hi": "Period of Stress Concerning Mother / Mother's Health",
+      "bn": "মায়ের স্বাস্থ্যে/বিষয়ে চাপের সময়",
+      "hi": "माता / माता के स्वास्थ्य संबंधी तनाव का समय",
       "en": "Period of Stress Concerning Mother / Mother's Health"
     },
     "houses": [
@@ -220,8 +220,8 @@
   {
     "key": "friends",
     "label": {
-      "bn": "Time of New Friendships & Social Support",
-      "hi": "Time of New Friendships & Social Support",
+      "bn": "নতুন বন্ধু ও সামাজিক সহায়তা বাড়ার সময়",
+      "hi": "नई मित्रता और सामाजिक सहयोग का समय",
       "en": "Time of New Friendships & Social Support"
     },
     "houses": [
@@ -252,8 +252,8 @@
   {
     "key": "siblings",
     "label": {
-      "bn": "ভালো Harmony & Support with Siblings",
-      "hi": "अच्छा Harmony & Support with Siblings",
+      "bn": "ভাইবোনের সাথে সম্পর্ক ও সহায়তা ভালো থাকার সময়",
+      "hi": "भाई-बहनों के साथ अच्छा सामंजस्य और सहयोग",
       "en": "Good Harmony & Support with Siblings"
     },
     "houses": [
@@ -284,8 +284,8 @@
   {
     "key": "relatives",
     "label": {
-      "bn": "Increased Support & Bonding with Relatives",
-      "hi": "Increased Support & Bonding with Relatives",
+      "bn": "আত্মীয়দের সহায়তা ও মেলামেশা বাড়ার সময়",
+      "hi": "रिश्तेदारों से बढ़ा हुआ सहयोग और जुड़ाव",
       "en": "Increased Support & Bonding with Relatives"
     },
     "houses": [
@@ -315,8 +315,8 @@
   {
     "key": "foreign",
     "label": {
-      "bn": "Opportunities for Foreign Travel or Work Abroad",
-      "hi": "Opportunities for Foreign Travel or Work Abroad",
+      "bn": "বিদেশ যাত্রা বা বিদেশে কাজের সুযোগের সময়",
+      "hi": "विदेश यात्रा या विदेश में कार्य के अवसर",
       "en": "Opportunities for Foreign Travel or Work Abroad"
     },
     "houses": [

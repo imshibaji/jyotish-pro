@@ -2,8 +2,8 @@
   {
     "key": "marriage",
     "label": {
-      "bn": "Marriage",
-      "hi": "Marriage",
+      "bn": "বিবাহ",
+      "hi": "विवाह",
       "en": "Marriage"
     },
     "cusp": 7,
@@ -18,16 +18,16 @@
       10
     ],
     "rule": {
-      "bn": "7th cusp Sub-Lord signifying houses 2, 7, 11 promises marriage; 1, 6, 10 indicates obstacles or delay",
-      "hi": "7th cusp Sub-Lord signifying houses 2, 7, 11 promises marriage; 1, 6, 10 indicates obstacles or delay",
+      "bn": "৭ম কাস্পের সাব-লর্ড ২, ৭, ১১ ভাবের সূচক হলে বিয়ের যোগ; ১, ৬, ১০ হলে বাধা বা বিলম্ব",
+      "hi": "7वें कस्प का सब-लॉर्ड 2, 7, 11 भावों का कारक होने से विवाह का योग; 1, 6, 10 बाधा या विलंब दर्शाते हैं",
       "en": "7th cusp Sub-Lord signifying houses 2, 7, 11 promises marriage; 1, 6, 10 indicates obstacles or delay"
     }
   },
   {
     "key": "children",
     "label": {
-      "bn": "Children",
-      "hi": "Children",
+      "bn": "সন্তান",
+      "hi": "संतान",
       "en": "Children"
     },
     "cusp": 5,
@@ -42,16 +42,16 @@
       10
     ],
     "rule": {
-      "bn": "5th cusp Sub-Lord signifying houses 2, 5, 11 promises children; 1, 4, 10 indicates obstacles",
-      "hi": "5th cusp Sub-Lord signifying houses 2, 5, 11 promises children; 1, 4, 10 indicates obstacles",
+      "bn": "৫ম কাস্পের সাব-লর্ড ২, ৫, ১১ ভাবের সূচক হলে সন্তানযোগ; ১, ৪, ১০ হলে বাধা",
+      "hi": "5वें कस्प का सब-लॉर्ड 2, 5, 11 भावों का कारक होने से संतान का योग; 1, 4, 10 बाधा दर्शाते हैं",
       "en": "5th cusp Sub-Lord signifying houses 2, 5, 11 promises children; 1, 4, 10 indicates obstacles"
     }
   },
   {
     "key": "career",
     "label": {
-      "bn": "Career & Work",
-      "hi": "Career & Work",
+      "bn": "কর্ম ও জীবিকা",
+      "hi": "करियर और कार्य",
       "en": "Career & Work"
     },
     "cusp": 10,
@@ -68,16 +68,16 @@
       12
     ],
     "rule": {
-      "bn": "10th cusp Sub-Lord signifying houses 2, 6, 10, 11 brings career success; 5, 8, 9, 12 indicates setbacks or job change",
-      "hi": "10th cusp Sub-Lord signifying houses 2, 6, 10, 11 brings career success; 5, 8, 9, 12 indicates setbacks or job change",
+      "bn": "১০ম কাস্পের সাব-লর্ড ২, ৬, ১০, ১১ ভাবের সূচক হলে কর্মে সাফল্য; ৫, ৮, ৯, ১২ হলে কাজে বাধা বা ছাড়ার যোগ",
+      "hi": "10वें कस्प का सब-लॉर्ड 2, 6, 10, 11 भावों का कारक होने से करियर में सफलता; 5, 8, 9, 12 बाधा या नौकरी परिवर्तन दर्शाते हैं",
       "en": "10th cusp Sub-Lord signifying houses 2, 6, 10, 11 brings career success; 5, 8, 9, 12 indicates setbacks or job change"
     }
   },
   {
     "key": "money",
     "label": {
-      "bn": "Wealth & Income",
-      "hi": "Wealth & Income",
+      "bn": "ধন ও আয়",
+      "hi": "धन और आय",
       "en": "Wealth & Income"
     },
     "cusp": 2,
@@ -93,16 +93,16 @@
       12
     ],
     "rule": {
-      "bn": "2nd cusp Sub-Lord signifying houses 2, 6, 10, 11 indicates wealth and income; 5, 8, 12 indicates loss or excess expense",
-      "hi": "2nd cusp Sub-Lord signifying houses 2, 6, 10, 11 indicates wealth and income; 5, 8, 12 indicates loss or excess expense",
+      "bn": "২য় কাস্পের সাব-লর্ড ২, ৬, ১০, ১১ ভাবের সূচক হলে ধন ও আয়ের যোগ; ৫, ৮, ১২ হলে ক্ষতি বা অপচয়",
+      "hi": "2रे कस्प का सब-लॉर्ड 2, 6, 10, 11 भावों का कारक होने से धन और आय का योग; 5, 8, 12 हानि या अधिक खर्च दर्शाते हैं",
       "en": "2nd cusp Sub-Lord signifying houses 2, 6, 10, 11 indicates wealth and income; 5, 8, 12 indicates loss or excess expense"
     }
   },
   {
     "key": "foreign",
     "label": {
-      "bn": "Foreign Travel",
-      "hi": "Foreign Travel",
+      "bn": "বিদেশযাত্রা",
+      "hi": "विदेश यात्रा",
       "en": "Foreign Travel"
     },
     "cusp": 12,
@@ -117,16 +117,16 @@
       11
     ],
     "rule": {
-      "bn": "12th cusp Sub-Lord signifying houses 3, 9, 12 supports foreign travel; 2, 4, 11 favors staying in homeland",
-      "hi": "12th cusp Sub-Lord signifying houses 3, 9, 12 supports foreign travel; 2, 4, 11 favors staying in homeland",
+      "bn": "১২শ কাস্পের সাব-লর্ড ৩, ৯, ১২ ভাবের সূচক হলে বিদেশযাত্রা; ২, ৪, ১১ হলে দেশে থাকার প্রবণতা",
+      "hi": "12वें कस्प का सब-लॉर्ड 3, 9, 12 भावों का कारक होने से विदेश यात्रा में सहायक; 2, 4, 11 स्वदेश में रहने के अनुकूल",
       "en": "12th cusp Sub-Lord signifying houses 3, 9, 12 supports foreign travel; 2, 4, 11 favors staying in homeland"
     }
   },
   {
     "key": "education",
     "label": {
-      "bn": "Education",
-      "hi": "Education",
+      "bn": "শিক্ষা",
+      "hi": "शिक्षा",
       "en": "Education"
     },
     "cusp": 4,
@@ -141,16 +141,16 @@
       12
     ],
     "rule": {
-      "bn": "4th cusp Sub-Lord signifying houses 4, 9, 11 brings academic success; 3, 8, 12 indicates breaks or obstacles",
-      "hi": "4th cusp Sub-Lord signifying houses 4, 9, 11 brings academic success; 3, 8, 12 indicates breaks or obstacles",
+      "bn": "৪র্থ কাস্পের সাব-লর্ড ৪, ৯, ১১ ভাবের সূচক হলে শিক্ষায় সাফল্য; ৩, ৮, ১২ হলে বাধা বা বিরতি",
+      "hi": "4थे कस्प का सब-लॉर्ड 4, 9, 11 भावों का कारक होने से शिक्षा में सफलता; 3, 8, 12 अवरोध या बाधा दर्शाते हैं",
       "en": "4th cusp Sub-Lord signifying houses 4, 9, 11 brings academic success; 3, 8, 12 indicates breaks or obstacles"
     }
   },
   {
     "key": "property",
     "label": {
-      "bn": "Home, Land & Property",
-      "hi": "Home, Land & Property",
+      "bn": "গৃহ, ভূমি ও সম্পত্তি",
+      "hi": "घर, भूमि और संपत्ति",
       "en": "Home, Land & Property"
     },
     "cusp": 4,
@@ -165,16 +165,16 @@
       10
     ],
     "rule": {
-      "bn": "4th cusp Sub-Lord signifying houses 4, 11, 12 indicates acquiring property; 3, 5, 10 indicates selling or loss",
-      "hi": "4th cusp Sub-Lord signifying houses 4, 11, 12 indicates acquiring property; 3, 5, 10 indicates selling or loss",
+      "bn": "৪র্থ কাস্পের সাব-লর্ড ৪, ১১, ১২ ভাবের সূচক হলে বাড়ি/জমি কেনার যোগ; ৩, ৫, ১০ হলে বিক্রি বা হাতছাড়ার প্রবণতা",
+      "hi": "4थे कस्प का सब-लॉर्ड 4, 11, 12 भावों का कारक होने से संपत्ति अर्जन का योग; 3, 5, 10 बिक्री या हानि दर्शाते हैं",
       "en": "4th cusp Sub-Lord signifying houses 4, 11, 12 indicates acquiring property; 3, 5, 10 indicates selling or loss"
     }
   },
   {
     "key": "health",
     "label": {
-      "bn": "Health",
-      "hi": "Health",
+      "bn": "স্বাস্থ্য",
+      "hi": "स्वास्थ्य",
       "en": "Health"
     },
     "cusp": 1,
@@ -189,8 +189,8 @@
       12
     ],
     "rule": {
-      "bn": "1st cusp Sub-Lord signifying houses 1, 5, 11 indicates good health; 6, 8, 12 calls for extra health care (not a medical diagnosis)",
-      "hi": "1st cusp Sub-Lord signifying houses 1, 5, 11 indicates good health; 6, 8, 12 calls for extra health care (not a medical diagnosis)",
+      "bn": "১ম কাস্পের সাব-লর্ড ১, ৫, ১১ ভাবের সূচক হলে সুস্থতা; ৬, ৮, ১২ হলে স্বাস্থ্যে বাড়তি যত্ন দরকার (রোগনির্ণয় নয়)",
+      "hi": "1ले कस्प का सब-लॉर्ड 1, 5, 11 भावों का कारक होने से अच्छा स्वास्थ्य; 6, 8, 12 अतिरिक्त स्वास्थ्य देखभाल का संकेत देते हैं (चिकित्सकीय निदान नहीं)",
       "en": "1st cusp Sub-Lord signifying houses 1, 5, 11 indicates good health; 6, 8, 12 calls for extra health care (not a medical diagnosis)"
     }
   }

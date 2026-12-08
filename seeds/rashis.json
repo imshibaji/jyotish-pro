@@ -3,18 +3,18 @@
     "index": 1,
     "key": "Mesh",
     "name": {
-      "bn": "Mesh",
-      "hi": "Mesh",
+      "bn": "মেষ",
+      "hi": "मेष",
       "en": "Mesh"
     },
     "lord": {
-      "bn": "Mangal",
-      "hi": "Mangal",
+      "bn": "মঙ্গল",
+      "hi": "मंगल",
       "en": "Mangal"
     },
     "spouseNature": {
-      "bn": "Energetic, courageous & outspoken; slightly short-tempered",
-      "hi": "Energetic, courageous & outspoken; slightly short-tempered",
+      "bn": "উদ্যমী, সাহসী ও স্পষ্টবাদী; কিছুটা রগচটা",
+      "hi": "ऊर्जावान, साहसी और स्पष्टवादी; थोड़ा गुस्सैल",
       "en": "Energetic, courageous & outspoken; slightly short-tempered"
     }
   },
@@ -22,18 +22,18 @@
     "index": 2,
     "key": "Vrish",
     "name": {
-      "bn": "Vrish",
-      "hi": "Vrish",
+      "bn": "বৃষ",
+      "hi": "वृषभ",
       "en": "Vrish"
     },
     "lord": {
-      "bn": "Shukra",
-      "hi": "Shukra",
+      "bn": "শুক্র",
+      "hi": "शुक्र",
       "en": "Shukra"
     },
     "spouseNature": {
-      "bn": "Calm, steady, comfort-loving & aesthetic",
-      "hi": "Calm, steady, comfort-loving & aesthetic",
+      "bn": "শান্ত, স্থির, আরামপ্রিয় ও সৌন্দর্যপ্রেমী",
+      "hi": "शांत, स्थिर, आरामपसंद और सौंदर्यप्रेमी",
       "en": "Calm, steady, comfort-loving & aesthetic"
     }
   },
@@ -41,18 +41,18 @@
     "index": 3,
     "key": "Mithun",
     "name": {
-      "bn": "Mithun",
-      "hi": "Mithun",
+      "bn": "মিথুন",
+      "hi": "मिथुन",
       "en": "Mithun"
     },
     "lord": {
-      "bn": "Budha",
-      "hi": "Budha",
+      "bn": "বুধ",
+      "hi": "बुध",
       "en": "Budha"
     },
     "spouseNature": {
-      "bn": "Intelligent, articulate & lively",
-      "hi": "Intelligent, articulate & lively",
+      "bn": "বুদ্ধিমান, বাকপটু ও প্রাণবন্ত",
+      "hi": "बुद्धिमान, वाक्पटु और जीवंत",
       "en": "Intelligent, articulate & lively"
     }
   },
@@ -60,18 +60,18 @@
     "index": 4,
     "key": "Kark",
     "name": {
-      "bn": "Kark",
-      "hi": "Kark",
+      "bn": "কর্কট",
+      "hi": "कर्क",
       "en": "Kark"
     },
     "lord": {
-      "bn": "Chandra",
-      "hi": "Chandra",
+      "bn": "চন্দ্র",
+      "hi": "चंद्र",
       "en": "Chandra"
     },
     "spouseNature": {
-      "bn": "Caring, emotional & family-oriented",
-      "hi": "Caring, emotional & family-oriented",
+      "bn": "যত্নশীল, আবেগপ্রবণ ও পরিবারমুখী",
+      "hi": "देखभाल करने वाला, भावुक और परिवार-प्रधान",
       "en": "Caring, emotional & family-oriented"
     }
   },
@@ -79,18 +79,18 @@
     "index": 5,
     "key": "Simh",
     "name": {
-      "bn": "Simh",
-      "hi": "Simh",
+      "bn": "সিংহ",
+      "hi": "सिंह",
       "en": "Simh"
     },
     "lord": {
-      "bn": "Surya",
-      "hi": "Surya",
+      "bn": "সূর্য",
+      "hi": "सूर्य",
       "en": "Surya"
     },
     "spouseNature": {
-      "bn": "Dignified, generous & natural leader",
-      "hi": "Dignified, generous & natural leader",
+      "bn": "মর্যাদাবান, উদার ও জন্মগত নেতা",
+      "hi": "गरिमामय, उदार और स्वाभाविक नेता",
       "en": "Dignified, generous & natural leader"
     }
   },
@@ -98,18 +98,18 @@
     "index": 6,
     "key": "Kanya",
     "name": {
-      "bn": "Kanya",
-      "hi": "Kanya",
+      "bn": "কন্যা",
+      "hi": "कन्या",
       "en": "Kanya"
     },
     "lord": {
-      "bn": "Budha",
-      "hi": "Budha",
+      "bn": "বুধ",
+      "hi": "बुध",
       "en": "Budha"
     },
     "spouseNature": {
-      "bn": "Analytical, organized, service-minded & practical",
-      "hi": "Analytical, organized, service-minded & practical",
+      "bn": "বিশ্লেষণধর্মী, সুসংগঠিত, সেবাপরায়ণ ও বাস্তববাদী",
+      "hi": "विश्लेषणात्मक, संगठित, सेवा-भावी और व्यावहारिक",
       "en": "Analytical, organized, service-minded & practical"
     }
   },
@@ -117,18 +117,18 @@
     "index": 7,
     "key": "Tula",
     "name": {
-      "bn": "Tula",
-      "hi": "Tula",
+      "bn": "তুলা",
+      "hi": "तुला",
       "en": "Tula"
     },
     "lord": {
-      "bn": "Shukra",
-      "hi": "Shukra",
+      "bn": "শুক্র",
+      "hi": "शुक्र",
       "en": "Shukra"
     },
     "spouseNature": {
-      "bn": "Balanced, refined, social & artistic",
-      "hi": "Balanced, refined, social & artistic",
+      "bn": "সুষম, মার্জিত, মিশুক ও শিল্পমনা",
+      "hi": "संतुलित, परिष्कृत, मिलनसार और कलात्मक",
       "en": "Balanced, refined, social & artistic"
     }
   },
@@ -136,18 +136,18 @@
     "index": 8,
     "key": "Vrishchik",
     "name": {
-      "bn": "Vrishchik",
-      "hi": "Vrishchik",
+      "bn": "বৃশ্চিক",
+      "hi": "वृश्चिक",
       "en": "Vrishchik"
     },
     "lord": {
-      "bn": "Mangal",
-      "hi": "Mangal",
+      "bn": "মঙ্গল",
+      "hi": "मंगल",
       "en": "Mangal"
     },
     "spouseNature": {
-      "bn": "Deep, intense, reserved yet fiercely loyal",
-      "hi": "Deep, intense, reserved yet fiercely loyal",
+      "bn": "গভীর, তীব্র, সংযত অথচ প্রবল অনুগত",
+      "hi": "गहरा, तीव्र, संयमी पर अत्यंत वफ़ादार",
       "en": "Deep, intense, reserved yet fiercely loyal"
     }
   },
@@ -155,18 +155,18 @@
     "index": 9,
     "key": "Dhanu",
     "name": {
-      "bn": "Dhanu",
-      "hi": "Dhanu",
+      "bn": "ধনু",
+      "hi": "धनु",
       "en": "Dhanu"
     },
     "lord": {
-      "bn": "Guru",
-      "hi": "Guru",
+      "bn": "বৃহস্পতি",
+      "hi": "गुरु",
       "en": "Guru"
     },
     "spouseNature": {
-      "bn": "Open-minded, optimistic, loves knowledge & travel",
-      "hi": "Open-minded, optimistic, loves knowledge & travel",
+      "bn": "উদারমনা, আশাবাদী, জ্ঞান ও ভ্রমণপ্রিয়",
+      "hi": "खुले विचारों वाला, आशावादी, ज्ञान और यात्रा प्रेमी",
       "en": "Open-minded, optimistic, loves knowledge & travel"
     }
   },
@@ -174,18 +174,18 @@
     "index": 10,
     "key": "Makar",
     "name": {
-      "bn": "Makar",
-      "hi": "Makar",
+      "bn": "মকর",
+      "hi": "मकर",
       "en": "Makar"
     },
     "lord": {
-      "bn": "Shani",
-      "hi": "Shani",
+      "bn": "শনি",
+      "hi": "शनि",
       "en": "Shani"
     },
     "spouseNature": {
-      "bn": "Serious, responsible, hardworking & realistic",
-      "hi": "Serious, responsible, hardworking & realistic",
+      "bn": "গম্ভীর, দায়িত্বশীল, পরিশ্রমী ও বাস্তববাদী",
+      "hi": "गंभीर, जिम्मेदार, परिश्रमी और यथार्थवादी",
       "en": "Serious, responsible, hardworking & realistic"
     }
   },
@@ -193,18 +193,18 @@
     "index": 11,
     "key": "Kumbh",
     "name": {
-      "bn": "Kumbh",
-      "hi": "Kumbh",
+      "bn": "কুম্ভ",
+      "hi": "कुंभ",
       "en": "Kumbh"
     },
     "lord": {
-      "bn": "Shani",
-      "hi": "Shani",
+      "bn": "শনি",
+      "hi": "शनि",
       "en": "Shani"
     },
     "spouseNature": {
-      "bn": "Independent, friendly & unconventional thinker",
-      "hi": "Independent, friendly & unconventional thinker",
+      "bn": "স্বাধীনচেতা, বন্ধুসুলভ ও প্রথাবিরোধী চিন্তাবিদ",
+      "hi": "स्वतंत्र, मित्रवत् और अपारंपरिक सोच वाला",
       "en": "Independent, friendly & unconventional thinker"
     }
   },
@@ -212,18 +212,18 @@
     "index": 12,
     "key": "Meen",
     "name": {
-      "bn": "Meen",
-      "hi": "Meen",
+      "bn": "মীন",
+      "hi": "मीन",
       "en": "Meen"
     },
     "lord": {
-      "bn": "Guru",
-      "hi": "Guru",
+      "bn": "বৃহস্পতি",
+      "hi": "गुरु",
       "en": "Guru"
     },
     "spouseNature": {
-      "bn": "Gentle, imaginative, compassionate & spiritually inclined",
-      "hi": "Gentle, imaginative, compassionate & spiritually inclined",
+      "bn": "কোমল, কল্পনাপ্রবণ, সহানুভূতিশীল ও আধ্যাত্মিক",
+      "hi": "कोमल, कल्पनाशील, करुणामय और आध्यात्मिक झुकाव वाला",
       "en": "Gentle, imaginative, compassionate & spiritually inclined"
     }
   }

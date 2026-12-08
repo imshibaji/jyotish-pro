@@ -3,33 +3,33 @@
     {
       "number": 1,
       "planet": {
-        "bn": "সূর্য (Surya)",
-        "hi": "सूर्य (Surya)",
+        "bn": "সূর্য",
+        "hi": "सूर्य",
         "en": "Sun (Surya)"
       },
       "trait": {
-        "bn": "Leadership, confidence, independence & ambition",
-        "hi": "Leadership, confidence, independence & ambition",
+        "bn": "নেতৃত্ব, আত্মবিশ্বাস, স্বাধীনতা ও উচ্চাকাঙ্ক্ষা",
+        "hi": "नेतृत्व, आत्मविश्वास, स्वतंत्रता और महत्वाकांक्षा",
         "en": "Leadership, confidence, independence & ambition"
       },
       "career": {
-        "bn": "Administration, business, management, politics, self-employment",
-        "hi": "Administration, business, management, politics, self-employment",
+        "bn": "প্রশাসন, ব্যবসা, ব্যবস্থাপনা, রাজনীতি, স্বনিযুক্তি",
+        "hi": "प्रशासन, व्यापार, प्रबंधन, राजनीति, स्वरोज़गार",
         "en": "Administration, business, management, politics, self-employment"
       },
       "health": {
-        "bn": "Take care of heart, eyes & blood pressure",
-        "hi": "Take care of heart, eyes & blood pressure",
+        "bn": "হৃদয়, চোখ ও রক্তচাপের যত্ন নিন",
+        "hi": "हृदय, आँखों और रक्तचाप का ध्यान रखें",
         "en": "Take care of heart, eyes & blood pressure"
       },
       "love": {
-        "bn": "Loyal but slightly dominating; patience brings harmony",
-        "hi": "Loyal but slightly dominating; patience brings harmony",
+        "bn": "অনুগত কিন্তু কিছুটা আধিপত্যপ্রবণ; ধৈর্যে সম্প্রীতি আসে",
+        "hi": "वफ़ादार पर थोड़ा हावी; धैर्य से सामंजस्य आता है",
         "en": "Loyal but slightly dominating; patience brings harmony"
       },
       "color": {
-        "bn": "Gold, Yellow, Orange",
-        "hi": "Gold, Yellow, Orange",
+        "bn": "সোনালি, হলুদ, কমলা",
+        "hi": "सुनहरा, पीला, नारंगी",
         "en": "Gold, Yellow, Orange"
       },
       "day": {
@@ -38,8 +38,8 @@
         "en": "Sunday"
       },
       "gem": {
-        "bn": "Ruby",
-        "hi": "Ruby",
+        "bn": "চুনি",
+        "hi": "माणिक्य",
         "en": "Ruby"
       },
       "friends": [
@@ -54,62 +54,62 @@
       ],
       "predictions": {
         "good": {
-          "bn": "প্রবল leadership, authority, and independent breakthroughs.",
-          "hi": "प्रबल leadership, authority, and independent breakthroughs.",
+          "bn": "দৃঢ় নেতৃত্ব, কর্তৃত্ব ও স্বাধীন সাফল্য।",
+          "hi": "प्रबल नेतृत्व, अधिकार और स्वतंत्र सफलता।",
           "en": "Strong leadership, authority, and independent breakthroughs."
         },
         "moderate": {
-          "bn": "Steady progress when balancing confidence with teamwork.",
-          "hi": "Steady progress when balancing confidence with teamwork.",
+          "bn": "আত্মবিশ্বাস ও দলগত কাজের ভারসাম্য রাখলে স্থির উন্নতি হয়।",
+          "hi": "आत्मविश्वास और टीमवर्क में संतुलन रखने पर स्थिर प्रगति होती है।",
           "en": "Steady progress when balancing confidence with teamwork."
         },
         "bad": {
-          "bn": "Ego clashes, stubbornness, or impatience under stress.",
-          "hi": "Ego clashes, stubbornness, or impatience under stress.",
+          "bn": "চাপের মুখে অহংকারের সংঘাত, জেদ বা অধৈর্য।",
+          "hi": "तनाव में अहं का टकराव, ज़िद या अधीरता।",
           "en": "Ego clashes, stubbornness, or impatience under stress."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 1: Offer water to the সূর্য and use a wooden pen to boost leadership & self-expression.",
-        "hi": "Missing 1: Offer water to the सूर्य and use a wooden pen to boost leadership & self-expression.",
+        "bn": "অনুপস্থিত 1: নেতৃত্ব ও আত্মপ্রকাশ বাড়াতে সূর্যকে জল নিবেদন করুন এবং কাঠের কলম ব্যবহার করুন।",
+        "hi": "अनुपस्थित 1: नेतृत्व और आत्माभिव्यक्ति बढ़ाने के लिए सूर्य को जल अर्पित करें और लकड़ी की कलम प्रयोग करें।",
         "en": "Missing 1: Offer water to the Sun and use a wooden pen to boost leadership & self-expression."
       },
       "yearForecast": {
-        "bn": "Year of new beginnings, initiative, promotion & confidence. Best time to start new ventures.",
-        "hi": "Year of new beginnings, initiative, promotion & confidence. Best time to start new ventures.",
+        "bn": "নতুন সূচনা, উদ্যোগ, পদোন্নতি ও আত্মবিশ্বাসের বছর। নতুন উদ্যোগ শুরুর সেরা সময়।",
+        "hi": "नई शुरुआत, पहल, पदोन्नति और आत्मविश्वास का वर्ष। नए उद्यम शुरू करने का सर्वोत्तम समय।",
         "en": "Year of new beginnings, initiative, promotion & confidence. Best time to start new ventures."
       }
     },
     {
       "number": 2,
       "planet": {
-        "bn": "চন্দ্র (Chandra)",
-        "hi": "चंद्र (Chandra)",
+        "bn": "চন্দ্র",
+        "hi": "चंद्र",
         "en": "Moon (Chandra)"
       },
       "trait": {
-        "bn": "Sensitivity, imagination, diplomacy & cooperation",
-        "hi": "Sensitivity, imagination, diplomacy & cooperation",
+        "bn": "সংবেদনশীলতা, কল্পনা, কূটনীতি ও সহযোগিতা",
+        "hi": "संवेदनशीलता, कल्पना, कूटनीति और सहयोग",
         "en": "Sensitivity, imagination, diplomacy & cooperation"
       },
       "career": {
-        "bn": "Arts, music, psychology, hospitality, liquid/water business",
-        "hi": "Arts, music, psychology, hospitality, liquid/water business",
+        "bn": "শিল্পকলা, সংগীত, মনোবিজ্ঞান, আতিথেয়তা, তরল/জলের ব্যবসা",
+        "hi": "कला, संगीत, मनोविज्ञान, आतिथ्य, तरल/जल का व्यापार",
         "en": "Arts, music, psychology, hospitality, liquid/water business"
       },
       "health": {
-        "bn": "Take care of stress, cold/cough & digestion",
-        "hi": "Take care of stress, cold/cough & digestion",
+        "bn": "মানসিক চাপ, সর্দি-কাশি ও হজমের যত্ন নিন",
+        "hi": "तनाव, सर्दी-खाँसी और पाचन का ध्यान रखें",
         "en": "Take care of stress, cold/cough & digestion"
       },
       "love": {
-        "bn": "Very romantic & caring; emotional harmony is key",
-        "hi": "Very romantic & caring; emotional harmony is key",
+        "bn": "অত্যন্ত রোমান্টিক ও যত্নশীল; আবেগীয় সম্প্রীতি মূল বিষয়",
+        "hi": "बहुत रोमांटिक और देखभाल करने वाला; भावनात्मक सामंजस्य मुख्य है",
         "en": "Very romantic & caring; emotional harmony is key"
       },
       "color": {
-        "bn": "White, Cream, Light Green",
-        "hi": "White, Cream, Light Green",
+        "bn": "সাদা, ক্রিম, হালকা সবুজ",
+        "hi": "सफ़ेद, क्रीम, हल्का हरा",
         "en": "White, Cream, Light Green"
       },
       "day": {
@@ -118,8 +118,8 @@
         "en": "Monday"
       },
       "gem": {
-        "bn": "Pearl",
-        "hi": "Pearl",
+        "bn": "মুক্তা",
+        "hi": "मोती",
         "en": "Pearl"
       },
       "friends": [
@@ -135,62 +135,62 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Warm intuition, creative harmony, and supportive partnerships.",
-          "hi": "Warm intuition, creative harmony, and supportive partnerships.",
+          "bn": "সুন্দর অন্তর্জ্ঞান, সৃজনশীল সম্প্রীতি ও সহায়ক অংশীদারি।",
+          "hi": "मजबूत अंतर्ज्ञान, रचनात्मक सामंजस्य और सहायक साझेदारी।",
           "en": "Warm intuition, creative harmony, and supportive partnerships."
         },
         "moderate": {
-          "bn": "Balanced emotional flow; avoid overthinking small issues.",
-          "hi": "Balanced emotional flow; avoid overthinking small issues.",
+          "bn": "আবেগের ভারসাম্য থাকে; ছোট বিষয়ে অতিরিক্ত চিন্তা এড়িয়ে চলুন।",
+          "hi": "भावनात्मक संतुलन रहता है; छोटी बातों पर अधिक सोचने से बचें।",
           "en": "Balanced emotional flow; avoid overthinking small issues."
         },
         "bad": {
-          "bn": "Mood swings, hesitation, or over-sensitivity.",
-          "hi": "Mood swings, hesitation, or over-sensitivity.",
+          "bn": "মেজাজের ওঠানামা, দ্বিধা বা অতিরিক্ত সংবেদনশীলতা।",
+          "hi": "मनोदशा में बदलाव, हिचकिचाहट या अत्यधिक संवेदनशीलता।",
           "en": "Mood swings, hesitation, or over-sensitivity."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 2: Drink water in a silver glass and seek mother’s blessings for peace & relationships.",
-        "hi": "Missing 2: Drink water in a silver glass and seek mother’s blessings for peace & relationships.",
+        "bn": "অনুপস্থিত 2: শান্তি ও সম্পর্কের জন্য রুপোর গ্লাসে জল পান করুন এবং মায়ের আশীর্বাদ নিন।",
+        "hi": "अनुपस्थित 2: शांति और रिश्तों के लिए चाँदी के गिलास में पानी पिएँ और माता का आशीर्वाद लें।",
         "en": "Missing 2: Drink water in a silver glass and seek mother’s blessings for peace & relationships."
       },
       "yearForecast": {
-        "bn": "Year of cooperation, patience, relationship growth & emotional stability. Avoid rushing.",
-        "hi": "Year of cooperation, patience, relationship growth & emotional stability. Avoid rushing.",
+        "bn": "সহযোগিতা, ধৈর্য, সম্পর্কের বিকাশ ও মানসিক স্থিতির বছর। তাড়াহুড়ো এড়ান।",
+        "hi": "सहयोग, धैर्य, संबंधों के विकास और भावनात्मक स्थिरता का वर्ष। जल्दबाज़ी से बचें।",
         "en": "Year of cooperation, patience, relationship growth & emotional stability. Avoid rushing."
       }
     },
     {
       "number": 3,
       "planet": {
-        "bn": "বৃহস্পতি (Guru)",
-        "hi": "बृहस्पति (Guru)",
+        "bn": "বৃহস্পতি",
+        "hi": "बृहस्पति",
         "en": "Jupiter (Guru)"
       },
       "trait": {
-        "bn": "Wisdom, creativity, optimism & advisory ability",
-        "hi": "Wisdom, creativity, optimism & advisory ability",
+        "bn": "জ্ঞান, সৃজনশীলতা, আশাবাদ ও পরামর্শ দেওয়ার ক্ষমতা",
+        "hi": "ज्ञान, रचनात्मकता, आशावाद और सलाह देने की क्षमता",
         "en": "Wisdom, creativity, optimism & advisory ability"
       },
       "career": {
-        "bn": "Teaching, law, consulting, writing, finance",
-        "hi": "Teaching, law, consulting, writing, finance",
+        "bn": "শিক্ষকতা, আইন, পরামর্শ, লেখালেখি, অর্থ",
+        "hi": "शिक्षण, कानून, परामर्श, लेखन, वित्त",
         "en": "Teaching, law, consulting, writing, finance"
       },
       "health": {
-        "bn": "Watch liver, thyroid & weight management",
-        "hi": "Watch liver, thyroid & weight management",
+        "bn": "লিভার, থাইরয়েড ও ওজনের দিকে নজর রাখুন",
+        "hi": "लीवर, थायरॉइड और वज़न पर नज़र रखें",
         "en": "Watch liver, thyroid & weight management"
       },
       "love": {
-        "bn": "Prefers wise & stable partner; auspicious married life",
-        "hi": "Prefers wise & stable partner; auspicious married life",
+        "bn": "বিজ্ঞ ও স্থির সঙ্গী পছন্দ করে; বিবাহিত জীবন শুভ",
+        "hi": "समझदार और स्थिर साथी पसंद करता है; वैवाहिक जीवन शुभ",
         "en": "Prefers wise & stable partner; auspicious married life"
       },
       "color": {
-        "bn": "Yellow, Purple, Gold",
-        "hi": "Yellow, Purple, Gold",
+        "bn": "হলুদ, বেগুনি, সোনালি",
+        "hi": "पीला, बैंगनी, सुनहरा",
         "en": "Yellow, Purple, Gold"
       },
       "day": {
@@ -199,8 +199,8 @@
         "en": "Thursday"
       },
       "gem": {
-        "bn": "Yellow Sapphire",
-        "hi": "Yellow Sapphire",
+        "bn": "পুষ্পরাগ",
+        "hi": "पुखराज",
         "en": "Yellow Sapphire"
       },
       "friends": [
@@ -215,29 +215,29 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Wise expansion, academic/advisory success, and optimism.",
-          "hi": "Wise expansion, academic/advisory success, and optimism.",
+          "bn": "প্রজ্ঞাময় প্রসার, শিক্ষা ও পরামর্শে সাফল্য এবং আশাবাদ।",
+          "hi": "ज्ञानपूर्ण विस्तार, शिक्षा व परामर्श में सफलता और आशावाद।",
           "en": "Wise expansion, academic/advisory success, and optimism."
         },
         "moderate": {
-          "bn": "Steady creative growth; stay focused on one goal at a time.",
-          "hi": "Steady creative growth; stay focused on one goal at a time.",
+          "bn": "ধারাবাহিক সৃজনশীল উন্নতি; এক সময়ে একটি লক্ষ্যে মন দিন।",
+          "hi": "निरंतर रचनात्मक विकास; एक समय में एक ही लक्ष्य पर ध्यान दें।",
           "en": "Steady creative growth; stay focused on one goal at a time."
         },
         "bad": {
-          "bn": "Over-promising, scattered focus, or financial carelessness.",
-          "hi": "Over-promising, scattered focus, or financial carelessness.",
+          "bn": "অতিরিক্ত প্রতিশ্রুতি, মনোযোগের অভাব বা আর্থিক অসতর্কতা।",
+          "hi": "अधिक वादे करना, ध्यान भटकना या आर्थिक लापरवाही।",
           "en": "Over-promising, scattered focus, or financial carelessness."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 3: Use yellow colors and respect elders/teachers to enhance wisdom & creativity.",
-        "hi": "Missing 3: Use yellow colors and respect elders/teachers to enhance wisdom & creativity.",
+        "bn": "অনুপস্থিত 3: জ্ঞান ও সৃজনশীলতা বাড়াতে হলুদ রং ব্যবহার করুন এবং গুরুজন/শিক্ষকদের সম্মান করুন।",
+        "hi": "अनुपस्थित 3: बुद्धि और रचनात्मकता बढ़ाने के लिए पीले रंग का प्रयोग करें और बड़ों/शिक्षकों का सम्मान करें।",
         "en": "Missing 3: Use yellow colors and respect elders/teachers to enhance wisdom & creativity."
       },
       "yearForecast": {
-        "bn": "Year of creativity, learning, travel, socializing & joy.",
-        "hi": "Year of creativity, learning, travel, socializing & joy.",
+        "bn": "সৃজনশীলতা, শেখা, ভ্রমণ, মেলামেশা ও আনন্দের বছর।",
+        "hi": "रचनात्मकता, सीखने, यात्रा, मेलजोल और आनंद का वर्ष।",
         "en": "Year of creativity, learning, travel, socializing & joy."
       }
     },
@@ -249,28 +249,28 @@
         "en": "Rahu"
       },
       "trait": {
-        "bn": "Practicality, discipline, hard work & unconventional thinking",
-        "hi": "Practicality, discipline, hard work & unconventional thinking",
+        "bn": "বাস্তববাদিতা, শৃঙ্খলা, কঠোর পরিশ্রম ও প্রথাবিরোধী চিন্তা",
+        "hi": "व्यावहारिकता, अनुशासन, कड़ी मेहनत और अपारंपरिक सोच",
         "en": "Practicality, discipline, hard work & unconventional thinking"
       },
       "career": {
-        "bn": "Technology, engineering, research, accounting, foreign travel",
-        "hi": "Technology, engineering, research, accounting, foreign travel",
+        "bn": "প্রযুক্তি, প্রকৌশল, গবেষণা, হিসাবরক্ষণ, বিদেশযাত্রা",
+        "hi": "तकनीक, इंजीनियरिंग, शोध, लेखा, विदेश यात्रा",
         "en": "Technology, engineering, research, accounting, foreign travel"
       },
       "health": {
-        "bn": "Watch nerves, allergies & sudden ailments",
-        "hi": "Watch nerves, allergies & sudden ailments",
+        "bn": "স্নায়ু, অ্যালার্জি ও আকস্মিক অসুস্থতায় সতর্ক থাকুন",
+        "hi": "नसों, एलर्जी और अचानक बीमारी से सावधान रहें",
         "en": "Watch nerves, allergies & sudden ailments"
       },
       "love": {
-        "bn": "Seeks stability; avoid unnecessary doubts",
-        "hi": "Seeks stability; avoid unnecessary doubts",
+        "bn": "স্থিরতা চায়; অকারণ সন্দেহ এড়ান",
+        "hi": "स्थिरता चाहता है; बेवजह संदेह से बचें",
         "en": "Seeks stability; avoid unnecessary doubts"
       },
       "color": {
-        "bn": "Blue, Grey, Khaki",
-        "hi": "Blue, Grey, Khaki",
+        "bn": "নীল, ধূসর, খাকি",
+        "hi": "नीला, स्लेटी, खाकी",
         "en": "Blue, Grey, Khaki"
       },
       "day": {
@@ -279,8 +279,8 @@
         "en": "Sunday / Saturday"
       },
       "gem": {
-        "bn": "Hessonite (Gomed)",
-        "hi": "Hessonite (Gomed)",
+        "bn": "গোমেদ",
+        "hi": "गोमेद",
         "en": "Hessonite (Gomed)"
       },
       "friends": [
@@ -296,62 +296,62 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Structured mastery, technical breakthroughs, and solid savings.",
-          "hi": "Structured mastery, technical breakthroughs, and solid savings.",
+          "bn": "সুশৃঙ্খল দক্ষতা, প্রযুক্তিগত সাফল্য ও মজবুত সঞ্চয়।",
+          "hi": "सुव्यवस्थित दक्षता, तकनीकी सफलता और मजबूत बचत।",
           "en": "Structured mastery, technical breakthroughs, and solid savings."
         },
         "moderate": {
-          "bn": "Slow, disciplined progress; keep routines organized.",
-          "hi": "Slow, disciplined progress; keep routines organized.",
+          "bn": "ধীর ও শৃঙ্খলাবদ্ধ উন্নতি; দৈনন্দিন রুটিন গুছিয়ে রাখুন।",
+          "hi": "धीमी, अनुशासित प्रगति; दिनचर्या व्यवस्थित रखें।",
           "en": "Slow, disciplined progress; keep routines organized."
         },
         "bad": {
-          "bn": "Rigidity, sudden disruptions, or excessive worry.",
-          "hi": "Rigidity, sudden disruptions, or excessive worry.",
+          "bn": "কঠোরতা, আকস্মিক ব্যাঘাত বা অতিরিক্ত দুশ্চিন্তা।",
+          "hi": "कठोरता, अचानक व्यवधान या अत्यधिक चिंता।",
           "en": "Rigidity, sudden disruptions, or excessive worry."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 4: Wear a wooden/Tulsi bracelet and organize tasks to improve discipline & savings.",
-        "hi": "Missing 4: Wear a wooden/Tulsi bracelet and organize tasks to improve discipline & savings.",
+        "bn": "অনুপস্থিত 4: শৃঙ্খলা ও সঞ্চয় বাড়াতে কাঠের/তুলসীর ব্রেসলেট পরুন এবং কাজ গুছিয়ে রাখুন।",
+        "hi": "अनुपस्थित 4: अनुशासन और बचत बढ़ाने के लिए लकड़ी/तुलसी का कंगन पहनें और काम व्यवस्थित रखें।",
         "en": "Missing 4: Wear a wooden/Tulsi bracelet and organize tasks to improve discipline & savings."
       },
       "yearForecast": {
-        "bn": "Year of hard work, discipline, savings & building strong foundations. Avoid big risks.",
-        "hi": "Year of hard work, discipline, savings & building strong foundations. Avoid big risks.",
+        "bn": "কঠোর পরিশ্রম, শৃঙ্খলা, সঞ্চয় ও দৃঢ় ভিত গড়ার বছর। বড় ঝুঁকি এড়িয়ে চলুন।",
+        "hi": "कड़ी मेहनत, अनुशासन, बचत और मजबूत नींव बनाने का वर्ष। बड़े जोखिम से बचें।",
         "en": "Year of hard work, discipline, savings & building strong foundations. Avoid big risks."
       }
     },
     {
       "number": 5,
       "planet": {
-        "bn": "বুধ (Budha)",
-        "hi": "बुध (Budha)",
+        "bn": "বুধ",
+        "hi": "बुध",
         "en": "Mercury (Budha)"
       },
       "trait": {
-        "bn": "Intelligence, communication, versatility & quick decisions",
-        "hi": "Intelligence, communication, versatility & quick decisions",
+        "bn": "বুদ্ধিমত্তা, যোগাযোগ, বহুমুখিতা ও দ্রুত সিদ্ধান্ত",
+        "hi": "बुद्धिमत्ता, संवाद, बहुमुखी प्रतिभा और त्वरित निर्णय",
         "en": "Intelligence, communication, versatility & quick decisions"
       },
       "career": {
-        "bn": "Trade, marketing, media, banking, IT, travel",
-        "hi": "Trade, marketing, media, banking, IT, travel",
+        "bn": "বাণিজ্য, বিপণন, মিডিয়া, ব্যাংকিং, আইটি, ভ্রমণ",
+        "hi": "व्यापार, मार्केटिंग, मीडिया, बैंकिंग, आईटी, यात्रा",
         "en": "Trade, marketing, media, banking, IT, travel"
       },
       "health": {
-        "bn": "Take care of nervous fatigue & skin",
-        "hi": "Take care of nervous fatigue & skin",
+        "bn": "স্নায়বিক ক্লান্তি ও ত্বকের যত্ন নিন",
+        "hi": "नसों की थकान और त्वचा का ध्यान रखें",
         "en": "Take care of nervous fatigue & skin"
       },
       "love": {
-        "bn": "Friendly & charming; values freedom in relationships",
-        "hi": "Friendly & charming; values freedom in relationships",
+        "bn": "বন্ধুসুলভ ও মনোমুগ্ধকর; সম্পর্কে স্বাধীনতাকে মূল্য দেয়",
+        "hi": "मिलनसार और आकर्षक; रिश्तों में स्वतंत्रता को महत्व देता है",
         "en": "Friendly & charming; values freedom in relationships"
       },
       "color": {
-        "bn": "Green, Light Grey",
-        "hi": "Green, Light Grey",
+        "bn": "সবুজ, হালকা ধূসর",
+        "hi": "हरा, हल्का स्लेटी",
         "en": "Green, Light Grey"
       },
       "day": {
@@ -360,8 +360,8 @@
         "en": "Wednesday"
       },
       "gem": {
-        "bn": "Emerald",
-        "hi": "Emerald",
+        "bn": "পান্না",
+        "hi": "पन्ना",
         "en": "Emerald"
       },
       "friends": [
@@ -374,62 +374,62 @@
       "enemies": [],
       "predictions": {
         "good": {
-          "bn": "Quick wit, business/travel wins, and versatile adaptability.",
-          "hi": "Quick wit, business/travel wins, and versatile adaptability.",
+          "bn": "তীক্ষ্ণ বুদ্ধি, ব্যবসা ও ভ্রমণে জয় এবং বহুমুখী মানিয়ে নেওয়া।",
+          "hi": "तीव्र बुद्धि, व्यापार/यात्रा में सफलता और बहुमुखी अनुकूलन।",
           "en": "Quick wit, business/travel wins, and versatile adaptability."
         },
         "moderate": {
-          "bn": "Lively communication; double-check commitments before signing.",
-          "hi": "Lively communication; double-check commitments before signing.",
+          "bn": "প্রাণবন্ত যোগাযোগ; সই বা প্রতিশ্রুতির আগে ভালোভাবে যাচাই করুন।",
+          "hi": "जीवंत संवाद; हस्ताक्षर या वादे से पहले अच्छी तरह जाँचें।",
           "en": "Lively communication; double-check commitments before signing."
         },
         "bad": {
-          "bn": "Restlessness, inconsistency, or scattered energy.",
-          "hi": "Restlessness, inconsistency, or scattered energy.",
+          "bn": "অস্থিরতা, অধারাবাহিকতা বা বিক্ষিপ্ত শক্তি।",
+          "hi": "बेचैनी, अस्थिरता या बिखरी हुई ऊर्जा।",
           "en": "Restlessness, inconsistency, or scattered energy."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 5: Use green colors and care for plants to improve balance & communication.",
-        "hi": "Missing 5: Use green colors and care for plants to improve balance & communication.",
+        "bn": "অনুপস্থিত 5: ভারসাম্য ও যোগাযোগ উন্নত করতে সবুজ রং ব্যবহার করুন এবং গাছের যত্ন নিন।",
+        "hi": "अनुपस्थित 5: संतुलन और संवाद सुधारने के लिए हरे रंग का प्रयोग करें और पौधों की देखभाल करें।",
         "en": "Missing 5: Use green colors and care for plants to improve balance & communication."
       },
       "yearForecast": {
-        "bn": "Dynamic year of change, new opportunities, travel, business & communication.",
-        "hi": "Dynamic year of change, new opportunities, travel, business & communication.",
+        "bn": "পরিবর্তন, নতুন সুযোগ, ভ্রমণ, ব্যবসা ও যোগাযোগের গতিশীল বছর।",
+        "hi": "परिवर्तन, नए अवसर, यात्रा, व्यापार और संवाद का गतिशील वर्ष।",
         "en": "Dynamic year of change, new opportunities, travel, business & communication."
       }
     },
     {
       "number": 6,
       "planet": {
-        "bn": "শুক্র (Shukra)",
-        "hi": "शुक्र (Shukra)",
+        "bn": "শুক্র",
+        "hi": "शुक्र",
         "en": "Venus (Shukra)"
       },
       "trait": {
-        "bn": "Aesthetics, love, luxury & family responsibility",
-        "hi": "Aesthetics, love, luxury & family responsibility",
+        "bn": "সৌন্দর্যবোধ, ভালোবাসা, বিলাসিতা ও পারিবারিক দায়িত্ব",
+        "hi": "सौंदर्य बोध, प्रेम, विलासिता और पारिवारिक जिम्मेदारी",
         "en": "Aesthetics, love, luxury & family responsibility"
       },
       "career": {
-        "bn": "Fashion, design, cinema, hospitality, jewelry, luxury goods",
-        "hi": "Fashion, design, cinema, hospitality, jewelry, luxury goods",
+        "bn": "ফ্যাশন, ডিজাইন, সিনেমা, আতিথেয়তা, গয়না, বিলাসদ্রব্য",
+        "hi": "फैशन, डिज़ाइन, सिनेमा, आतिथ्य, आभूषण, विलासिता की वस्तुएँ",
         "en": "Fashion, design, cinema, hospitality, jewelry, luxury goods"
       },
       "health": {
-        "bn": "Watch throat, kidneys & sugar-related issues",
-        "hi": "Watch throat, kidneys & sugar-related issues",
+        "bn": "গলা, কিডনি ও সুগার-সংক্রান্ত সমস্যায় সতর্ক থাকুন",
+        "hi": "गले, गुर्दे और शुगर संबंधी समस्याओं से सावधान रहें",
         "en": "Watch throat, kidneys & sugar-related issues"
       },
       "love": {
-        "bn": "Loving & attractive; enjoys family harmony",
-        "hi": "Loving & attractive; enjoys family harmony",
+        "bn": "স্নেহশীল ও আকর্ষণীয়; পারিবারিক সম্প্রীতি পছন্দ করে",
+        "hi": "प्यार करने वाला और आकर्षक; पारिवारिक सामंजस्य पसंद करता है",
         "en": "Loving & attractive; enjoys family harmony"
       },
       "color": {
-        "bn": "White, Pink, Light Blue",
-        "hi": "White, Pink, Light Blue",
+        "bn": "সাদা, গোলাপি, হালকা নীল",
+        "hi": "सफ़ेद, गुलाबी, हल्का नीला",
         "en": "White, Pink, Light Blue"
       },
       "day": {
@@ -438,8 +438,8 @@
         "en": "Friday"
       },
       "gem": {
-        "bn": "Diamond / Opal",
-        "hi": "Diamond / Opal",
+        "bn": "হীরা / ওপাল",
+        "hi": "हीरा / ओपल",
         "en": "Diamond / Opal"
       },
       "friends": [
@@ -454,29 +454,29 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Family bliss, artistic success, luxury, and magnetic charm.",
-          "hi": "Family bliss, artistic success, luxury, and magnetic charm.",
+          "bn": "পারিবারিক আনন্দ, শিল্পে সাফল্য, বিলাসিতা ও আকর্ষণীয় ব্যক্তিত্ব।",
+          "hi": "पारिवारिक सुख, कलात्मक सफलता, विलासिता और आकर्षक व्यक्तित्व।",
           "en": "Family bliss, artistic success, luxury, and magnetic charm."
         },
         "moderate": {
-          "bn": "Pleasant social ties; keep spending balanced.",
-          "hi": "Pleasant social ties; keep spending balanced.",
+          "bn": "মধুর সামাজিক সম্পর্ক; খরচের ক্ষেত্রে ভারসাম্য বজায় রাখুন।",
+          "hi": "सुखद सामाजिक संबंध; खर्च में संतुलन बनाए रखें।",
           "en": "Pleasant social ties; keep spending balanced."
         },
         "bad": {
-          "bn": "Over-indulgence, relationship friction, or attachment.",
-          "hi": "Over-indulgence, relationship friction, or attachment.",
+          "bn": "অতিরিক্ত ভোগবিলাস, সম্পর্কে টানাপোড়েন বা আসক্তি।",
+          "hi": "अत्यधिक भोग-विलास, रिश्तों में तनाव या आसक्ति।",
           "en": "Over-indulgence, relationship friction, or attachment."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 6: Use pleasant fragrances and white/pink attire for family harmony & comfort.",
-        "hi": "Missing 6: Use pleasant fragrances and white/pink attire for family harmony & comfort.",
+        "bn": "অনুপস্থিত 6: পারিবারিক সম্প্রীতি ও আরামের জন্য মনোরম সুগন্ধি এবং সাদা/গোলাপি পোশাক ব্যবহার করুন।",
+        "hi": "अनुपस्थित 6: पारिवारिक सामंजस्य और आराम के लिए सुखद सुगंध और सफ़ेद/गुलाबी वस्त्र प्रयोग करें।",
         "en": "Missing 6: Use pleasant fragrances and white/pink attire for family harmony & comfort."
       },
       "yearForecast": {
-        "bn": "Auspicious year for family, love, marriage, home comfort, luxury & financial prosperity.",
-        "hi": "Auspicious year for family, love, marriage, home comfort, luxury & financial prosperity.",
+        "bn": "পরিবার, প্রেম, বিবাহ, গৃহসুখ, বিলাসিতা ও আর্থিক সমৃদ্ধির জন্য শুভ বছর।",
+        "hi": "परिवार, प्रेम, विवाह, गृह सुख, विलासिता और आर्थिक समृद्धि के लिए शुभ वर्ष।",
         "en": "Auspicious year for family, love, marriage, home comfort, luxury & financial prosperity."
       }
     },
@@ -488,28 +488,28 @@
         "en": "Ketu"
       },
       "trait": {
-        "bn": "Deep analysis, spirituality, intuition & research",
-        "hi": "Deep analysis, spirituality, intuition & research",
+        "bn": "গভীর বিশ্লেষণ, আধ্যাত্মিকতা, অন্তর্জ্ঞান ও গবেষণা",
+        "hi": "गहन विश्लेषण, आध्यात्मिकता, अंतर्ज्ञान और शोध",
         "en": "Deep analysis, spirituality, intuition & research"
       },
       "career": {
-        "bn": "Research, astrology, philosophy, medicine, IT, occult sciences",
-        "hi": "Research, astrology, philosophy, medicine, IT, occult sciences",
+        "bn": "গবেষণা, জ্যোতিষ, দর্শন, চিকিৎসা, আইটি, গূঢ় বিদ্যা",
+        "hi": "शोध, ज्योतिष, दर्शन, चिकित्सा, आईटी, गूढ़ विज्ञान",
         "en": "Research, astrology, philosophy, medicine, IT, occult sciences"
       },
       "health": {
-        "bn": "Watch insomnia, restlessness & stomach",
-        "hi": "Watch insomnia, restlessness & stomach",
+        "bn": "অনিদ্রা, অস্থিরতা ও পেটের দিকে নজর রাখুন",
+        "hi": "अनिद्रा, बेचैनी और पेट पर ध्यान दें",
         "en": "Watch insomnia, restlessness & stomach"
       },
       "love": {
-        "bn": "Introverted nature; seeks deep spiritual connection",
-        "hi": "Introverted nature; seeks deep spiritual connection",
+        "bn": "অন্তর্মুখী স্বভাব; গভীর আধ্যাত্মিক সংযোগ খোঁজে",
+        "hi": "अंतर्मुखी स्वभाव; गहरा आध्यात्मिक जुड़ाव चाहता है",
         "en": "Introverted nature; seeks deep spiritual connection"
       },
       "color": {
-        "bn": "Light Yellow, White, Grey",
-        "hi": "Light Yellow, White, Grey",
+        "bn": "হালকা হলুদ, সাদা, ধূসর",
+        "hi": "हल्का पीला, सफ़ेद, स्लेटी",
         "en": "Light Yellow, White, Grey"
       },
       "day": {
@@ -518,8 +518,8 @@
         "en": "Monday / Thursday"
       },
       "gem": {
-        "bn": "Cat’s Eye",
-        "hi": "Cat’s Eye",
+        "bn": "বৈদূর্য (Cat's Eye)",
+        "hi": "लहसुनिया (Cat’s Eye)",
         "en": "Cat’s Eye"
       },
       "friends": [
@@ -534,62 +534,62 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Deep research, spiritual clarity, and intuitive accuracy.",
-          "hi": "Deep research, spiritual clarity, and intuitive accuracy.",
+          "bn": "গভীর গবেষণা, আধ্যাত্মিক স্বচ্ছতা ও নির্ভুল অন্তর্জ্ঞান।",
+          "hi": "गहन शोध, आध्यात्मिक स्पष्टता और सटीक अंतर्ज्ञान।",
           "en": "Deep research, spiritual clarity, and intuitive accuracy."
         },
         "moderate": {
-          "bn": "Quiet progress in analysis; share thoughts clearly with others.",
-          "hi": "Quiet progress in analysis; share thoughts clearly with others.",
+          "bn": "বিশ্লেষণে নীরব উন্নতি; অন্যদের সাথে নিজের ভাবনা স্পষ্টভাবে ভাগ করুন।",
+          "hi": "विश्लेषण में शांत प्रगति; दूसरों से अपने विचार स्पष्ट रूप से साझा करें।",
           "en": "Quiet progress in analysis; share thoughts clearly with others."
         },
         "bad": {
-          "bn": "Isolation, skepticism, or restless sleep.",
-          "hi": "Isolation, skepticism, or restless sleep.",
+          "bn": "একাকিত্ব, সন্দেহপ্রবণতা বা অশান্ত ঘুম।",
+          "hi": "अकेलापन, संदेह या अशांत नींद।",
           "en": "Isolation, skepticism, or restless sleep."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 7: Practice regular meditation and feed dogs to strengthen intuition & spirituality.",
-        "hi": "Missing 7: Practice regular meditation and feed dogs to strengthen intuition & spirituality.",
+        "bn": "অনুপস্থিত 7: অন্তর্জ্ঞান ও আধ্যাত্মিকতা বাড়াতে নিয়মিত ধ্যান করুন এবং কুকুরকে খাওয়ান।",
+        "hi": "अनुपस्थित 7: अंतर्ज्ञान और आध्यात्मिकता बढ़ाने के लिए नियमित ध्यान करें और कुत्तों को खिलाएँ।",
         "en": "Missing 7: Practice regular meditation and feed dogs to strengthen intuition & spirituality."
       },
       "yearForecast": {
-        "bn": "Year of introspection, research, spirituality & higher learning. Care for health & rest.",
-        "hi": "Year of introspection, research, spirituality & higher learning. Care for health & rest.",
+        "bn": "আত্মদর্শন, গবেষণা, আধ্যাত্মিকতা ও উচ্চশিক্ষার বছর। স্বাস্থ্য ও বিশ্রামের যত্ন নিন।",
+        "hi": "आत्मनिरीक्षण, शोध, आध्यात्मिकता और उच्च शिक्षा का वर्ष। स्वास्थ्य और विश्राम का ध्यान रखें।",
         "en": "Year of introspection, research, spirituality & higher learning. Care for health & rest."
       }
     },
     {
       "number": 8,
       "planet": {
-        "bn": "শনি (Shani)",
-        "hi": "शनि (Shani)",
+        "bn": "শনি",
+        "hi": "शनि",
         "en": "Saturn (Shani)"
       },
       "trait": {
-        "bn": "Perseverance, justice, karma & slow but lasting success",
-        "hi": "Perseverance, justice, karma & slow but lasting success",
+        "bn": "অধ্যবসায়, ন্যায়, কর্ম ও ধীর কিন্তু স্থায়ী সাফল্য",
+        "hi": "दृढ़ता, न्याय, कर्म और धीमी पर स्थायी सफलता",
         "en": "Perseverance, justice, karma & slow but lasting success"
       },
       "career": {
-        "bn": "Law, real estate, iron/minerals, administration, large industry",
-        "hi": "Law, real estate, iron/minerals, administration, large industry",
+        "bn": "আইন, রিয়েল এস্টেট, লোহা/খনিজ, প্রশাসন, বৃহৎ শিল্প",
+        "hi": "कानून, रियल एस्टेट, लोहा/खनिज, प्रशासन, बड़े उद्योग",
         "en": "Law, real estate, iron/minerals, administration, large industry"
       },
       "health": {
-        "bn": "Take care of bones, joints, teeth & chronic issues",
-        "hi": "Take care of bones, joints, teeth & chronic issues",
+        "bn": "হাড়, জোড়, দাঁত ও দীর্ঘস্থায়ী সমস্যার যত্ন নিন",
+        "hi": "हड्डियों, जोड़ों, दाँतों और दीर्घकालिक रोग का ध्यान रखें",
         "en": "Take care of bones, joints, teeth & chronic issues"
       },
       "love": {
-        "bn": "Responsible but serious; patience strengthens bonds",
-        "hi": "Responsible but serious; patience strengthens bonds",
+        "bn": "দায়িত্বশীল কিন্তু গম্ভীর; ধৈর্যে সম্পর্ক দৃঢ় হয়",
+        "hi": "जिम्मेदार पर गंभीर; धैर्य से रिश्ते मजबूत होते हैं",
         "en": "Responsible but serious; patience strengthens bonds"
       },
       "color": {
-        "bn": "Dark Blue, Black, Purple",
-        "hi": "Dark Blue, Black, Purple",
+        "bn": "গাঢ় নীল, কালো, বেগুনি",
+        "hi": "गहरा नीला, काला, बैंगनी",
         "en": "Dark Blue, Black, Purple"
       },
       "day": {
@@ -598,8 +598,8 @@
         "en": "Saturday"
       },
       "gem": {
-        "bn": "Blue Sapphire",
-        "hi": "Blue Sapphire",
+        "bn": "নীলকান্তমণি",
+        "hi": "नीलम",
         "en": "Blue Sapphire"
       },
       "friends": [
@@ -616,62 +616,62 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Lasting authority, property/industrial gains, and karmic rewards.",
-          "hi": "Lasting authority, property/industrial gains, and karmic rewards.",
+          "bn": "স্থায়ী কর্তৃত্ব, সম্পত্তি ও শিল্পে লাভ এবং কর্মফল প্রাপ্তি।",
+          "hi": "स्थायी अधिकार, संपत्ति/उद्योग लाभ और कर्मफल की प्राप्ति।",
           "en": "Lasting authority, property/industrial gains, and karmic rewards."
         },
         "moderate": {
-          "bn": "Steady, patient effort overcomes initial delays.",
-          "hi": "Steady, patient effort overcomes initial delays.",
+          "bn": "ধৈর্যশীল ও নিয়মিত চেষ্টা শুরুর বিলম্ব কাটিয়ে দেয়।",
+          "hi": "निरंतर, धैर्यपूर्ण प्रयास शुरुआती देरी को दूर करता है।",
           "en": "Steady, patient effort overcomes initial delays."
         },
         "bad": {
-          "bn": "Heavy workload, delays, or rigid outlook.",
-          "hi": "Heavy workload, delays, or rigid outlook.",
+          "bn": "কাজের অতিরিক্ত চাপ, বিলম্ব বা অনমনীয় দৃষ্টিভঙ্গি।",
+          "hi": "भारी कार्यभार, देरी या कठोर दृष्टिकोण।",
           "en": "Heavy workload, delays, or rigid outlook."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 8: Help the needy and wear a crystal bracelet to balance karma & patience.",
-        "hi": "Missing 8: Help the needy and wear a crystal bracelet to balance karma & patience.",
+        "bn": "অনুপস্থিত 8: কর্ম ও ধৈর্যের ভারসাম্যের জন্য অভাবীদের সাহায্য করুন এবং স্ফটিকের ব্রেসলেট পরুন।",
+        "hi": "अनुपस्थित 8: कर्म और धैर्य का संतुलन बनाने के लिए जरूरतमंदों की मदद करें और स्फटिक का कंगन पहनें।",
         "en": "Missing 8: Help the needy and wear a crystal bracelet to balance karma & patience."
       },
       "yearForecast": {
-        "bn": "Year of karma, major financial transactions, property & authority. Integrity brings big success.",
-        "hi": "Year of karma, major financial transactions, property & authority. Integrity brings big success.",
+        "bn": "কর্ম, বড় আর্থিক লেনদেন, সম্পত্তি ও কর্তৃত্বের বছর। সততা বড় সাফল্য আনে।",
+        "hi": "कर्म, बड़े आर्थिक लेन-देन, संपत्ति और अधिकार का वर्ष। ईमानदारी बड़ी सफलता लाती है।",
         "en": "Year of karma, major financial transactions, property & authority. Integrity brings big success."
       }
     },
     {
       "number": 9,
       "planet": {
-        "bn": "মঙ্গল (Mangal)",
-        "hi": "मंगल (Mangal)",
+        "bn": "মঙ্গল",
+        "hi": "मंगल",
         "en": "Mars (Mangal)"
       },
       "trait": {
-        "bn": "Courage, energy, humanitarianism & strong willpower",
-        "hi": "Courage, energy, humanitarianism & strong willpower",
+        "bn": "সাহস, শক্তি, মানবতাবাদ ও দৃঢ় ইচ্ছাশক্তি",
+        "hi": "साहस, ऊर्जा, मानवतावाद और प्रबल इच्छाशक्ति",
         "en": "Courage, energy, humanitarianism & strong willpower"
       },
       "career": {
-        "bn": "Defense, police, sports, surgery, real estate, leadership",
-        "hi": "Defense, police, sports, surgery, real estate, leadership",
+        "bn": "প্রতিরক্ষা, পুলিশ, খেলাধুলা, অস্ত্রোপচার, রিয়েল এস্টেট, নেতৃত্ব",
+        "hi": "रक्षा, पुलिस, खेल, शल्य चिकित्सा, रियल एस्टेट, नेतृत्व",
         "en": "Defense, police, sports, surgery, real estate, leadership"
       },
       "health": {
-        "bn": "Control blood pressure, fever, injuries & anger",
-        "hi": "Control blood pressure, fever, injuries & anger",
+        "bn": "রক্তচাপ, জ্বর, আঘাত ও রাগ নিয়ন্ত্রণে রাখুন",
+        "hi": "रक्तचाप, बुखार, चोट और क्रोध पर नियंत्रण रखें",
         "en": "Control blood pressure, fever, injuries & anger"
       },
       "love": {
-        "bn": "Passionate & protective; avoid ego clashes",
-        "hi": "Passionate & protective; avoid ego clashes",
+        "bn": "আবেগপ্রবণ ও রক্ষাকারী; অহংকারের সংঘাত এড়ান",
+        "hi": "भावुक और रक्षक; अहं के टकराव से बचें",
         "en": "Passionate & protective; avoid ego clashes"
       },
       "color": {
-        "bn": "Red, Maroon, Pink",
-        "hi": "Red, Maroon, Pink",
+        "bn": "লাল, মেরুন, গোলাপি",
+        "hi": "लाल, मरून, गुलाबी",
         "en": "Red, Maroon, Pink"
       },
       "day": {
@@ -680,8 +680,8 @@
         "en": "Tuesday"
       },
       "gem": {
-        "bn": "Red Coral",
-        "hi": "Red Coral",
+        "bn": "প্রবাল",
+        "hi": "मूंगा",
         "en": "Red Coral"
       },
       "friends": [
@@ -697,29 +697,29 @@
       ],
       "predictions": {
         "good": {
-          "bn": "Courageous leadership, humanitarian impact, and decisive wins.",
-          "hi": "Courageous leadership, humanitarian impact, and decisive wins.",
+          "bn": "সাহসী নেতৃত্ব, মানবসেবায় প্রভাব ও চূড়ান্ত জয়।",
+          "hi": "साहसी नेतृत्व, मानवतावादी प्रभाव और निर्णायक जीत।",
           "en": "Courageous leadership, humanitarian impact, and decisive wins."
         },
         "moderate": {
-          "bn": "Active drive; channel passion into constructive goals.",
-          "hi": "Active drive; channel passion into constructive goals.",
+          "bn": "সক্রিয় উদ্যম; আবেগকে গঠনমূলক লক্ষ্যে কাজে লাগান।",
+          "hi": "सक्रिय उत्साह; जोश को रचनात्मक लक्ष्यों में लगाएँ।",
           "en": "Active drive; channel passion into constructive goals."
         },
         "bad": {
-          "bn": "Anger, impulsiveness, or unnecessary conflicts.",
-          "hi": "Anger, impulsiveness, or unnecessary conflicts.",
+          "bn": "রাগ, হঠকারিতা বা অকারণ বিবাদ।",
+          "hi": "क्रोध, जल्दबाज़ी या अनावश्यक विवाद।",
           "en": "Anger, impulsiveness, or unnecessary conflicts."
         }
       },
       "missingRemedy": {
-        "bn": "Missing 9: Tie a red thread on the wrist and recite Hanuman Chalisa for courage & fame.",
-        "hi": "Missing 9: Tie a red thread on the wrist and recite Hanuman Chalisa for courage & fame.",
+        "bn": "অনুপস্থিত 9: সাহস ও যশের জন্য কব্জিতে লাল সুতো বাঁধুন এবং হনুমান চালিসা পাঠ করুন।",
+        "hi": "अनुपस्थित 9: साहस और यश के लिए कलाई पर लाल धागा बाँधें और हनुमान चालीसा पढ़ें।",
         "en": "Missing 9: Tie a red thread on the wrist and recite Hanuman Chalisa for courage & fame."
       },
       "yearForecast": {
-        "bn": "Year of completion, preparing for a new cycle, humanitarian work & reaping rewards.",
-        "hi": "Year of completion, preparing for a new cycle, humanitarian work & reaping rewards.",
+        "bn": "সমাপ্তি, নতুন চক্রের প্রস্তুতি, মানবসেবা ও ফল ভোগের বছর।",
+        "hi": "समापन, नए चक्र की तैयारी, मानवीय सेवा और फल पाने का वर्ष।",
         "en": "Year of completion, preparing for a new cycle, humanitarian work & reaping rewards."
       }
     }
@@ -733,29 +733,29 @@
         2
       ],
       "name": {
-        "bn": "মানসিক তীর (Mental Plane)",
+        "bn": "মানসিক রেখা (4-9-2)",
         "hi": "मानसिक रेखा (4-9-2)",
         "en": "Mental Plane (4-9-2)"
       },
       "description": {
-        "bn": "Sharp memory, intellect & analytical ability.",
-        "hi": "Sharp memory, intellect & analytical ability.",
+        "bn": "তীক্ষ্ণ স্মৃতি, বুদ্ধি ও বিশ্লেষণ ক্ষমতা।",
+        "hi": "तेज़ स्मृति, बुद्धि और विश्लेषण क्षमता।",
         "en": "Sharp memory, intellect & analytical ability."
       },
       "predictions": {
         "good": {
-          "bn": "Sharp memory, quick analysis, and intellectual edge.",
-          "hi": "Sharp memory, quick analysis, and intellectual edge.",
+          "bn": "তীক্ষ্ণ স্মৃতিশক্তি, দ্রুত বিশ্লেষণ ও বৌদ্ধিক দক্ষতা।",
+          "hi": "तेज़ स्मृति, त्वरित विश्लेषण और बौद्धिक कौशल।",
           "en": "Sharp memory, quick analysis, and intellectual edge."
         },
         "moderate": {
-          "bn": "Balanced reasoning; avoid over-analyzing routine choices.",
-          "hi": "Balanced reasoning; avoid over-analyzing routine choices.",
+          "bn": "সুষম যুক্তিবোধ; দৈনন্দিন সিদ্ধান্তে অতিরিক্ত বিশ্লেষণ এড়ান।",
+          "hi": "संतुलित तर्कशक्ति; रोज़मर्रा के फैसलों में अति-विश्लेषण से बचें।",
           "en": "Balanced reasoning; avoid over-analyzing routine choices."
         },
         "bad": {
-          "bn": "Mental fatigue or overthinking if ungrounded.",
-          "hi": "Mental fatigue or overthinking if ungrounded.",
+          "bn": "অবাস্তব চিন্তা করলে মানসিক ক্লান্তি বা দুশ্চিন্তা।",
+          "hi": "अति-चिंतन से मानसिक थकान या तनाव।",
           "en": "Mental fatigue or overthinking if ungrounded."
         }
       }
@@ -768,29 +768,29 @@
         7
       ],
       "name": {
-        "bn": "আবেগিক তীর (Emotional Plane)",
+        "bn": "আবেগীয় রেখা (3-5-7)",
         "hi": "भावनात्मक रेखा (3-5-7)",
         "en": "Emotional Plane (3-5-7)"
       },
       "description": {
-        "bn": "Deep feelings, spirituality & generosity.",
-        "hi": "Deep feelings, spirituality & generosity.",
+        "bn": "গভীর অনুভূতি, আধ্যাত্মিকতা ও উদারতা।",
+        "hi": "गहरी भावनाएँ, आध्यात्मिकता और उदारता।",
         "en": "Deep feelings, spirituality & generosity."
       },
       "predictions": {
         "good": {
-          "bn": "Deep empathy, spiritual warmth, and artistic grace.",
-          "hi": "Deep empathy, spiritual warmth, and artistic grace.",
+          "bn": "গভীর সহানুভূতি, আধ্যাত্মিক উষ্ণতা ও শিল্পসুলভ মাধুর্য।",
+          "hi": "गहरी सहानुभूति, आध्यात्मिक ऊष्मा और कलात्मक सौंदर्य।",
           "en": "Deep empathy, spiritual warmth, and artistic grace."
         },
         "moderate": {
-          "bn": "Steady feelings; balance heart and practicality.",
-          "hi": "Steady feelings; balance heart and practicality.",
+          "bn": "স্থির অনুভূতি; আবেগ ও বাস্তবতার মধ্যে ভারসাম্য রাখুন।",
+          "hi": "स्थिर भावनाएँ; दिल और व्यावहारिकता में संतुलन रखें।",
           "en": "Steady feelings; balance heart and practicality."
         },
         "bad": {
-          "bn": "Emotional sensitivity or moodiness under pressure.",
-          "hi": "Emotional sensitivity or moodiness under pressure.",
+          "bn": "চাপের মধ্যে অতিরিক্ত সংবেদনশীলতা বা মনমেজাজ খারাপ।",
+          "hi": "दबाव में भावनात्मक संवेदनशीलता या मूड बदलना।",
           "en": "Emotional sensitivity or moodiness under pressure."
         }
       }
@@ -803,29 +803,29 @@
         6
       ],
       "name": {
-        "bn": "ব্যবহারিক তীর (Practical Plane)",
+        "bn": "ব্যবহারিক রেখা (8-1-6)",
         "hi": "व्यावहारिक रेखा (8-1-6)",
         "en": "Practical Plane (8-1-6)"
       },
       "description": {
-        "bn": "Practical wisdom, wealth & logical mind.",
-        "hi": "Practical wisdom, wealth & logical mind.",
+        "bn": "ব্যবহারিক জ্ঞান, সম্পদ ও যুক্তিবাদী মন।",
+        "hi": "व्यावहारिक समझ, धन और तर्कसंगत मन।",
         "en": "Practical wisdom, wealth & logical mind."
       },
       "predictions": {
         "good": {
-          "bn": "প্রবল financial sense, execution, and material stability.",
-          "hi": "प्रबल financial sense, execution, and material stability.",
+          "bn": "দৃঢ় আর্থিক জ্ঞান, কর্মদক্ষতা ও বৈষয়িক স্থিরতা।",
+          "hi": "मजबूत आर्थिक समझ, क्रियान्वयन और भौतिक स्थिरता।",
           "en": "Strong financial sense, execution, and material stability."
         },
         "moderate": {
-          "bn": "Dependable work ethic; stay open to creative ideas.",
-          "hi": "Dependable work ethic; stay open to creative ideas.",
+          "bn": "নির্ভরযোগ্য কর্মনিষ্ঠা; সৃজনশীল ধারণার প্রতিও উদার থাকুন।",
+          "hi": "विश्वसनीय कार्यशैली; रचनात्मक विचारों के प्रति भी खुले रहें।",
           "en": "Dependable work ethic; stay open to creative ideas."
         },
         "bad": {
-          "bn": "Over-caution or stubborn focus on details.",
-          "hi": "Over-caution or stubborn focus on details.",
+          "bn": "অতিরিক্ত সতর্কতা বা খুঁটিনাটি বিষয়ে জেদ।",
+          "hi": "अत्यधिक सावधानी या बारीकियों पर ज़िद।",
           "en": "Over-caution or stubborn focus on details."
         }
       }
@@ -838,29 +838,29 @@
         8
       ],
       "name": {
-        "bn": "চিন্তাশক্তি তীর (Thought Plane)",
+        "bn": "চিন্তা রেখা (4-3-8)",
         "hi": "विचार रेखा (4-3-8)",
         "en": "Thought Plane (4-3-8)"
       },
       "description": {
-        "bn": "Structured thinking & foresight.",
-        "hi": "Structured thinking & foresight.",
+        "bn": "সুশৃঙ্খল চিন্তা ও দূরদর্শিতা।",
+        "hi": "सुव्यवस्थित सोच और दूरदर्शिता।",
         "en": "Structured thinking & foresight."
       },
       "predictions": {
         "good": {
-          "bn": "Clear foresight, structured planning, and strategic vision.",
-          "hi": "Clear foresight, structured planning, and strategic vision.",
+          "bn": "স্বচ্ছ দূরদর্শিতা, সুশৃঙ্খল পরিকল্পনা ও কৌশলগত দৃষ্টি।",
+          "hi": "स्पष्ट दूरदर्शिता, सुव्यवस्थित योजना और रणनीतिक दृष्टि।",
           "en": "Clear foresight, structured planning, and strategic vision."
         },
         "moderate": {
-          "bn": "ভালো planning; pair ideas with timely action.",
-          "hi": "अच्छा planning; pair ideas with timely action.",
+          "bn": "ভালো পরিকল্পনা; ধারণার সাথে সময়মতো কাজ যুক্ত করুন।",
+          "hi": "अच्छी योजना; विचारों के साथ समय पर कार्य जोड़ें।",
           "en": "Good planning; pair ideas with timely action."
         },
         "bad": {
-          "bn": "Over-planning without execution.",
-          "hi": "Over-planning without execution.",
+          "bn": "কাজ ছাড়া শুধুই অতিরিক্ত পরিকল্পনা।",
+          "hi": "बिना क्रियान्वयन के केवल अत्यधिक योजना बनाना।",
           "en": "Over-planning without execution."
         }
       }
@@ -873,29 +873,29 @@
         1
       ],
       "name": {
-        "bn": "ইচ্ছাশক্তি তীর (Will Plane)",
+        "bn": "ইচ্ছাশক্তি রেখা (9-5-1)",
         "hi": "इच्छाशक्ति रेखा (9-5-1)",
         "en": "Will Plane (9-5-1)"
       },
       "description": {
-        "bn": "প্রবল determination, focus & success.",
-        "hi": "प्रबल determination, focus & success.",
+        "bn": "দৃঢ় সংকল্প, মনোযোগ ও সাফল্য।",
+        "hi": "दृढ़ संकल्प, एकाग्रता और सफलता।",
         "en": "Strong determination, focus & success."
       },
       "predictions": {
         "good": {
-          "bn": "Unshakeable determination, focus, and goal achievement.",
-          "hi": "Unshakeable determination, focus, and goal achievement.",
+          "bn": "অটল সংকল্প, একাগ্রতা ও লক্ষ্য অর্জন।",
+          "hi": "अटल संकल्प, एकाग्रता और लक्ष्य प्राप्ति।",
           "en": "Unshakeable determination, focus, and goal achievement."
         },
         "moderate": {
-          "bn": "Steady persistence; pace yourself to avoid burnout.",
-          "hi": "Steady persistence; pace yourself to avoid burnout.",
+          "bn": "স্থির অধ্যবসায়; ক্লান্তি এড়াতে কাজের গতি সামলান।",
+          "hi": "स्थिर दृढ़ता; थकान से बचने के लिए गति संतुलित रखें।",
           "en": "Steady persistence; pace yourself to avoid burnout."
         },
         "bad": {
-          "bn": "Rigidity or frustration when things move slowly.",
-          "hi": "Rigidity or frustration when things move slowly.",
+          "bn": "কাজ ধীর হলে একগুঁয়েমি বা হতাশা।",
+          "hi": "काम धीमा होने पर कठोरता या निराशा।",
           "en": "Rigidity or frustration when things move slowly."
         }
       }
@@ -908,29 +908,29 @@
         6
       ],
       "name": {
-        "bn": "কর্মশক্তি তীর (Action Plane)",
+        "bn": "কর্ম রেখা (2-7-6)",
         "hi": "कर्म रेखा (2-7-6)",
         "en": "Action Plane (2-7-6)"
       },
       "description": {
-        "bn": "Quick decisions & execution power.",
-        "hi": "Quick decisions & execution power.",
+        "bn": "দ্রুত সিদ্ধান্ত ও কার্যকর করার শক্তি।",
+        "hi": "त्वरित निर्णय और क्रियान्वयन शक्ति।",
         "en": "Quick decisions & execution power."
       },
       "predictions": {
         "good": {
-          "bn": "Fast execution, adaptability, and practical initiative.",
-          "hi": "Fast execution, adaptability, and practical initiative.",
+          "bn": "দ্রুত কাজ সম্পাদন, মানিয়ে নেওয়া ও বাস্তব উদ্যোগ।",
+          "hi": "तेज़ क्रियान्वयन, अनुकूलनशीलता और व्यावहारिक पहल।",
           "en": "Fast execution, adaptability, and practical initiative."
         },
         "moderate": {
-          "bn": "Active momentum; verify details before acting.",
-          "hi": "Active momentum; verify details before acting.",
+          "bn": "সক্রিয় গতি; কাজের আগে তথ্য যাচাই করুন।",
+          "hi": "सक्रिय गति; कार्य करने से पहले विवरण जाँचें।",
           "en": "Active momentum; verify details before acting."
         },
         "bad": {
-          "bn": "Hasty decisions without full planning.",
-          "hi": "Hasty decisions without full planning.",
+          "bn": "সম্পূর্ণ পরিকল্পনা ছাড়া তাড়াহুড়োর সিদ্ধান্ত।",
+          "hi": "पूरी योजना के बिना जल्दबाज़ी में निर्णय।",
           "en": "Hasty decisions without full planning."
         }
       }
@@ -943,29 +943,29 @@
         6
       ],
       "name": {
-        "bn": "গোল্ডেন রাজযোগ (4-5-6)",
+        "bn": "গোল্ডেন রাজযোগ (৪-৫-৬)",
         "hi": "गोल्डन राजयोग (4-5-6)",
         "en": "Golden Rajyog (4-5-6)"
       },
       "description": {
-        "bn": "Special Rajyog for wealth, fame & happiness!",
-        "hi": "Special Rajyog for wealth, fame & happiness!",
+        "bn": "ধন, খ্যাতি ও সুখের বিশেষ রাজযোগ!",
+        "hi": "धन, यश और सुख का विशेष राजयोग!",
         "en": "Special Rajyog for wealth, fame & happiness!"
       },
       "predictions": {
         "good": {
-          "bn": "Auspicious Golden Rajyog for wealth, fame, and comfort.",
-          "hi": "Auspicious Golden Rajyog for wealth, fame, and comfort.",
+          "bn": "ধন, খ্যাতি ও আরামের শুভ গোল্ডেন রাজযোগ।",
+          "hi": "धन, यश और सुख का शुभ गोल्डन राजयोग।",
           "en": "Auspicious Golden Rajyog for wealth, fame, and comfort."
         },
         "moderate": {
-          "bn": "Steady prosperity through balanced relationships and skill.",
-          "hi": "Steady prosperity through balanced relationships and skill.",
+          "bn": "ভারসাম্যপূর্ণ সম্পর্ক ও দক্ষতার মাধ্যমে স্থির সমৃদ্ধি।",
+          "hi": "संतुलित संबंधों और कौशल से स्थिर समृद्धि।",
           "en": "Steady prosperity through balanced relationships and skill."
         },
         "bad": {
-          "bn": "Complacency or over-spending if discipline slips.",
-          "hi": "Complacency or over-spending if discipline slips.",
+          "bn": "শৃঙ্খলা কমলে আত্মতুষ্টি বা অতিরিক্ত খরচ।",
+          "hi": "अनुशासन कम होने पर आलस्य या अधिक खर्च।",
           "en": "Complacency or over-spending if discipline slips."
         }
       }
@@ -978,29 +978,29 @@
         8
       ],
       "name": {
-        "bn": "সিলভার রাজযোগ (2-5-8)",
+        "bn": "সিলভার রাজযোগ (২-৫-৮)",
         "hi": "सिल्वर राजयोग (2-5-8)",
         "en": "Silver Rajyog (2-5-8)"
       },
       "description": {
-        "bn": "Special Rajyog for property, land & perseverance!",
-        "hi": "Special Rajyog for property, land & perseverance!",
+        "bn": "সম্পত্তি, ভূমি ও অধ্যবসায়ের বিশেষ রাজযোগ!",
+        "hi": "संपत्ति, भूमि और दृढ़ता का विशेष राजयोग!",
         "en": "Special Rajyog for property, land & perseverance!"
       },
       "predictions": {
         "good": {
-          "bn": "প্রবল Silver Rajyog for property, land, and enduring growth.",
-          "hi": "प्रबल Silver Rajyog for property, land, and enduring growth.",
+          "bn": "সম্পত্তি, ভূমি ও স্থায়ী উন্নতির প্রবল সিলভার রাজযোগ।",
+          "hi": "संपत्ति, भूमि और स्थायी प्रगति का प्रबल सिल्वर राजयोग।",
           "en": "Strong Silver Rajyog for property, land, and enduring growth."
         },
         "moderate": {
-          "bn": "Gradual asset building through patience and calm focus.",
-          "hi": "Gradual asset building through patience and calm focus.",
+          "bn": "ধৈর্য ও শান্ত মনোযোগের মাধ্যমে ধাপে ধাপে সম্পদ গঠন।",
+          "hi": "धैर्य और शांत एकाग्रता से क्रमिक संपत्ति निर्माण।",
           "en": "Gradual asset building through patience and calm focus."
         },
         "bad": {
-          "bn": "Slow returns requiring sustained patience.",
-          "hi": "Slow returns requiring sustained patience.",
+          "bn": "ধীর ফল লাভ, যার জন্য দীর্ঘ ধৈর্য প্রয়োজন।",
+          "hi": "धीमा लाभ जिसके लिए निरंतर धैर्य आवश्यक है।",
           "en": "Slow returns requiring sustained patience."
         }
       }

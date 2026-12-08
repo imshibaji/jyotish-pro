@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getJSON, postJSON } from '../api/client';
 import { TABS } from '../utils/constants';
+import { makeChartCacheKey, readChartCache, writeChartCache } from '../utils/chartCache';
 import { useI18n } from './I18nContext';
 import { useTheme } from './ThemeContext';
 
@@ -37,11 +38,16 @@ function loadLocalProfiles() {
 }
 
 export function AppProvider({ children }) {
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
   const { dark, setDark } = useTheme();
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [kpSettings, setKpSettings] = useState({ ayanamsa: 'kp', node: 'mean' });
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const [offlinePopup, setOfflinePopup] = useState(null);
+  const [onlineSyncToast, setOnlineSyncToast] = useState('');
+  const [usingCachedData, setUsingCachedData] = useState(null);
+  const dismissOfflinePopup = useCallback(() => setOfflinePopup(null), []);
   const [profiles, setProfiles] = useState(() => (hasDesktopProfiles ? [] : loadLocalProfiles()));
 
   const [life, setLife] = useState(null);
@@ -330,8 +336,40 @@ export function AppProvider({ children }) {
       }
 
       const base = buildBaseParams(d);
+      const cacheKey = makeChartCacheKey(d, lang);
+      const cached = readChartCache(cacheKey);
+      const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      setIsOnline(online);
       setParams(base);
       setProfileSnapshot(d);
+
+      if (!online) {
+        if (cached && cached.life) {
+          setLife(cached.life);
+          setPred(cached.pred || null);
+          setAsk(cached.ask || null);
+          setKp(cached.kp || null);
+          setNumero(cached.numero || null);
+          setUsingCachedData({
+            asOf: cached.asOf || cached.life?.transits?.asOf || '',
+            updatedAt: cached.updatedAt,
+          });
+          setOfflinePopup({
+            message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
+            hasCache: true,
+            asOf: cached.asOf || cached.life?.transits?.asOf || '',
+          });
+          setChartMode('natal');
+          setShowRashiExplorer(false);
+          return;
+        }
+        setOfflinePopup({
+          message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না।'),
+          hasCache: false,
+          asOf: '',
+        });
+      }
+
       setLoading(true);
       try {
         const [lifeRes, predRes, askRes] = await Promise.all([
@@ -341,6 +379,23 @@ export function AppProvider({ children }) {
         ]);
         const bad = [lifeRes, predRes, askRes].find((x) => !x.success);
         if (bad) {
+          if (cached && cached.life) {
+            setLife(cached.life);
+            setPred(cached.pred || null);
+            setAsk(cached.ask || null);
+            setKp(cached.kp || null);
+            setNumero(cached.numero || null);
+            setUsingCachedData({
+              asOf: cached.asOf || cached.life?.transits?.asOf || '',
+              updatedAt: cached.updatedAt,
+            });
+            setOfflinePopup({
+              message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
+              hasCache: true,
+              asOf: cached.asOf || cached.life?.transits?.asOf || '',
+            });
+            return;
+          }
           setFormError(tr(bad.message || 'গণনা করা যায়নি।'));
           if (bad.ambiguous || /Multiple places|একাধিক জায়গা/.test(bad.message || '')) {
             setPlaceTrigger((c) => c + 1);
@@ -350,6 +405,14 @@ export function AppProvider({ children }) {
         setLife(lifeRes);
         setPred(predRes);
         setAsk(askRes);
+        setUsingCachedData(null);
+        setOfflinePopup(null);
+        writeChartCache(cacheKey, {
+          asOf: lifeRes?.transits?.asOf || '',
+          life: lifeRes,
+          pred: predRes,
+          ask: askRes,
+        });
 
         // Auto-save birth profile if not already in saved charts
         const curProfiles = profilesRef.current || [];
@@ -396,13 +459,99 @@ export function AppProvider({ children }) {
         setChartMode('natal');
         setShowRashiExplorer(false);
       } catch (e) {
-        setFormError(`${tr('সার্ভারের সাথে যোগাযোগ করা যায়নি: ')}${e.message}`);
+        if (cached && cached.life) {
+          setLife(cached.life);
+          setPred(cached.pred || null);
+          setAsk(cached.ask || null);
+          setKp(cached.kp || null);
+          setNumero(cached.numero || null);
+          setUsingCachedData({
+            asOf: cached.asOf || cached.life?.transits?.asOf || '',
+            updatedAt: cached.updatedAt,
+          });
+          setOfflinePopup({
+            message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
+            hasCache: true,
+            asOf: cached.asOf || cached.life?.transits?.asOf || '',
+          });
+        } else {
+          setFormError(`${tr('সার্ভারের সাথে যোগাযোগ করা যায়নি: ')}${e.message}`);
+        }
       } finally {
         setLoading(false);
       }
     },
-    [form, buildBaseParams, persistProfiles, resetKp, tr]
+    [form, buildBaseParams, persistProfiles, resetKp, tr, lang]
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOffline = () => {
+      setIsOnline(false);
+      setOfflinePopup({
+        message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে ফলাফল দেখা যাবে।'),
+        hasCache: Boolean(life),
+        asOf: life?.transits?.asOf || '',
+      });
+    };
+    const handleOnline = async () => {
+      setIsOnline(true);
+      setOfflinePopup(null);
+      if (params && profileSnapshot) {
+        try {
+          const [lifeRes, predRes, askRes] = await Promise.all([
+            getJSON('life-report', params),
+            getJSON('prediction', params),
+            postJSON('ask', {
+              ...params,
+              topics: 'all',
+              status: profileSnapshot.status,
+              marriageDate: profileSnapshot.marriageDate,
+            }),
+          ]);
+          if (lifeRes && lifeRes.success) {
+            setLife(lifeRes);
+            setPred(predRes && predRes.success ? predRes : pred);
+            setAsk(askRes && askRes.success ? askRes : ask);
+            setUsingCachedData(null);
+            const cacheKey = makeChartCacheKey(profileSnapshot, lang);
+            writeChartCache(cacheKey, {
+              asOf: lifeRes?.transits?.asOf || '',
+              life: lifeRes,
+              pred: predRes && predRes.success ? predRes : pred,
+              ask: askRes && askRes.success ? askRes : ask,
+            });
+            if (kp) {
+              getJSON('kp', {
+                ...params,
+                ...kpSettings,
+                topics: 'all',
+                status: profileSnapshot.status,
+                marriageDate: profileSnapshot.marriageDate,
+              })
+                .then((kRes) => {
+                  if (kRes && kRes.success) {
+                    setKp(kRes);
+                    writeChartCache(cacheKey, { kp: kRes });
+                  }
+                })
+                .catch(() => {});
+            }
+            setOnlineSyncToast(tr('ইন্টারনেট সংযোগ ফিরে এসেছে — সার্ভার থেকে লেটেস্ট গোচর আপডেট নেওয়া হয়েছে ✓'));
+            setTimeout(() => setOnlineSyncToast(''), 4500);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [params, profileSnapshot, life, pred, ask, kp, kpSettings, lang, tr]);
 
   useEffect(() => {
     const onRulesUpdated = async () => {
@@ -437,6 +586,13 @@ export function AppProvider({ children }) {
     if (kpPromiseRef.current) return kpPromiseRef.current;
     if (!params) return null;
     const p = profileSnapshot || {};
+    const cacheKey = makeChartCacheKey(p, lang);
+    const cached = readChartCache(cacheKey);
+    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    if (!online && cached && cached.kp) {
+      setKp(cached.kp);
+      return cached.kp;
+    }
     setKpLoading(true);
     setKpError(null);
     const promise = (async () => {
@@ -450,8 +606,13 @@ export function AppProvider({ children }) {
         });
         if (!r.success) throw new Error(r.message || 'KP গণনা করা যায়নি');
         setKp(r);
+        writeChartCache(cacheKey, { kp: r });
         return r;
       } catch (e) {
+        if (cached && cached.kp) {
+          setKp(cached.kp);
+          return cached.kp;
+        }
         setKpError(e.message);
         throw e;
       } finally {
@@ -461,12 +622,19 @@ export function AppProvider({ children }) {
     })();
     kpPromiseRef.current = promise;
     return promise;
-  }, [kp, params, profileSnapshot, kpSettings]);
+  }, [kp, params, profileSnapshot, kpSettings, lang]);
 
   const ensureNumero = useCallback(async () => {
     if (numero) return numero;
     if (numeroPromiseRef.current) return numeroPromiseRef.current;
     const p = profileSnapshot || form;
+    const cacheKey = makeChartCacheKey(p, lang);
+    const cached = readChartCache(cacheKey);
+    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    if (!online && cached && cached.numero) {
+      setNumero(cached.numero);
+      return cached.numero;
+    }
     setNumeroLoading(true);
     setNumeroError(null);
     const promise = (async () => {
@@ -478,8 +646,13 @@ export function AppProvider({ children }) {
         });
         if (!r || !r.success) throw new Error((r && r.message) || 'সংখ্যাতত্ত্বের ডেটা লোড করা যায়নি।');
         setNumero(r);
+        writeChartCache(cacheKey, { numero: r });
         return r;
       } catch (e) {
+        if (cached && cached.numero) {
+          setNumero(cached.numero);
+          return cached.numero;
+        }
         setNumeroError(e.message);
         throw e;
       } finally {
@@ -489,7 +662,7 @@ export function AppProvider({ children }) {
     })();
     numeroPromiseRef.current = promise;
     return promise;
-  }, [numero, profileSnapshot, form]);
+  }, [numero, profileSnapshot, form, lang]);
 
   const setTab = useCallback(
     (id) => {
@@ -669,6 +842,11 @@ export function AppProvider({ children }) {
         tutorialSlug,
         setTutorialSlug,
         openTutorialSlug,
+        isOnline,
+        offlinePopup,
+        dismissOfflinePopup,
+        onlineSyncToast,
+        usingCachedData,
         compute,
         makePdf,
         buildPlaceParams,

@@ -2,8 +2,8 @@
   {
     "house": 1,
     "theme": {
-      "bn": "Personality & Health",
-      "hi": "Personality & Health",
+      "bn": "ব্যক্তিত্ব ও স্বাস্থ্য",
+      "hi": "व्यक्तित्व और स्वास्थ्य",
       "en": "Personality & Health"
     },
     "predictions": {
@@ -57,8 +57,8 @@
   {
     "house": 2,
     "theme": {
-      "bn": "Wealth & Family",
-      "hi": "Wealth & Family",
+      "bn": "ধন ও পরিবার",
+      "hi": "धन और परिवार",
       "en": "Wealth & Family"
     },
     "predictions": {
@@ -112,8 +112,8 @@
   {
     "house": 3,
     "theme": {
-      "bn": "Initiative, Courage & Siblings",
-      "hi": "Initiative, Courage & Siblings",
+      "bn": "উদ্যম, সাহস ও ভাইবোন",
+      "hi": "पराक्रम, साहस और भाई-बहन",
       "en": "Initiative, Courage & Siblings"
     },
     "predictions": {
@@ -167,8 +167,8 @@
   {
     "house": 4,
     "theme": {
-      "bn": "Home, Mother & Peace of Mind",
-      "hi": "Home, Mother & Peace of Mind",
+      "bn": "গৃহ, মা ও মানসিক শান্তি",
+      "hi": "घर, माता और मानसिक शांति",
       "en": "Home, Mother & Peace of Mind"
     },
     "predictions": {
@@ -222,8 +222,8 @@
   {
     "house": 5,
     "theme": {
-      "bn": "Education, Children & Creativity",
-      "hi": "Education, Children & Creativity",
+      "bn": "শিক্ষা, সন্তান ও সৃজনশীলতা",
+      "hi": "शिक्षा, संतान और रचनात्मकता",
       "en": "Education, Children & Creativity"
     },
     "predictions": {
@@ -277,8 +277,8 @@
   {
     "house": 6,
     "theme": {
-      "bn": "Competition, Job & Debt",
-      "hi": "Competition, Job & Debt",
+      "bn": "প্রতিযোগিতা, চাকরি ও ঋণ",
+      "hi": "प्रतियोगिता, नौकरी और ऋण",
       "en": "Competition, Job & Debt"
     },
     "predictions": {
@@ -332,8 +332,8 @@
   {
     "house": 7,
     "theme": {
-      "bn": "Marriage & Partnership",
-      "hi": "Marriage & Partnership",
+      "bn": "বিবাহ ও অংশীদারি",
+      "hi": "विवाह और साझेदारी",
       "en": "Marriage & Partnership"
     },
     "predictions": {
@@ -387,8 +387,8 @@
   {
     "house": 8,
     "theme": {
-      "bn": "Sudden Change & Secrets",
-      "hi": "Sudden Change & Secrets",
+      "bn": "আকস্মিক পরিবর্তন ও গোপন বিষয়",
+      "hi": "अचानक परिवर्तन और रहस्य",
       "en": "Sudden Change & Secrets"
     },
     "predictions": {
@@ -442,8 +442,8 @@
   {
     "house": 9,
     "theme": {
-      "bn": "Fortune, Elders & Long Travel",
-      "hi": "Fortune, Elders & Long Travel",
+      "bn": "ভাগ্য, গুরুজন ও দূর যাত্রা",
+      "hi": "भाग्य, बड़े-बुजुर्ग और लंबी यात्रा",
       "en": "Fortune, Elders & Long Travel"
     },
     "predictions": {
@@ -497,8 +497,8 @@
   {
     "house": 10,
     "theme": {
-      "bn": "Career & Social Status",
-      "hi": "Career & Social Status",
+      "bn": "কর্ম ও সামাজিক মর্যাদা",
+      "hi": "करियर और सामाजिक प्रतिष्ठा",
       "en": "Career & Social Status"
     },
     "predictions": {
@@ -552,8 +552,8 @@
   {
     "house": 11,
     "theme": {
-      "bn": "Income & Fulfillment of Desires",
-      "hi": "Income & Fulfillment of Desires",
+      "bn": "আয় ও ইচ্ছাপূরণ",
+      "hi": "आय और इच्छापूर्ति",
       "en": "Income & Fulfillment of Desires"
     },
     "predictions": {
@@ -607,8 +607,8 @@
   {
     "house": 12,
     "theme": {
-      "bn": "Expenses, Foreign & Rest",
-      "hi": "Expenses, Foreign & Rest",
+      "bn": "ব্যয়, বিদেশ ও বিশ্রাম",
+      "hi": "व्यय, विदेश और विश्राम",
       "en": "Expenses, Foreign & Rest"
     },
     "predictions": {
