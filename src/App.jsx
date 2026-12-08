@@ -399,6 +399,7 @@ function MainWorkspace() {
   const [adminAuth, setAdminAuth] = useState({ token: '', username: '' });
 
   useEffect(() => {
+    const isAtAdminPath = typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname);
     try {
       const savedTok = localStorage.getItem(ADMIN_TOKEN_KEY);
       if (savedTok) {
@@ -407,14 +408,33 @@ function MainWorkspace() {
           .then((d) => {
             if (d && d.authenticated) {
               setAdminAuth({ token: savedTok, username: d.username });
+              if (isAtAdminPath) setTutorialOpen(true);
             } else {
               localStorage.removeItem(ADMIN_TOKEN_KEY);
+              if (isAtAdminPath) setAdminLoginOpen(true);
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            if (isAtAdminPath) setAdminLoginOpen(true);
+          });
+      } else if (isAtAdminPath) {
+        setAdminLoginOpen(true);
       }
-    } catch {}
+    } catch {
+      if (isAtAdminPath) setAdminLoginOpen(true);
+    }
   }, []);
+
+  useEffect(() => {
+    const onPopAdmin = () => {
+      if (/^\/admin(\/|$)/.test(window.location.pathname)) {
+        if (adminAuth.token) setTutorialOpen(true);
+        else setAdminLoginOpen(true);
+      }
+    };
+    window.addEventListener('popstate', onPopAdmin);
+    return () => window.removeEventListener('popstate', onPopAdmin);
+  }, [adminAuth.token]);
 
   const handleAdminLogout = async () => {
     try {
@@ -468,7 +488,16 @@ function MainWorkspace() {
       {contactOpen ? (
         <ContactView onExit={() => setContactOpen(false)} />
       ) : tutorialOpen ? (
-        <TutorialView onExit={() => setTutorialOpen(false)} adminUser={adminAuth.username} adminToken={adminAuth.token} />
+        <TutorialView
+          onExit={() => {
+            setTutorialOpen(false);
+            if (typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname)) {
+              window.history.pushState({}, '', '/');
+            }
+          }}
+          adminUser={adminAuth.username}
+          adminToken={adminAuth.token}
+        />
       ) : aiOpen && life ? (
         <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => setDevOpen(true)} />
       ) : (
@@ -577,6 +606,9 @@ function MainWorkspace() {
         onLoginSuccess={(info) => {
           setAdminAuth({ token: info.token, username: info.username });
           setTutorialOpen(true);
+          if (typeof window !== 'undefined' && !/^\/admin(\/|$)/.test(window.location.pathname)) {
+            window.history.pushState({}, '', '/admin');
+          }
         }}
       />
 

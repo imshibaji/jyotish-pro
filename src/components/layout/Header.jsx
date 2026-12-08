@@ -32,7 +32,6 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, onOpenAi, on
   const { toggleTheme } = useTheme();
   const {
     life,
-    makePdf,
     showRashiExplorer,
     setShowRashiExplorer,
     sidebarOpen,
@@ -41,7 +40,7 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, onOpenAi, on
     toggleMaskNames,
   } = useApp();
 
-  const canSavePdf = Boolean(typeof window !== 'undefined' && window.desktop && window.desktop.savePdf && life);
+
 
   const runAndClose = (fn) => () => {
     setMobileMenuOpen(false);
@@ -168,34 +167,7 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, onOpenAi, on
         </button>
       )}
 
-      {canSavePdf && !aiOpen && (
-        <>
-          <button
-            id={mobile ? 'btn-pdf-mobile' : 'btn-pdf'}
-            type="button"
-            onClick={runAndClose(() => makePdf('classic'))}
-            className={`btn-ghost py-1.5 text-xs ${mobile ? 'w-full justify-center' : ''}`}
-            title={tr('বৈদিক (পরাশরী) ফল PDF হিসেবে সংরক্ষণ করুন')}
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" />
-            </svg>
-            PDF
-          </button>
-          <button
-            id={mobile ? 'btn-pdf-kp-mobile' : 'btn-pdf-kp'}
-            type="button"
-            onClick={runAndClose(() => makePdf('kp'))}
-            className={`btn-ghost py-1.5 text-xs ${mobile ? 'w-full justify-center' : ''}`}
-            title={tr('KP চার্ট, টেবিল, সিগনিফিকেটর ও ভবিষ্যৎফল PDF হিসেবে সংরক্ষণ করুন')}
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" />
-            </svg>
-            KP PDF
-          </button>
-        </>
-      )}
+
 
       {canInstallPwa && (
         <button

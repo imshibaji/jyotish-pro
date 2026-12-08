@@ -18,7 +18,7 @@ export function initPwa() {
       window.location.hostname === '127.0.0.1')
   ) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     });
   }
 

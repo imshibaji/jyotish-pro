@@ -122,7 +122,9 @@ function loadBaseHtml(staticDir) {
   if (!staticDir) return null;
   const idx = path.join(staticDir, 'index.html');
   if (!fs.existsSync(idx)) return null;
-  return fs.readFileSync(idx, 'utf8');
+  return fs
+    .readFileSync(idx, 'utf8')
+    .replace(/(href|src)="\.\//g, '$1="/');
 }
 
 module.exports = { renderSsrHtml, buildSitemapXml, loadBaseHtml };

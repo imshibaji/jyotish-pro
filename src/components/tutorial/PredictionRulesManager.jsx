@@ -94,11 +94,41 @@ function fmtDisplay(val) {
   return val || '—';
 }
 
+function isBlankVal(v) {
+  if (Array.isArray(v)) return v.filter((x) => String(x || '').trim()).length === 0;
+  return !String(v || '').trim();
+}
+
+function getMissingSummary(rule) {
+  const fields = FIELD_DEFS[rule.category] || [];
+  const data = rule.data || {};
+  const byLang = { en: 0, bn: 0, hi: 0 };
+  for (const f of fields) {
+    if (isBlankVal(data[f.key])) byLang.en++;
+    if (isBlankVal(data.i18n?.bn?.[f.key])) byLang.bn++;
+    if (isBlankVal(data.i18n?.hi?.[f.key])) byLang.hi++;
+  }
+  if (rule.category === 'nakshatra' && data.padas) {
+    for (const p of ['1', '2', '3', '4']) {
+      const pd = data.padas[p] || {};
+      for (const pk of ['good', 'moderate', 'bad']) {
+        if (isBlankVal(pd[pk])) byLang.en++;
+        if (isBlankVal(pd.i18n?.bn?.[pk])) byLang.bn++;
+        if (isBlankVal(pd.i18n?.hi?.[pk])) byLang.hi++;
+      }
+    }
+  }
+  const total = byLang.en + byLang.bn + byLang.hi;
+  const langs = Object.entries(byLang).filter(([, c]) => c > 0).map(([l]) => l.toUpperCase());
+  return { total, byLang, langs };
+}
+
 export default function PredictionRulesManager({ adminToken }) {
   const { tr } = useI18n();
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('all');
+  const [onlyBlank, setOnlyBlank] = useState(false);
   const [search, setSearch] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [draftData, setDraftData] = useState({});
@@ -110,32 +140,46 @@ export default function PredictionRulesManager({ adminToken }) {
 
   const fetchRules = useCallback(async () => {
     setLoading(true);
-    try {
-      const res = await fetch('/api/prediction-rules');
-      const json = await res.json();
-      if (res.ok && json.success && Array.isArray(json.rules)) {
-        setRules(json.rules);
+    setErrorMsg('');
+    let lastErr = '';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch('/api/prediction-rules', { cache: 'no-store' });
+        const json = await res.json();
+        if (res.ok && json.success && Array.isArray(json.rules)) {
+          setRules(json.rules);
+          setLoading(false);
+          return;
+        }
+        lastErr = (json && json.message) || 'Failed to load prediction rules';
+      } catch (e) {
+        lastErr = (e && e.message) || 'Network error';
       }
-    } catch {
-      setErrorMsg(tr('প্রেডিকশন ডেটা লোড করা যায়নি।'));
-    } finally {
-      setLoading(false);
+      await new Promise((r) => setTimeout(r, 400));
     }
-  }, [tr]);
+    setErrorMsg(lastErr || 'প্রেডিকশন ডেটা লোড করা যায়নি।');
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     fetchRules();
   }, [fetchRules]);
 
+  const incompleteCount = useMemo(
+    () => rules.filter((r) => getMissingSummary(r).total > 0).length,
+    [rules]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rules.filter((r) => {
       if (category !== 'all' && r.category !== category) return false;
+      if (onlyBlank && getMissingSummary(r).total === 0) return false;
       if (!q) return true;
       const blob = `${r.title} ${r.ruleKey} ${r.category} ${JSON.stringify(r.data || {})}`.toLowerCase();
       return blob.includes(q);
     });
-  }, [rules, category, search]);
+  }, [rules, category, onlyBlank, search]);
 
   const startEdit = (rule) => {
     if (editingId === rule.id) {
@@ -332,6 +376,17 @@ export default function PredictionRulesManager({ adminToken }) {
             {tr(c.label)}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => setOnlyBlank((v) => !v)}
+          className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+            onlyBlank
+              ? 'bg-rose-600 text-white shadow-xs'
+              : 'border border-rose-300 bg-rose-50/70 text-rose-800 hover:bg-rose-100 dark:border-rose-700/60 dark:bg-rose-950/40 dark:text-rose-200'
+          }`}
+        >
+          ⚠ {tr('শুধু ফাঁকা দেখান')} ({incompleteCount})
+        </button>
       </div>
 
       {statusMsg && (
@@ -352,15 +407,16 @@ export default function PredictionRulesManager({ adminToken }) {
           {filtered.map((rule) => {
             const isEditing = editingId === rule.id;
             const fields = FIELD_DEFS[rule.category] || [];
-            const padaData =
-              rule.category === 'nakshatra' && draftData.padas
-                ? draftData.padas[activePada] || {}
-                : {};
+            const missing = getMissingSummary(rule);
 
             return (
               <div
                 key={rule.id}
-                className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+                className={`rounded-xl border p-4 transition ${
+                  missing.total > 0
+                    ? 'border-amber-400/90 bg-amber-50/45 dark:border-amber-600/60 dark:bg-amber-950/20'
+                    : 'border-stone-200 bg-stone-50/70 dark:border-slate-700 dark:bg-slate-800/40'
+                }`}
               >
                 <div
                   className="flex cursor-pointer flex-wrap items-center justify-between gap-2"
@@ -373,6 +429,15 @@ export default function PredictionRulesManager({ adminToken }) {
                     <span className="text-sm font-bold text-stone-900 dark:text-white">
                       {rule.title}
                     </span>
+                    {missing.total > 0 ? (
+                      <span className="ml-2 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">
+                        ⚠ {missing.total} {tr('ফাঁকা')} ({missing.langs.join('/')})
+                      </span>
+                    ) : (
+                      <span className="ml-2 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+                        ✓ {tr('সম্পূর্ণ')}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -386,7 +451,83 @@ export default function PredictionRulesManager({ adminToken }) {
                   </button>
                 </div>
 
-                {isEditing ? (
+                <div className="mt-2 grid gap-1.5 text-xs text-stone-700 sm:grid-cols-2 dark:text-slate-300">
+                    {fields.map((f) => (
+                      <div key={f.key} className="truncate">
+                        <span className="font-semibold text-stone-500 dark:text-slate-400">
+                          {tr(f.label.split(' (')[0])}:
+                        </span>{' '}
+                        <span>{fmtDisplay(rule.data && rule.data[f.key])}</span>
+                      </div>
+                    ))}
+                    {rule.category === 'nakshatra' && rule.data && rule.data.padas && (
+                      <div className="sm:col-span-2 text-[11px] text-saffron-700 dark:text-saffron-400">
+                        {tr('৪টি পাদ')}:{' '}
+                        {['1', '2', '3', '4']
+                          .map((p) => {
+                            const pd = rule.data.padas[p];
+                            return pd ? `P${p}: ${pd.navamsha} (${pd.syllable})` : '';
+                          })
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                    )}
+                  </div>
+              </div>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div className={`py-6 text-center text-xs ${MUTED}`}>
+              <p>{tr('কোনো প্রেডিকশন ডেটা পাওয়া যায়নি।')}</p>
+              <button
+                type="button"
+                onClick={fetchRules}
+                className="btn-ghost mt-2 border border-stone-300 px-3 py-1 text-xs dark:border-slate-600"
+              >
+                ↻ {tr('পুনরায় লোড করুন')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* DEDICATED CENTERED EDIT MODAL */}
+      {editingId && (() => {
+        const rule = rules.find((r) => r.id === editingId);
+        if (!rule) return null;
+        const fields = FIELD_DEFS[rule.category] || [];
+        const padaData =
+          rule.category === 'nakshatra' && draftData.padas
+            ? draftData.padas[activePada] || {}
+            : {};
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-4"
+            onClick={() => setEditingId(null)}
+          >
+            <div
+              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#d9bd78] bg-[#fbf5e6] p-4 shadow-2xl sm:p-6 dark:border-amber-700/50 dark:bg-[#211907]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#d9bd78]/70 pb-3 dark:border-amber-800/50">
+                <div>
+                  <span className="mr-2 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                    {rule.category} · {rule.ruleKey}
+                  </span>
+                  <h3 className="mt-1 text-base font-bold text-[#2b1c04] dark:text-amber-100">
+                    {rule.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingId(null)}
+                  className="btn-ghost px-2.5 py-1 text-xs"
+                >
+                  ✕ {tr('বন্ধ করুন')}
+                </button>
+              </div>
+              <div className="space-y-3">
+
                   <div className="mt-3 space-y-3 border-t border-stone-200 pt-3 dark:border-slate-700">
                     {/* MULTILINGUAL LANGUAGE TABS */}
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2 dark:bg-slate-900">
@@ -417,22 +558,31 @@ export default function PredictionRulesManager({ adminToken }) {
                         editLang !== 'en' && draftData[f.key]
                           ? `${tr('ইংরেজি মূল লেখা')}: ${String(draftData[f.key]).slice(0, 120)}`
                           : '';
+                      const isFieldBlank = isBlankVal(val);
+                      const blankCls = isFieldBlank
+                        ? 'border-rose-400! bg-rose-50/40! dark:border-rose-500/70! dark:bg-rose-950/20!'
+                        : '';
                       return (
                         <div key={f.key}>
-                          <label className="mb-1 block text-[11px] font-semibold text-stone-700 dark:text-slate-300">
-                            {tr(f.label)} ({editLang.toUpperCase()})
+                          <label className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-stone-700 dark:text-slate-300">
+                            <span>{tr(f.label)} ({editLang.toUpperCase()})</span>
+                            {isFieldBlank && (
+                              <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/60 dark:text-rose-200">
+                                {tr('ফাঁকা আছে')}
+                              </span>
+                            )}
                           </label>
                           {f.type === 'textarea' || f.type === 'lines' ? (
                             <textarea
                               rows={f.type === 'lines' ? 3 : 2}
-                              className="input w-full text-xs"
+                              className={`input w-full text-xs ${blankCls}`}
                               value={val}
                               placeholder={enPlaceholder}
                               onChange={(e) => setFieldVal(f.key, e.target.value)}
                             />
                           ) : (
                             <input
-                              className="input w-full text-xs"
+                              className={`input w-full text-xs ${blankCls}`}
                               value={val}
                               placeholder={enPlaceholder}
                               onChange={(e) => setFieldVal(f.key, e.target.value)}
@@ -554,47 +704,12 @@ export default function PredictionRulesManager({ adminToken }) {
                       </button>
                     </div>
                   </div>
-                ) : (
-                  <div className="mt-2 grid gap-1.5 text-xs text-stone-700 sm:grid-cols-2 dark:text-slate-300">
-                    {fields.map((f) => (
-                      <div key={f.key} className="truncate">
-                        <span className="font-semibold text-stone-500 dark:text-slate-400">
-                          {tr(f.label.split(' (')[0])}:
-                        </span>{' '}
-                        <span>{fmtDisplay(rule.data && rule.data[f.key])}</span>
-                      </div>
-                    ))}
-                    {rule.category === 'nakshatra' && rule.data && rule.data.padas && (
-                      <div className="sm:col-span-2 text-[11px] text-saffron-700 dark:text-saffron-400">
-                        {tr('৪টি পাদ')}:{' '}
-                        {['1', '2', '3', '4']
-                          .map((p) => {
-                            const pd = rule.data.padas[p];
-                            return pd ? `P${p}: ${pd.navamsha} (${pd.syllable})` : '';
-                          })
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </div>
-                    )}
-                  </div>
-                )}
+
               </div>
-            );
-          })}
-          {filtered.length === 0 && (
-            <div className={`py-6 text-center text-xs ${MUTED}`}>
-              <p>{tr('কোনো প্রেডিকশন ডেটা পাওয়া যায়নি।')}</p>
-              <button
-                type="button"
-                onClick={fetchRules}
-                className="btn-ghost mt-2 border border-stone-300 px-3 py-1 text-xs dark:border-slate-600"
-              >
-                ↻ {tr('পুনরায় লোড করুন')}
-              </button>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        );
+      })()}
     </main>
   );
 }

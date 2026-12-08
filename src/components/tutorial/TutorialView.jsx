@@ -6,6 +6,7 @@ import { MUTED } from '../../utils/constants';
 import NorthChart from '../common/NorthChart';
 import TutorialEditorModal from './TutorialEditorModal';
 import PredictionRulesManager from './PredictionRulesManager';
+import PdfBookMaker from './PdfBookMaker';
 import { parseVideoEmbed } from '../../utils/videoEmbed';
 
 const PROGRESS_KEY = 'jyotish.tutorialProgress.v1';
@@ -317,11 +318,11 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-white/80 p-0.5 dark:bg-slate-900/70">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/80 p-0.5 dark:bg-slate-900/70">
               <button
                 type="button"
                 onClick={() => setCmsTab('tutorials')}
-                className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
                   cmsTab === 'tutorials'
                     ? 'bg-saffron-600 text-white'
                     : 'text-stone-700 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -332,13 +333,24 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
               <button
                 type="button"
                 onClick={() => setCmsTab('predictions')}
-                className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
                   cmsTab === 'predictions'
                     ? 'bg-saffron-600 text-white'
                     : 'text-stone-700 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
                 {tr('প্রেডিকশন ডেটা')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCmsTab('pdf')}
+                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
+                  cmsTab === 'pdf'
+                    ? 'bg-saffron-600 text-white'
+                    : 'text-stone-700 hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                PDF
               </button>
             </div>
             <div className="flex items-center gap-1 pt-0.5">
@@ -488,7 +500,9 @@ export default function TutorialView({ onExit, adminUser, adminToken }) {
       </aside>
 
       {/* RIGHT MAIN LESSON CONTENT OR PREDICTION RULES CMS */}
-      {isAdmin && cmsTab === 'predictions' ? (
+      {isAdmin && cmsTab === 'pdf' ? (
+        <PdfBookMaker adminToken={adminToken} onOpenPredictions={() => setCmsTab('predictions')} />
+      ) : isAdmin && cmsTab === 'predictions' ? (
         <PredictionRulesManager adminToken={adminToken} />
       ) : !current ? (
         <main className="flex w-full min-w-0 flex-1 flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm lg:h-full dark:border-slate-700 dark:bg-slate-900">

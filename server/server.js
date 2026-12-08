@@ -661,6 +661,24 @@ function createApp(opts = {}) {
     res.json({ success: true });
   });
 
+  app.get('/api/admin/pdf-settings', requireAdmin, async (_req, res) => {
+    try {
+      const settings = await tutorialDb.getPdfSettings();
+      res.json({ success: true, settings });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/admin/pdf-settings', requireAdmin, async (req, res) => {
+    try {
+      const saved = await tutorialDb.savePdfSettings(req.body || {});
+      res.json({ success: true, settings: saved });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
   app.get('/api/admin/export', requireAdmin, async (_req, res) => {
     try {
       const bundle = await tutorialDb.exportAllCmsData();
@@ -830,6 +848,11 @@ function createApp(opts = {}) {
       next();
     }
   };
+  app.get(/^\/admin(\/.*)?$/, (_req, res, next) => {
+    const baseHtml = loadBaseHtml(opts.staticDir);
+    if (!baseHtml) return next();
+    res.type('text/html; charset=utf-8').send(baseHtml);
+  });
   app.get('/tutorials', handleTutorialSsr);
   app.get('/tutorials/:slug', handleTutorialSsr);
 
@@ -852,6 +875,9 @@ function createApp(opts = {}) {
       '.woff2': 'font/woff2',
       '.woff': 'font/woff',
       '.ttf': 'font/ttf',
+      '.webmanifest': 'application/manifest+json',
+      '.mp3': 'audio/mpeg',
+      '.wav': 'audio/wav',
     };
     app.use((req, res, next) => {
       if (

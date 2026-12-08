@@ -840,16 +840,26 @@ async function reorderLessons(moduleId, orderedDbIds) {
 
 async function getAllPredictionRules() {
   await ensureDb();
-  const rows = queryAll('SELECT * FROM prediction_rules ORDER BY category ASC, id ASC');
-  return rows.map((r) => ({
-    id: r.id,
-    category: r.category,
-    ruleKey: r.rule_key,
-    title: r.title,
-    isSystem: Boolean(r.is_system),
-    data: JSON.parse(r.data_json || '{}'),
-    updatedAt: r.updated_at,
-  }));
+  let rows = queryAll('SELECT * FROM prediction_rules ORDER BY category ASC, id ASC');
+  if (!rows.length) {
+    seedPredictionRulesIfEmpty();
+    rows = queryAll('SELECT * FROM prediction_rules ORDER BY category ASC, id ASC');
+  }
+  return rows.map((r) => {
+    let parsed = {};
+    try {
+      parsed = JSON.parse(r.data_json || '{}');
+    } catch {}
+    return {
+      id: r.id,
+      category: r.category,
+      ruleKey: r.rule_key,
+      title: r.title,
+      isSystem: Boolean(r.is_system),
+      data: parsed,
+      updatedAt: r.updated_at,
+    };
+  });
 }
 
 async function updatePredictionRule(id, payload) {
@@ -1064,6 +1074,27 @@ async function importAllCmsData(payload = {}) {
   return { modules: modCount, lessons: lessonCount, predictionRules: ruleCount };
 }
 
+async function getPdfSettings() {
+  await ensureDb();
+  db.run(`CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT)`);
+  const res = db.exec(`SELECT value FROM app_settings WHERE key = 'pdf_book_settings'`);
+  if (res.length && res[0].values.length && res[0].values[0][0]) {
+    try {
+      return JSON.parse(res[0].values[0][0]);
+    } catch {}
+  }
+  return null;
+}
+
+async function savePdfSettings(settings) {
+  await ensureDb();
+  db.run(`CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT)`);
+  const json = JSON.stringify(settings || {});
+  db.run(`INSERT OR REPLACE INTO app_settings (key, value) VALUES ('pdf_book_settings', ?)`, [json]);
+  persistDb();
+  return settings;
+}
+
 module.exports = {
   DB_PATH,
   ensureDb,
@@ -1084,4 +1115,6 @@ module.exports = {
   getCustomI18n,
   exportAllCmsData,
   importAllCmsData,
+  getPdfSettings,
+  savePdfSettings,
 };
