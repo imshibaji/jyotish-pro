@@ -6,7 +6,7 @@ import { VARGAS, buildVargaData } from '../../utils/varga';
 import NorthChart from '../common/NorthChart';
 
 export default function VargaTab() {
-  const { life, activeVarga, setActiveVarga, tutorialBySlug, openTutorialSlug } = useApp();
+  const { life, activeVarga, setActiveVarga } = useApp();
   const { lang, tr, bn, pick } = useI18n();
 
   const currentVarga = useMemo(
@@ -14,10 +14,7 @@ export default function VargaTab() {
     [activeVarga]
   );
 
-  const vargaSlug = `varga-${currentVarga.id.toLowerCase()}`;
-  const tutLesson = tutorialBySlug && tutorialBySlug[vargaSlug];
-  const l = lang === 'bn' || lang === 'hi' ? lang : 'en';
-  const liveDesc = (tutLesson && tutLesson.summary && (tutLesson.summary[l] || tutLesson.summary.en)) || tr(currentVarga.desc);
+  const liveDesc = tr(currentVarga.desc);
 
   const currentData = useMemo(
     () => buildVargaData(life, currentVarga.id, bn, tr, pick),
@@ -81,13 +78,6 @@ export default function VargaTab() {
           </div>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="flex-1 text-sm leading-relaxed text-stone-700 dark:text-slate-300">{liveDesc}</p>
-            <button
-              type="button"
-              onClick={() => openTutorialSlug(`varga-${currentVarga.id.toLowerCase()}`)}
-              className="btn-ghost shrink-0 border border-saffron-300 px-2.5 py-1 text-xs font-semibold text-saffron-700 dark:border-saffron-700 dark:text-saffron-300"
-            >
-              {tr('এই চার্টের টিউটোরিয়াল পড়ুন')} →
-            </button>
           </div>
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm leading-relaxed dark:border-slate-700 dark:bg-slate-800/60">
             <div className={`mb-1 text-xs font-bold uppercase tracking-wide ${MUTED}`}>

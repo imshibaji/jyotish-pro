@@ -36,7 +36,6 @@ COPY --from=builder /app/package*.json /app/knexfile.js ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/server ./server
 COPY --from=builder /app/seeds ./seeds
-COPY --from=builder /app/src/data ./src/data
 COPY --from=builder /app/dist ./dist
 
 VOLUME ["/data"]

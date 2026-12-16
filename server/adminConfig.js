@@ -6,5 +6,5 @@
 // =====================================================================
 module.exports = {
   defaultUsername: process.env.JYOTISH_ADMIN_USER || 'admin',
-  defaultPassword: process.env.JYOTISH_ADMIN_PASS || 'jyotish@admin',
+  defaultPassword: process.env.JYOTISH_ADMIN_PASS || 'adminpass',
 };

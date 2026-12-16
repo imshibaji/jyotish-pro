@@ -30,6 +30,7 @@ const numerology = require('./numerology');
 const matchmaking = require('./matchmaking');
 const { computeRashiTransit } = require('./rashiTransit');
 const { translatePayload, normalizeLang } = require('./i18n');
+const { runWebSearch } = require('./webSearch');
 
 const MCP_TOOLS = [
   {
@@ -148,6 +149,19 @@ const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'web_research_sandbox',
+    description: 'Search the web inside the local privacy-first research sandbox and return short summaries, broad extracted details, and Read More source links.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Search query or topic' },
+        region: { type: 'string', default: 'India' },
+        maxResults: { type: 'number', default: 5 },
+      },
+      required: ['query'],
+    },
+  },
 ];
 
 async function executeMcpTool(name, args = {}) {
@@ -240,6 +254,8 @@ async function executeMcpTool(name, args = {}) {
     case 'get_rashi_transit': {
       return wrap({ success: true, ...computeRashiTransit(args) });
     }
+    case 'web_research_sandbox':
+      return runWebSearch({ query: args.query, region: args.region || 'India', provider: 'sandbox', maxResults: args.maxResults || 5, deepExtract: true });
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -264,7 +280,7 @@ async function handleMcpRequest(req) {
         return ok({
           protocolVersion: (params && params.protocolVersion) || '2024-11-05',
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'jyotish-astrology-mcp', version: '1.0.104' },
+          serverInfo: { name: 'jyotish-astrology-mcp', version: '1.1.4' },
         });
       case 'ping':
         return ok({});

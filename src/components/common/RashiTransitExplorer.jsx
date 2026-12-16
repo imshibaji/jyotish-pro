@@ -20,7 +20,7 @@ const RANGES = [
 
 export default function RashiTransitExplorer() {
   const { tr, bn } = useI18n();
-  const { kpSettings, openTutorialSlug } = useApp();
+  const { kpSettings } = useApp();
 
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [range, setRange] = useState('6m');
@@ -101,13 +101,6 @@ export default function RashiTransitExplorer() {
           </div>
           {data && (
             <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => openTutorialSlug('vedic-rashis')}
-                className="btn-ghost border border-saffron-300 px-2.5 py-1 text-xs font-semibold text-saffron-700 dark:border-saffron-700 dark:text-saffron-300"
-              >
-                {tr('রাশি ও গোচর শিখুন')} →
-              </button>
               <button
                 type="button"
                 onClick={() => setViewSystem('both')}

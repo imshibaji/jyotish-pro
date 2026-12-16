@@ -8,7 +8,6 @@ export const PERMISSION_DEFS = [
   { key: 'pages', label: 'পেজ CMS' },
   { key: 'predictions', label: 'প্রেডিকশন' },
   { key: 'pdf', label: 'PDF বুক' },
-  { key: 'tutorials', label: 'টিউটোরিয়াল' },
   { key: 'backup', label: 'ব্যাকআপ' },
   { key: 'settings', label: 'সেটিংস' },
   { key: 'bugs', label: 'বাগ ট্র্যাকার' },
@@ -28,7 +27,7 @@ export default function AdminUsersManager({ adminToken }) {
     displayName: '',
     password: '',
     role: 'sub_admin',
-    permissions: { overview: true, pages: true, predictions: true, pdf: true, tutorials: true, backup: false, settings: false, users: false },
+    permissions: { overview: true, pages: true, predictions: true, pdf: true, backup: false, settings: false, users: false },
   });
 
   const headers = {
@@ -73,7 +72,7 @@ export default function AdminUsersManager({ adminToken }) {
         displayName: '',
         password: '',
         role: 'sub_admin',
-        permissions: { overview: true, pages: true, predictions: true, pdf: true, tutorials: true, backup: false, settings: false, users: false },
+        permissions: { overview: true, pages: true, predictions: true, pdf: true, backup: false, settings: false, users: false },
       });
       setNotice(tr('নতুন সাব-ইউজার তৈরি হয়েছে ✓'));
     } catch (err) {

@@ -27,6 +27,8 @@ const matchmaking = require('./matchmaking');
 const { computeRashiTransit } = require('./rashiTransit');
 const { MCP_TOOLS, handleMcpRequest } = require('./mcp');
 const { translatePayload, normalizeLang } = require('./i18n');
+const { answerAstroGpt } = require('./astroKnowledge');
+const { runWebSearch } = require('./webSearch');
 const tutorialDb = require('./tutorialDb');
 const { sendSmtpMail } = require('./smtpMailer');
 const { renderSsrHtml, renderPageSsrHtml, buildSitemapXml, buildLlmsTxt, loadBaseHtml } = require('./ssrTutorials');
@@ -45,7 +47,7 @@ function createApp(opts = {}) {
   }
   app.use(express.json({ limit: '10mb' }));
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules') || req.path.startsWith('/api/contact') || req.path.startsWith('/api/cms-pages') || req.path.startsWith('/api/site-settings') || req.path.startsWith('/api/report-bug') || req.path.startsWith('/api/auth') || req.path.startsWith('/api/track')) {
+    if (req.path.startsWith('/api/tutorials') || req.path.startsWith('/api/admin') || req.path.startsWith('/api/prediction-rules') || req.path.startsWith('/api/contact') || req.path.startsWith('/api/cms-pages') || req.path.startsWith('/api/site-settings') || req.path.startsWith('/api/report-bug') || req.path.startsWith('/api/auth') || req.path.startsWith('/api/track') || req.path.startsWith('/api/astro-gpt') || req.path.startsWith('/api/web-search') || req.path.startsWith('/api/ai')) {
       return next();
     }
     const lang = normalizeLang(req.headers['x-lang'] || req.query.lang || (req.body && req.body.lang));
@@ -258,6 +260,171 @@ function createApp(opts = {}) {
 
   app.get('/api/ask', handleAsk);
   app.post('/api/ask', handleAsk);
+
+  // ---------------------------------------------------------------- POST /api/ai/models & /api/ai/chat (CORS-free AI Proxy)
+  function normalizeAiBaseUrl(baseUrl) {
+    return String(baseUrl || 'https://api.openai.com/v1')
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/(chat\/completions|models|messages)$/i, '');
+  }
+
+  app.post('/api/ai/models', async (req, res) => {
+    try {
+      const { baseUrl, apiKey, preset } = req.body || {};
+      const cleanBase = normalizeAiBaseUrl(baseUrl);
+      const key = String(apiKey || '').trim();
+      const isAnthropic = preset === 'anthropic' || /anthropic\.com/i.test(cleanBase);
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (isAnthropic) {
+        if (key) headers['x-api-key'] = key;
+        headers['anthropic-version'] = '2023-06-01';
+      } else if (key) {
+        headers.Authorization = `Bearer ${key}`;
+      }
+
+      const r = await fetch(`${cleanBase}/models`, { method: 'GET', headers });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && Array.isArray(data?.data)) {
+        const models = Array.from(new Set(data.data.map((m) => m.id || m.name).filter(Boolean)));
+        return res.json({ ok: true, live: true, models });
+      }
+      return res.json({
+        ok: false,
+        error: data?.error?.message || data?.message || `HTTP ${r.status}`,
+      });
+    } catch (e) {
+      return res.json({ ok: false, error: e.message || 'Network error' });
+    }
+  });
+
+  app.post('/api/ai/chat', async (req, res) => {
+    try {
+      const { baseUrl, apiKey, model, preset, messages, temperature = 0.7 } = req.body || {};
+      const cleanBase = normalizeAiBaseUrl(baseUrl);
+      const key = String(apiKey || '').trim();
+      const isAnthropic = preset === 'anthropic' || /anthropic\.com/i.test(cleanBase);
+      const msgList = Array.isArray(messages) ? messages : [];
+
+      if (isAnthropic) {
+        const systemText = msgList.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+        const chatMsgs = msgList.filter((m) => m.role !== 'system').map((m) => ({
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: m.content,
+        }));
+        const r = await fetch(`${cleanBase}/messages`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(key ? { 'x-api-key': key } : {}),
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: model || 'claude-3-7-sonnet-latest',
+            max_tokens: 4096,
+            ...(systemText ? { system: systemText } : {}),
+            messages: chatMsgs,
+          }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          return res.json({ ok: false, error: data?.error?.message || data?.message || `HTTP ${r.status}` });
+        }
+        const blocks = Array.isArray(data?.content) ? data.content : [];
+        const reasoning = blocks.filter((b) => b.type === 'thinking').map((b) => b.thinking || b.text || '').join('\n').trim();
+        const content = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('\n').trim();
+        return res.json({ ok: true, content, reasoning, model: data?.model || model });
+      }
+
+      const chosenModel = String(model || 'gpt-4o-mini').trim();
+      const isReasoningModel = /^(o1|o3|o4|gpt-5)/i.test(chosenModel);
+      const bodyPayload = {
+        model: chosenModel,
+        messages: msgList,
+        ...(isReasoningModel ? {} : { temperature }),
+      };
+
+      const r = await fetch(`${cleanBase}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(key ? { Authorization: `Bearer ${key}` } : {}),
+        },
+        body: JSON.stringify(bodyPayload),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        return res.json({ ok: false, error: data?.error?.message || data?.message || `HTTP ${r.status}` });
+      }
+      const msg = data?.choices?.[0]?.message || {};
+      let content = msg.content || '';
+      let reasoning = msg.reasoning_content || msg.reasoning || '';
+      const tm = content.match(/<think>([\s\S]*?)<\/think>/i);
+      if (tm) {
+        reasoning = (reasoning ? reasoning + '\n' : '') + tm[1].trim();
+        content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      }
+      return res.json({ ok: true, content, reasoning, model: data?.model || chosenModel });
+    } catch (e) {
+      return res.json({ ok: false, error: e.message || 'Network error' });
+    }
+  });
+
+  // ---------------------------------------------------------------- GET|POST /api/astro-gpt
+  async function handleAstroGpt(req, res) {
+    try {
+      const src = { ...req.query, ...(req.body || {}) };
+      const p = await parseInput(src);
+      if (p.error) return fail(res, 400, p.error, p.ambiguous ? { ambiguous: true, candidates: p.candidates } : {});
+      const { loc, birth, gender } = p;
+      const now = moment.tz(loc.timezone);
+      const natal = computeChart(toJD(birth), loc.latitude, loc.longitude);
+      const timeline = dashaTimeline(natal.bodies.Chandra.lon, birth);
+      const question = src.question || '';
+      const lang = normalizeLang(src.lang || req.headers['x-lang'] || 'bn');
+      const kpData = src.kp || null;
+      const dbRules = await tutorialDb.getAllPredictionRules().catch(() => []);
+      const gpt = answerAstroGpt({
+        question,
+        natal,
+        timeline,
+        birthMs: birth.valueOf(),
+        nowMs: now.valueOf(),
+        gender,
+        kp: kpData,
+        lang,
+        dbRules,
+      });
+      res.json({
+        success: true,
+        engine: 'jyotish-kb',
+        ...gpt,
+      });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  }
+  app.get('/api/astro-gpt', handleAstroGpt);
+  app.post('/api/astro-gpt', handleAstroGpt);
+
+  // ---------------------------------------------------------------- POST /api/web-search
+  app.post('/api/web-search', async (req, res) => {
+    try {
+      const b = req.body || {};
+      const out = await runWebSearch({
+        question: b.question || '',
+        query: b.query || '',
+        provider: b.provider || 'duckduckgo',
+        apiKey: b.apiKey || '',
+        region: b.region || 'India',
+        maxResults: Number(b.maxResults) || 5,
+      });
+      res.json({ success: true, ...out });
+    } catch (e) {
+      res.json({ success: false, ok: false, results: [], error: e.message });
+    }
+  });
 
 
   // ---------------------------------------------------------------- GET /api/life-report
@@ -1239,6 +1406,18 @@ function createApp(opts = {}) {
     }
   });
 
+  app.post('/api/admin/prediction-rules/backfill', requireAdmin, async (_req, res) => {
+    try {
+      const { getKnex, seedSource } = require('./db');
+      const db = getKnex();
+      await db.seed.run({ seedSource });
+      const rules = await tutorialDb.getAllPredictionRules();
+      res.json({ success: true, rules });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
   app.put('/api/prediction-rules/:id', requireAdmin, async (req, res) => {
     try {
       const updated = await tutorialDb.updatePredictionRule(req.params.id, req.body || {});
@@ -1284,7 +1463,7 @@ function createApp(opts = {}) {
     try {
       const [cmsPages, modules] = await Promise.all([
         tutorialDb.getAllCmsPages(),
-        tutorialDb.getAllTutorials(),
+        Promise.resolve([]),
       ]);
       const origin = `${req.protocol}://${req.get('host')}`;
       const isFull = req.path === '/llms-full.txt';
@@ -1297,7 +1476,7 @@ function createApp(opts = {}) {
   app.get('/sitemap.xml', async (req, res) => {
     try {
       const [modules, cmsPages] = await Promise.all([
-        tutorialDb.getAllTutorials(),
+        Promise.resolve([]),
         tutorialDb.getAllCmsPages(),
       ]);
       const origin = `${req.protocol}://${req.get('host')}`;
@@ -1307,34 +1486,6 @@ function createApp(opts = {}) {
     }
   });
 
-  const handleTutorialSsr = async (req, res, next) => {
-    try {
-      const baseHtml = loadBaseHtml(opts.staticDir);
-      if (!baseHtml) return next();
-      const modules = await tutorialDb.getAllTutorials();
-      const slug = req.params.slug || '';
-      let activeLesson = null;
-      if (slug) {
-        for (const m of modules) {
-          const found = (m.lessons || []).find((l) => l.id === slug);
-          if (found) { activeLesson = found; break; }
-        }
-      }
-      const lang = normalizeLang(req.query.lang || 'bn');
-      const origin = `${req.protocol}://${req.get('host')}`;
-      const html = renderSsrHtml({
-        baseHtml,
-        modules,
-        activeLesson,
-        lang,
-        origin,
-        reqPath: req.path,
-      });
-      res.type('text/html; charset=utf-8').send(html);
-    } catch {
-      next();
-    }
-  };
   app.get(/^\/admin(\/.*)?$/, (_req, res, next) => {
     const baseHtml = loadBaseHtml(opts.staticDir);
     if (!baseHtml) return next();
@@ -1356,8 +1507,6 @@ function createApp(opts = {}) {
     }
   };
   app.get(['/', '/vedic/:tab', '/kp/:tab', '/numerology', '/numerology/:tab', '/matchmaking', '/transits', '/consultation', '/ai-astrologer'], handlePageSsr);
-  app.get('/tutorials', handleTutorialSsr);
-  app.get('/tutorials/:slug', handleTutorialSsr);
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true, status: 'healthy', service: 'jyotish-web' });

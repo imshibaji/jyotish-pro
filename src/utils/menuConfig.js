@@ -1,11 +1,9 @@
 export const DEFAULT_HEADER_MENU = [
   { id: 'contact', labelBn: 'জ্যোতিষী পরামর্শ', labelEn: 'Consultation', labelHi: 'ज्योतिषी परामर्श', visible: true },
-  { id: 'tutorial', labelBn: 'টিউটোরিয়াল', labelEn: 'Tutorials', labelHi: 'ट्यूटोरियल', visible: true },
-  { id: 'ai', labelBn: 'AI চ্যাটবট', labelEn: 'AI Chatbot', labelHi: 'AI चैटबॉट', visible: true },
+  { id: 'ai', labelBn: 'Astro-GPT চ্যাট', labelEn: 'Astro-GPT Chat', labelHi: 'Astro-GPT चैट', visible: true },
   { id: 'bug', labelBn: 'বাগ রিপোর্ট', labelEn: 'Bug Report', labelHi: 'बग रिपोर्ट', visible: true },
   { id: 'mask', labelBn: 'নাম লুকান / দেখান', labelEn: 'Mask / Show Names', labelHi: 'नाम छिपाएँ / दिखाएँ', visible: true },
   { id: 'account', labelBn: 'অ্যাকাউন্ট', labelEn: 'Account', labelHi: 'खाता', visible: false },
-  { id: 'dev', labelBn: 'ডেভেলপার', labelEn: 'Developer', labelHi: 'डेवलपर', visible: true },
   { id: 'lang', labelBn: 'ভাষা নির্বাচন', labelEn: 'Language Selector', labelHi: 'भाषा चयन', visible: true },
   { id: 'rashi', labelBn: '১২ রাশির গোচর', labelEn: '12 Rashi Transit', labelHi: '12 राशि गोचर', visible: true },
   { id: 'theme', labelBn: 'থিম (দিন/রাত)', labelEn: 'Theme Toggle', labelHi: 'थीम (दिन/रात)', visible: true },

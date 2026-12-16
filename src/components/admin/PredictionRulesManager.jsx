@@ -3,15 +3,20 @@ import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
 
 const CATEGORIES = [
-  { id: 'all', label: 'সব' },
-  { id: 'nakshatra', label: 'নক্ষত্র ও ৪ পাদ (২৭)' },
-  { id: 'numerology', label: 'নিউমেরোলজি সংখ্যা (৯)' },
-  { id: 'numerology_plane', label: 'লো-শু প্লেন (৮)' },
-  { id: 'house', label: 'ভাব (১২)' },
-  { id: 'planet', label: 'গ্রহ ও প্রতিকার (৯)' },
-  { id: 'topic', label: 'জীবনের বিষয় (১১)' },
-  { id: 'kp_topic', label: 'কেপি বিষয় (৮)' },
-  { id: 'transit', label: 'গোচর নোট (৯)' },
+  { id: 'all', icon: '📚', label: 'সব' },
+  { id: 'nakshatra', icon: '⭐', label: 'নক্ষত্র ও ৪ পাদ (২৭)' },
+  { id: 'rashi', icon: '♈', label: '১২ রাশি (১২)' },
+  { id: 'rashi_house', icon: '🏛️', label: 'রাশি × ভাব (১৪৪)' },
+  { id: 'planet_house', icon: '🌌', label: 'গ্রহ × ভাব ও দৃষ্টি (১০৮)' },
+  { id: 'problem_matrix', icon: '⚠️', label: 'সমস্যা, রোগ, ঋণ ও দিনক্ষণ (২৪)' },
+  { id: 'house', icon: '🏠', label: 'ভাব (১২)' },
+  { id: 'planet', icon: '🪐', label: 'গ্রহ ও প্রতিকার (৯)' },
+  { id: 'topic', icon: '🔮', label: 'জীবনের বিষয় (১২)' },
+  { id: 'astro_domain', icon: '✨', label: 'Astro-GPT ১২ ভাব ও রুলস (১৬)' },
+  { id: 'kp_topic', icon: '📐', label: 'কেপি বিষয় (৮)' },
+  { id: 'transit', icon: '🌙', label: 'গোচর নোট (৯)' },
+  { id: 'numerology', icon: '🔢', label: 'নিউমেরোলজি সংখ্যা (৯)' },
+  { id: 'numerology_plane', icon: '📊', label: 'লো-শু প্লেন (৮)' },
 ];
 
 const LANG_TABS = [
@@ -80,6 +85,50 @@ const FIELD_DEFS = {
     { key: 'missingRemedy', label: 'ঘাটতি সংখ্যার প্রতিকার (Missing Remedy)', type: 'textarea' },
     { key: 'yearForecast', label: 'ব্যক্তিগত বর্ষের ফল (Year Forecast)', type: 'textarea' },
   ],
+  rashi: [
+    { key: 'dir', label: 'সম্ভাব্য দিক (Direction)', type: 'text' },
+    { key: 'dist', label: 'দূরত্ব ও স্থান (Distance)', type: 'text' },
+    { key: 'spouse', label: 'জীবনসঙ্গীর স্বভাব (Spouse Nature)', type: 'textarea' },
+    { key: 'biz', label: 'উপযুক্ত ব্যবসা ও পেশা (Sectors)', type: 'textarea' },
+  ],
+  rashi_house: [
+    { key: 'rashi', label: 'রাশি (Rashi)', type: 'text' },
+    { key: 'house', label: 'ভাব নম্বর (House)', type: 'text' },
+    { key: 'lord', label: 'রাশি অধিপতি (Lord)', type: 'text' },
+    { key: 'element', label: 'তত্ত্ব ও স্বভাব (Element & Nature)', type: 'text' },
+    { key: 'character', label: 'ভাব অনুযায়ী চরিত্র (Character)', type: 'textarea' },
+    { key: 'good', label: 'শুভ ফল (Good)', type: 'textarea' },
+    { key: 'moderate', label: 'মিশ্র ফল (Moderate)', type: 'textarea' },
+    { key: 'bad', label: 'সতর্কতা / অশুভ ফল (Bad)', type: 'textarea' },
+  ],
+  planet_house: [
+    { key: 'planet', label: 'গ্রহ (Planet)', type: 'text' },
+    { key: 'house', label: 'ভাব নম্বর (House)', type: 'text' },
+    { key: 'aspects', label: 'দৃষ্টি সমূহ (Aspects)', type: 'text' },
+    { key: 'generalResult', label: 'সাধারণ অবস্থান ফল (House Result)', type: 'textarea' },
+    { key: 'ownSignResult', label: 'নিজের ঘরে / তুঙ্গী ফল (Own Sign / Exalted)', type: 'textarea' },
+    { key: 'aspectResult', label: 'দৃষ্টি ফল (Drishti Result)', type: 'textarea' },
+    { key: 'good', label: 'শুভ ফল (Good)', type: 'textarea' },
+    { key: 'moderate', label: 'মিশ্র ফল (Moderate)', type: 'textarea' },
+    { key: 'bad', label: 'সতর্কতা / অশুভ ফল (Bad)', type: 'textarea' },
+  ],
+  problem_matrix: [
+    { key: 'problemType', label: 'সমস্যার ধরন (রোগ / শোক / ভোগ / দুঃখ / ঋণ)', type: 'text' },
+    { key: 'triggerSource', label: 'কোন গ্রহ / রাশি / ভাবের কারণে হয়', type: 'text' },
+    { key: 'rootCause', label: 'সমস্যা হওয়ার মূল কারণ (Root Cause)', type: 'textarea' },
+    { key: 'symptoms', label: 'রোগ, শোক, ভোগ, কষ্ট বা ঋণের লক্ষণ', type: 'textarea' },
+    { key: 'timingWindow', label: 'কোন যুগে / দশায় / বয়সে হয় (Timing)', type: 'textarea' },
+    { key: 'dayTimeCue', label: 'দিনক্ষণ ও সময় (Day, Tithi & Time)', type: 'textarea' },
+    { key: 'remedyAndAction', label: 'সমাধান ও প্রতিকার (Action & Remedy)', type: 'textarea' },
+  ],
+  astro_domain: [
+    { key: 'title', label: 'ভাব / ডোমেইন শিরোনাম (Title)', type: 'text' },
+    { key: 'whyRule', label: 'বৈদিক ও কেপি কারণ বিশ্লেষণ (Why Rule)', type: 'textarea' },
+    { key: 'whenRule', label: 'সময় ও দশা নির্ণয় নিয়ম (When Rule)', type: 'textarea' },
+    { key: 'howRule', label: 'বর্গ, কেপি ও নিউমেরোলজি সমন্বয় (How Rule)', type: 'textarea' },
+    { key: 'planetEffectRule', label: '৯ গ্রহের প্রভাব নিয়ম (Planet Effects)', type: 'textarea' },
+    { key: 'remedyNote', label: 'বিশেষ প্রতিকার ও পরামর্শ (Remedy Note)', type: 'textarea' },
+  ],
   numerology_plane: [
     { key: 'name', label: 'প্লেনের নাম (Plane Name)', type: 'text' },
     { key: 'desc', label: 'মূল বিবরণ (Description)', type: 'textarea' },
@@ -135,6 +184,7 @@ export default function PredictionRulesManager({ adminToken }) {
   const [editLang, setEditLang] = useState('en');
   const [activePada, setActivePada] = useState('1');
   const [saving, setSaving] = useState(false);
+  const [backfilling, setBackfilling] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -180,6 +230,29 @@ export default function PredictionRulesManager({ adminToken }) {
       return blob.includes(q);
     });
   }, [rules, category, onlyBlank, search]);
+
+  const runBackfill = async () => {
+    setBackfilling(true);
+    setStatusMsg('');
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/admin/prediction-rules/backfill', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const json = await res.json();
+      if (res.ok && json.success && Array.isArray(json.rules)) {
+        setRules(json.rules);
+        setStatusMsg('সমস্ত ফাঁকা ফিল্ড সফলভাবে ব্যাকফিল করা হয়েছে।');
+      } else {
+        setErrorMsg((json && json.message) || 'ব্যাকফিল করা যায়নি।');
+      }
+    } catch (e) {
+      setErrorMsg((e && e.message) || 'Network error');
+    } finally {
+      setBackfilling(false);
+    }
+  };
 
   const startEdit = (rule) => {
     if (editingId === rule.id) {
@@ -324,6 +397,35 @@ export default function PredictionRulesManager({ adminToken }) {
         </div>
       </div>
 
+      {/* VISUAL CATEGORY OVERVIEW CARDS */}
+      {!loading && rules.length > 0 && (
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {CATEGORIES.filter((c) => c.id !== 'all').map((c) => {
+            const cnt = rules.filter((r) => r.category === c.id).length;
+            const active = category === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCategory(active ? 'all' : c.id)}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
+                  active
+                    ? 'border-saffron-500 bg-saffron-50 shadow-xs dark:border-amber-500 dark:bg-amber-950/40'
+                    : 'border-stone-200 bg-stone-50/70 hover:border-saffron-300 hover:bg-amber-50/40 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-amber-700'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[11px] font-bold text-stone-800 dark:text-slate-100">
+                    {c.icon} {tr(c.label.replace(/\s*\([^)]*\)/, ''))}
+                  </div>
+                  <div className={`text-[10px] ${MUTED}`}>{cnt} {tr('টি রুল')}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* PROMINENT SEARCH BOX FOR DIRECT QUICK EDIT */}
       <div className="mb-3 rounded-xl border border-saffron-200 bg-saffron-50/40 p-3 dark:border-saffron-800/50 dark:bg-saffron-950/20">
         <div className="flex flex-wrap items-center gap-2">
@@ -387,6 +489,16 @@ export default function PredictionRulesManager({ adminToken }) {
         >
           ⚠ {tr('শুধু ফাঁকা দেখান')} ({incompleteCount})
         </button>
+        {incompleteCount > 0 && (
+          <button
+            type="button"
+            onClick={runBackfill}
+            disabled={backfilling}
+            className="rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-700/70 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/70"
+          >
+            {backfilling ? 'ব্যাকফিল হচ্ছে...' : '🔄 ফাঁকা ফিল্ড অটো-ফিলাপ করুন'}
+          </button>
+        )}
       </div>
 
       {statusMsg && (
@@ -461,15 +573,19 @@ export default function PredictionRulesManager({ adminToken }) {
                       </div>
                     ))}
                     {rule.category === 'nakshatra' && rule.data && rule.data.padas && (
-                      <div className="sm:col-span-2 text-[11px] text-saffron-700 dark:text-saffron-400">
-                        {tr('৪টি পাদ')}:{' '}
-                        {['1', '2', '3', '4']
-                          .map((p) => {
-                            const pd = rule.data.padas[p];
-                            return pd ? `P${p}: ${pd.navamsha} (${pd.syllable})` : '';
-                          })
-                          .filter(Boolean)
-                          .join(' · ')}
+                      <div className="mt-1 grid gap-1.5 sm:col-span-2 sm:grid-cols-2">
+                        {['1', '2', '3', '4'].map((p) => {
+                          const pd = rule.data.padas[p] || {};
+                          const txt = pd.i18n?.bn?.good || pd.good || '';
+                          return (
+                            <div key={p} className="rounded-lg border border-stone-200/80 bg-white/70 px-2.5 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900/60">
+                              <div className="font-bold text-saffron-700 dark:text-saffron-400">
+                                {tr('পাদ')} {p}: {pd.navamsha || '—'} ({pd.syllable || '—'}) · {pd.purushartha || ''}
+                              </div>
+                              <div className="truncate text-stone-600 dark:text-slate-300">{txt || '—'}</div>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -593,94 +709,106 @@ export default function PredictionRulesManager({ adminToken }) {
                     })}
 
                     {rule.category === 'nakshatra' && draftData.padas && (
-                      <div className="rounded-xl border border-saffron-200 bg-white p-3 dark:border-saffron-800/50 dark:bg-slate-900">
-                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="space-y-3 rounded-xl border border-saffron-200 bg-white p-3 dark:border-saffron-800/50 dark:bg-slate-900">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-saffron-800 dark:text-saffron-300">
-                            {tr('নক্ষত্রের ৪ পাদ কনফিগারেশন')} ({editLang.toUpperCase()})
+                            {tr('নক্ষত্রের ৪টি পাদ (ট্যাব বেছে এডিট করুন)')} ({editLang.toUpperCase()})
                           </span>
-                          <div className="flex gap-1">
+                          <div className="flex flex-wrap gap-1">
                             {['1', '2', '3', '4'].map((pKey) => (
                               <button
                                 key={pKey}
                                 type="button"
                                 onClick={() => setActivePada(pKey)}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                                   activePada === pKey
                                     ? 'bg-saffron-600 text-white'
-                                    : 'bg-stone-100 text-stone-700 dark:bg-slate-800 dark:text-slate-300'
+                                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300'
                                 }`}
                               >
-                                {tr('পাদ')} {pKey}
+                                ⭐ {tr('পাদ')} {pKey}
                               </button>
                             ))}
                           </div>
                         </div>
 
-                        {editLang === 'en' && (
-                          <div className="grid gap-2 sm:grid-cols-3">
+                        <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                          <div className="mb-2 flex items-center justify-between gap-2 border-b border-stone-200 pb-1.5 dark:border-slate-700">
+                            <span className="text-xs font-extrabold text-saffron-700 dark:text-amber-300">
+                              ⭐ {tr('পাদ')} {activePada}
+                            </span>
+                            <span className="text-[11px] font-semibold text-stone-500 dark:text-slate-400">
+                              {padaData.navamsha || '—'} · {padaData.syllable || '—'} · {padaData.purushartha || '—'}
+                            </span>
+                          </div>
+                          {editLang === 'en' && (
+                            <div className="mb-2 grid grid-cols-3 gap-2">
+                              <div>
+                                <label className="mb-0.5 block text-[10px] font-semibold text-stone-500">{tr('নবাংশ')}</label>
+                                <input
+                                  className="input w-full px-2 py-1 text-xs"
+                                  placeholder={tr('নবাংশ')}
+                                  value={padaData.navamsha || ''}
+                                  onChange={(e) => updatePadaField(activePada, 'navamsha', e.target.value)}
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-0.5 block text-[10px] font-semibold text-stone-500">{tr('নামাক্ষর')}</label>
+                                <input
+                                  className="input w-full px-2 py-1 text-xs"
+                                  placeholder={tr('নামাক্ষর')}
+                                  value={padaData.syllable || ''}
+                                  onChange={(e) => updatePadaField(activePada, 'syllable', e.target.value)}
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-0.5 block text-[10px] font-semibold text-stone-500">{tr('পুরুষার্থ')}</label>
+                                <input
+                                  className="input w-full px-2 py-1 text-xs"
+                                  placeholder={tr('পুরুষার্থ')}
+                                  value={padaData.purushartha || ''}
+                                  onChange={(e) => updatePadaField(activePada, 'purushartha', e.target.value)}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          <div className="space-y-2">
                             <div>
-                              <label className="mb-1 block text-[11px] font-semibold">{tr('নবাংশ রাশি')}</label>
-                              <input
+                              <label className="mb-0.5 block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                {tr('ভালো (Good)')} ({editLang.toUpperCase()})
+                              </label>
+                              <textarea
+                                rows={2}
                                 className="input w-full text-xs"
-                                value={padaData.navamsha || ''}
-                                onChange={(e) => updatePadaField(activePada, 'navamsha', e.target.value)}
+                                value={getPadaFieldVal(padaData, 'good')}
+                                placeholder={editLang !== 'en' ? padaData.good || '' : ''}
+                                onChange={(e) => updatePadaField(activePada, 'good', e.target.value)}
                               />
                             </div>
                             <div>
-                              <label className="mb-1 block text-[11px] font-semibold">{tr('নামাক্ষর (Syllable)')}</label>
-                              <input
+                              <label className="mb-0.5 block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                                {tr('মাঝারি (Moderate)')} ({editLang.toUpperCase()})
+                              </label>
+                              <textarea
+                                rows={2}
                                 className="input w-full text-xs"
-                                value={padaData.syllable || ''}
-                                onChange={(e) => updatePadaField(activePada, 'syllable', e.target.value)}
+                                value={getPadaFieldVal(padaData, 'moderate')}
+                                placeholder={editLang !== 'en' ? padaData.moderate || '' : ''}
+                                onChange={(e) => updatePadaField(activePada, 'moderate', e.target.value)}
                               />
                             </div>
                             <div>
-                              <label className="mb-1 block text-[11px] font-semibold">{tr('পুরুষার্থ')}</label>
-                              <input
+                              <label className="mb-0.5 block text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+                                {tr('মন্দ (Bad)')} ({editLang.toUpperCase()})
+                              </label>
+                              <textarea
+                                rows={2}
                                 className="input w-full text-xs"
-                                value={padaData.purushartha || ''}
-                                onChange={(e) => updatePadaField(activePada, 'purushartha', e.target.value)}
+                                value={getPadaFieldVal(padaData, 'bad')}
+                                placeholder={editLang !== 'en' ? padaData.bad || '' : ''}
+                                onChange={(e) => updatePadaField(activePada, 'bad', e.target.value)}
                               />
                             </div>
-                          </div>
-                        )}
-
-                        <div className="mt-2 space-y-2">
-                          <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                              {tr('পাদের ভালো প্রেডিকশন (Good)')} ({editLang.toUpperCase()})
-                            </label>
-                            <textarea
-                              rows={2}
-                              className="input w-full text-xs"
-                              value={getPadaFieldVal(padaData, 'good')}
-                              placeholder={editLang !== 'en' ? padaData.good || '' : ''}
-                              onChange={(e) => updatePadaField(activePada, 'good', e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-                              {tr('পাদের মাঝারি প্রেডিকশন (Moderate)')} ({editLang.toUpperCase()})
-                            </label>
-                            <textarea
-                              rows={2}
-                              className="input w-full text-xs"
-                              value={getPadaFieldVal(padaData, 'moderate')}
-                              placeholder={editLang !== 'en' ? padaData.moderate || '' : ''}
-                              onChange={(e) => updatePadaField(activePada, 'moderate', e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-rose-700 dark:text-rose-400">
-                              {tr('পাদের মন্দ প্রেডিকশন (Bad)')} ({editLang.toUpperCase()})
-                            </label>
-                            <textarea
-                              rows={2}
-                              className="input w-full text-xs"
-                              value={getPadaFieldVal(padaData, 'bad')}
-                              placeholder={editLang !== 'en' ? padaData.bad || '' : ''}
-                              onChange={(e) => updatePadaField(activePada, 'bad', e.target.value)}
-                            />
                           </div>
                         </div>
                       </div>

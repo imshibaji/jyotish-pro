@@ -161,6 +161,120 @@ ipcMain.handle('dev-server-stop', async () => {
   return getDevServerInfo();
 });
 
+
+ipcMain.handle('web-search-sandbox', async (_event, payload = {}) => {
+  const { buildSafeSearchQuery, runWebSearch } = require(path.join(__dirname, 'server', 'webSearch'));
+  const cleanQuery = buildSafeSearchQuery({
+    question: payload.question || '',
+    explicitQuery: payload.query || '',
+    region: payload.region || 'India',
+  });
+  const maxResults = Number(payload.maxResults) || 5;
+  let win = null;
+  try {
+    win = new BrowserWindow({
+      show: false,
+      width: 1024,
+      height: 768,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        partition: 'temp:websearch-sandbox',
+      },
+    });
+    const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(cleanQuery)}`;
+    await Promise.race([
+      win.loadURL(searchUrl),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('Sandbox timeout')), 6500)),
+    ]);
+    const rawResults = await win.webContents.executeJavaScript(`
+      Array.from(document.querySelectorAll('.result')).slice(0, ${maxResults}).map((el) => {
+        const a = el.querySelector('.result__a');
+        const sn = el.querySelector('.result__snippet');
+        let href = a ? a.getAttribute('href') || '' : '';
+        try {
+          const u = new URL(href, 'https://duckduckgo.com');
+          if (u.searchParams.get('uddg')) href = u.searchParams.get('uddg');
+        } catch {}
+        let domain = '';
+        try { domain = new URL(href).hostname.replace(/^www\./, ''); } catch {}
+        return {
+          title: a ? a.textContent.trim() : '',
+          url: href,
+          snippet: sn ? sn.textContent.trim() : '',
+          domain,
+        };
+      }).filter((r) => r.title && r.url && r.url.startsWith('http'));
+    `);
+
+    if (Array.isArray(rawResults) && rawResults.length > 0) {
+      // Visit top URL inside the same Chromium sandbox to extract clean short + broad text
+      try {
+        await Promise.race([
+          win.loadURL(rawResults[0].url),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('Page timeout')), 4500)),
+        ]);
+        const ext = await win.webContents.executeJavaScript(`
+          (() => {
+            const ps = Array.from(document.querySelectorAll('p, article p, main p'))
+              .map((p) => p.textContent.replace(/\s+/g, ' ').trim())
+              .filter((t) => t.length >= 45 && t.length <= 600 && !/cookie|privacy|subscribe|sign in/i.test(t))
+              .slice(0, 6);
+            if (!ps.length) return null;
+            return {
+              shortSummary: ps.slice(0, 2).join(' ').slice(0, 280),
+              broadExtract: ps.join(' ').slice(0, 1100),
+            };
+          })();
+        `);
+        if (ext) {
+          rawResults[0].shortSummary = ext.shortSummary;
+          rawResults[0].broadExtract = ext.broadExtract;
+        }
+      } catch {
+        // top page extraction optional
+      }
+
+      const shortSummary = rawResults
+        .slice(0, 2)
+        .map((r) => r.shortSummary || r.snippet)
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 360);
+      const broadDetails = rawResults
+        .slice(0, 3)
+        .map((r, i) => `${i + 1}. **${r.title}** (${r.domain}): ${r.broadExtract || r.snippet} [Read More](${r.url})`)
+        .join('\n\n');
+
+      return {
+        success: true,
+        ok: true,
+        provider: 'electron-sandbox',
+        engine: 'electron-chromium-sandbox',
+        query: cleanQuery,
+        shortSummary,
+        broadDetails,
+        results: rawResults,
+      };
+    }
+  } catch {
+    // Fallback to Node Local Research Sandbox below
+  } finally {
+    if (win && !win.isDestroyed()) win.destroy();
+  }
+
+  const fallback = await runWebSearch({
+    question: payload.question || '',
+    query: cleanQuery,
+    provider: 'sandbox',
+    region: payload.region || 'India',
+    maxResults,
+    deepExtract: true,
+  });
+  return { success: true, ...fallback };
+});
+
 ipcMain.handle('open-external', (_event, url) => {
   if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
     return shell.openExternal(url);
@@ -171,8 +285,9 @@ ipcMain.handle('open-external', (_event, url) => {
 // ---------------------------------------------------------------- AI Chatbot & Models Proxy (CORS-free OpenAI & Anthropic)
 ipcMain.handle('ai-models', async (_event, payload) => {
   try {
-    const { baseUrl, apiKey, preset } = payload || {};
-    const cleanBase = String(baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { baseUrl, apiKey: rawKey, preset } = payload || {};
+    const apiKey = String(rawKey || '').trim();
+    const cleanBase = String(baseUrl || 'https://api.openai.com/v1').trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models|messages)$/i, '');
     const isAnthropic = preset === 'anthropic' || /anthropic\.com/i.test(cleanBase);
 
     const headers = { 'Content-Type': 'application/json' };
@@ -206,8 +321,9 @@ ipcMain.handle('ai-models', async (_event, payload) => {
 
 ipcMain.handle('ai-chat', async (_event, payload) => {
   try {
-    const { baseUrl, apiKey, model, preset, messages, temperature = 0.7 } = payload || {};
-    const cleanBase = String(baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { baseUrl, apiKey: rawKey, model, preset, messages, temperature = 0.7 } = payload || {};
+    const apiKey = String(rawKey || '').trim();
+    const cleanBase = String(baseUrl || 'https://api.openai.com/v1').trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models|messages)$/i, '');
     const isAnthropic = preset === 'anthropic' || /anthropic\.com/i.test(cleanBase);
 
     if (isAnthropic) {
@@ -252,9 +368,9 @@ ipcMain.handle('ai-chat', async (_event, payload) => {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        model: model || 'gpt-4o-mini',
+        model: String(model || 'gpt-4o-mini').trim(),
         messages: Array.isArray(messages) ? messages : [],
-        temperature,
+        ...(/^(o1|o3|o4|gpt-5)/i.test(String(model || '').trim()) ? {} : { temperature }),
       }),
     });
     const data = await res.json().catch(() => ({}));

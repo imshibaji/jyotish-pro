@@ -2,14 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
 import FrontendCmsManager from './FrontendCmsManager';
-import PredictionRulesManager from '../tutorial/PredictionRulesManager';
-import PdfBookMaker from '../tutorial/PdfBookMaker';
+import PredictionRulesManager from './PredictionRulesManager';
+import PdfBookMaker from './PdfBookMaker';
 import AdminBackupManager from './AdminBackupManager';
 import AdminSettingsManager from './AdminSettingsManager';
 import AdminUsersManager from './AdminUsersManager';
 import AdminBugsManager from './AdminBugsManager';
 import AdminAnalyticsManager from './AdminAnalyticsManager';
-import TutorialsCmsManager from '../tutorial/TutorialsCmsManager';
+import AdminDeveloperManager from './AdminDeveloperManager';
 import { generateStrongPassword } from '../modals/PasswordResetModal';
 
 const ADMIN_TABS = [
@@ -17,15 +17,15 @@ const ADMIN_TABS = [
   { id: 'pages', icon: '🌐', label: 'ফ্রন্টএন্ড পেজ CMS' },
   { id: 'predictions', icon: '🔮', label: 'প্রেডিকশন ডেটা' },
   { id: 'pdf', icon: '📖', label: 'PDF বুক মেকার' },
-  { id: 'tutorials', icon: '📚', label: 'টিউটোরিয়াল CMS' },
   { id: 'backup', icon: '💾', label: 'এক্সপোর্ট / ইমপোর্ট' },
   { id: 'settings', icon: '⚙', label: 'অ্যাপ সেটিংস' },
+  { id: 'developer', icon: '🛠️', label: 'ডেভেলপার ও API/MCP' },
   { id: 'bugs', icon: '🐞', label: 'বাগ ট্র্যাকার' },
   { id: 'analytics', icon: '📈', label: 'ইউজার ও ডিভাইস ট্র্যাকিং' },
   { id: 'users', icon: '👥', label: 'ইউজার ও পারমিশন' },
 ];
 
-export default function AdminDashboard({ adminUser, adminToken, adminRole = 'super_admin', adminPermissions = {}, onExit, onOpenTutorialsCms, onLogout }) {
+export default function AdminDashboard({ adminUser, adminToken, adminRole = 'super_admin', adminPermissions = {}, onExit, onLogout }) {
   const { tr } = useI18n();
   const canUse = (perm) => adminRole === 'super_admin' || Boolean(adminPermissions && adminPermissions[perm]);
   const visibleTabs = ADMIN_TABS.filter((t) => canUse(t.id));
@@ -167,8 +167,6 @@ export default function AdminDashboard({ adminUser, adminToken, adminRole = 'sup
         <PredictionRulesManager adminToken={adminToken} />
       ) : tab === 'pdf' ? (
         <PdfBookMaker adminToken={adminToken} onOpenPredictions={() => setTab('predictions')} />
-      ) : tab === 'tutorials' ? (
-        <TutorialsCmsManager adminToken={adminToken} onOpenPublicTutorials={onOpenTutorialsCms} />
       ) : tab === 'backup' ? (
         <AdminBackupManager adminToken={adminToken} />
       ) : tab === 'settings' ? (

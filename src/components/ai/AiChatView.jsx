@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { postJSON } from '../../api/client';
 import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED, TONE } from '../../utils/constants';
@@ -12,11 +13,16 @@ import {
   saveChatsForKundali,
 } from '../../utils/aiProviders';
 import MarkdownView from '../common/MarkdownView';
+import NorthChart from '../common/NorthChart';
+import { Grid3x3 } from '../numerology/NumeroMainTab';
+import { buildVargaData, VARGAS } from '../../utils/varga';
 
 const QUICK_PROMPTS = [
-  'আমার জন্মকুণ্ডলী অনুযায়ী ক্যারিয়ার ও অর্থের অবস্থা কেমন?',
-  'বর্তমান দশা ও গোচরে কী সতর্কতা নেওয়া উচিত?',
-  'বিবাহ ও দাম্পত্য জীবন নিয়ে বিস্তারিত বলো।',
+  'আমি চাকরি করব না ব্যবসা? কোন ব্যবসাগুলো আমার জন্য শুভ?',
+  'আমার লোন কেন হয়েছে, কবে ও কিভাবে মিটবে?',
+  'বাড়ি, জমি ও গাড়ি কেনার যোগ কখন আছে?',
+  'বিয়ে কবে হবে, দেরি হলে কারণ কী, কোথায় ও কত দূরে হবে?',
+  'বর্তমান দশা ও গ্রহের অবস্থান অনুযায়ী প্রতিকার কী?',
 ];
 
 function createEmptyChat(title = 'নতুন চ্যাট') {
@@ -29,8 +35,8 @@ function createEmptyChat(title = 'নতুন চ্যাট') {
 }
 
 export default function AiChatView({ onExit, onOpenDev }) {
-  const { life, kp, profileSnapshot, maskName } = useApp();
-  const { tr, bn, lang } = useI18n();
+  const { life, pred, kp, kpLoading, ensureKp, numero, numeroLoading, ensureNumero, params, profileSnapshot, maskName } = useApp();
+  const { tr, bn, lang, pick } = useI18n();
 
   const kundaliKey = useMemo(
     () => getKundaliKey(life, profileSnapshot),
@@ -54,8 +60,30 @@ export default function AiChatView({ onExit, onOpenDev }) {
   const [processSteps, setProcessSteps] = useState([]);
   const [error, setError] = useState('');
   const [refreshingModels, setRefreshingModels] = useState(false);
+  const [showInspector, setShowInspector] = useState(true);
+  const [miniVarga, setMiniVarga] = useState('D1');
+  const [analysisSummary, setAnalysisSummary] = useState(null);
+  const [kpInspectorTab, setKpInspectorTab] = useState('promise');
+  const [selectedKpTopic, setSelectedKpTopic] = useState(null);
+  const [selectedKpCusp, setSelectedKpCusp] = useState(null);
+  const [selectedNumKey, setSelectedNumKey] = useState('mulank');
+  const [inspectorTab, setInspectorTab] = useState('varga');
+  const [selectedTransitPlanet, setSelectedTransitPlanet] = useState(null);
 
   const bottomRef = useRef(null);
+
+  const activeChat = useMemo(
+    () => chats.find((c) => c.id === activeChatId) || chats[0] || null,
+    [chats, activeChatId]
+  );
+
+  const activeProvider = useMemo(
+    () =>
+      aiCfg.providers.find((p) => p.id === aiCfg.activeProviderId) ||
+      aiCfg.providers[0] ||
+      null,
+    [aiCfg]
+  );
 
   // When active Kundali changes, load that Kundali's saved chat history
   useEffect(() => {
@@ -99,25 +127,38 @@ export default function AiChatView({ onExit, onOpenDev }) {
     };
   }, []);
 
+  // Auto-load KP & Numerology when Astro-GPT is open so side inspector is always populated
+  useEffect(() => {
+    if (life && !kp && !kpLoading && ensureKp) {
+      ensureKp().catch(() => {});
+    }
+    if (life && !numero && !numeroLoading && ensureNumero) {
+      ensureNumero().catch(() => {});
+    }
+  }, [life, kp, kpLoading, ensureKp, numero, numeroLoading, ensureNumero]);
+
+  // Consume direct ? Ask-AI prompts from NorthChart or Numerology Lo-Shu Grid
+  useEffect(() => {
+    const checkPending = (ev) => {
+      if (typeof window === 'undefined') return;
+      const pending = (ev && ev.detail && ev.detail.question) ? ev.detail : window.__jyotishPendingAiPrompt;
+      if (pending && pending.question && activeChat && life && !loading) {
+        delete window.__jyotishPendingAiPrompt;
+        if (pending.varga) setMiniVarga(pending.varga);
+        sendMessage(pending.question);
+      }
+    };
+    checkPending();
+    window.addEventListener('jyotish:ask-ai', checkPending);
+    return () => window.removeEventListener('jyotish:ask-ai', checkPending);
+  }, [activeChat, life, loading]);
+
   // Persist chats strictly under current Kundali key
   useEffect(() => {
     if (kundaliKey && chats.length > 0) {
       saveChatsForKundali(kundaliKey, chats);
     }
   }, [kundaliKey, chats]);
-
-  const activeChat = useMemo(
-    () => chats.find((c) => c.id === activeChatId) || chats[0] || null,
-    [chats, activeChatId]
-  );
-
-  const activeProvider = useMemo(
-    () =>
-      aiCfg.providers.find((p) => p.id === aiCfg.activeProviderId) ||
-      aiCfg.providers[0] ||
-      null,
-    [aiCfg]
-  );
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -144,6 +185,43 @@ export default function AiChatView({ onExit, onOpenDev }) {
 
   const nativeName = maskName(profileSnapshot && profileSnapshot.name, tr('জাতক'));
   const meta = life.meta || {};
+  const d1Data = buildVargaData(life, 'D1', bn, tr, pick);
+  const d9Data = buildVargaData(life, 'D9', bn, tr, pick);
+  const activeVargaData = buildVargaData(life, miniVarga, bn, tr, pick);
+  const vargottamaPlanets = (d1Data?.planets || [])
+    .filter((p) => {
+      const p9 = (d9Data?.planets || []).find((x) => x.name === p.name);
+      return p9 && p9.signIdx === p.signIdx;
+    })
+    .map((p) => bn(p.name));
+
+  const reduceNum = (n) => {
+    let x = Number(n) || 0;
+    while (x > 9) x = String(x).split('').reduce((a, b) => a + Number(b), 0);
+    return x;
+  };
+  let mulank = '-';
+  let bhagyank = '-';
+  let personalYear = '-';
+  if (params && params.date) {
+    const parts = String(params.date).split('-').map(Number);
+    if (parts.length === 3 && parts[2]) {
+      mulank = reduceNum(parts[2]);
+      bhagyank = reduceNum(String(params.date).replace(/\D/g, '').split('').reduce((a, b) => a + Number(b), 0));
+      const curYr = new Date().getFullYear();
+      personalYear = reduceNum(parts[2] + parts[1] + reduceNum(curYr));
+    }
+  }
+  const loshuCounts = {};
+  if (params && params.date) {
+    for (const ch of String(params.date).replace(/\D/g, '')) {
+      const d = Number(ch);
+      if (d >= 1 && d <= 9) loshuCounts[d] = (loshuCounts[d] || 0) + 1;
+    }
+  }
+  if (typeof mulank === 'number') loshuCounts[mulank] = (loshuCounts[mulank] || 0) + 1;
+  if (typeof bhagyank === 'number') loshuCounts[bhagyank] = (loshuCounts[bhagyank] || 0) + 1;
+
 
   const handleSelectProvider = async (id) => {
     const next = { ...aiCfg, activeProviderId: id };
@@ -237,15 +315,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
     setAiCfg(cfg);
     const prov =
       cfg.providers.find((p) => p.id === cfg.activeProviderId) || cfg.providers[0];
-
-    if (!prov || !prov.baseUrl) {
-      setError(tr('ডেভেলপার অপশনস থেকে আগে একটি AI প্রোভাইডার কনফিগার করুন।'));
-      return;
-    }
-    if (prov.preset !== 'ollama' && !prov.apiKey) {
-      setError(tr('ডেভেলপার অপশনস → AI প্রোভাইডার-এ গিয়ে আপনার API Key সেভ করুন।'));
-      return;
-    }
+    const hasExternalAi = Boolean(prov && prov.baseUrl && (prov.preset === 'ollama' || prov.apiKey));
 
     const userMsg = { role: 'user', content: text, ts: Date.now() };
     const updatedMessages = [...activeChat.messages, userMsg];
@@ -261,31 +331,124 @@ export default function AiChatView({ onExit, onOpenDev }) {
     );
     setInput('');
     setLoading(true);
+    const wsCfg = cfg.webSearch || { enabled: true, provider: 'sandbox', region: 'India' };
+    const useWeb = wsCfg.enabled !== false;
+
     setProcessSteps([
-      tr('কুণ্ডলী ও দশার ডেটা বিশ্লেষণ করা হচ্ছে…'),
-      `${tr('সংযোগ হচ্ছে:')} ${prov.name} (${prov.model})…`,
+      tr('কুণ্ডলী, নক্ষত্র পদ ও দশার ডেটা বিশ্লেষণ করা হচ্ছে…'),
+      ...(useWeb ? [tr('লাইভ মার্কেট ট্রেন্ড ও বাস্তব উদাহরণ খোঁজা হচ্ছে…')] : []),
+      hasExternalAi ? `${tr('সংযোগ হচ্ছে:')} ${prov.name} (${prov.model})…` : tr('বিল্ট-ইন জ্যোতিষ নলেজ ইঞ্জিন থেকে উত্তর তৈরি হচ্ছে…'),
     ]);
 
-    const apiMessages = [
-      { role: 'system', content: buildSystemPrompt() },
-      ...updatedMessages.slice(-14).map((m) => ({ role: m.role, content: m.content })),
-    ];
-
     try {
-      const result = await sendAiChatRequest(prov, apiMessages);
+      const kbPromise = postJSON('astro-gpt', {
+        ...params,
+        question: text,
+        lang,
+        kp: kp ? { promise: kp.promise } : undefined,
+      });
+      const wsProv = wsCfg.provider || 'sandbox';
+      const webPromise = useWeb
+        ? ((wsProv === 'electron-sandbox' || wsProv === 'sandbox') && typeof window !== 'undefined' && window.desktop?.webSearchSandbox
+            ? window.desktop.webSearchSandbox({
+                question: text,
+                region: wsCfg.region || 'India',
+                maxResults: 4,
+              })
+            : postJSON('web-search', {
+                question: text,
+                provider: wsProv,
+                apiKey: wsCfg.apiKey || '',
+                region: wsCfg.region || 'India',
+                lang,
+                maxResults: 4,
+              })
+          ).catch(() => null)
+        : Promise.resolve(null);
 
-      if (!result.ok) {
-        setError(result.error || 'AI request failed');
-      } else {
-        const assistantMsg = {
-          role: 'assistant',
-          content: result.content,
-          reasoning: result.reasoning || '',
-          meta: {
+      const [kbRes, webRes] = await Promise.all([kbPromise, webPromise]);
+      const kbContent = kbRes && kbRes.success ? kbRes.answerMarkdown : '';
+      if (kbRes && kbRes.success && kbRes.analysisSummary) {
+        setAnalysisSummary(kbRes.analysisSummary);
+        if (kbRes.analysisSummary.recommendedVarga) {
+          setMiniVarga(kbRes.analysisSummary.recommendedVarga);
+        }
+      }
+
+      const webResults = webRes && webRes.ok && Array.isArray(webRes.results) ? webRes.results : [];
+      const webAnswer = webRes && webRes.answer ? webRes.answer : '';
+      const webContextBlock = webResults.length > 0
+        ? `\n\nLive Web Market Trends & Practical Data (Query: "${webRes.query}"):\n` +
+          (webAnswer ? `Direct Summary: ${webAnswer}\n` : '') +
+          webResults.map((r, i) => `[${i + 1}] ${r.title} (${r.domain}): ${r.snippet} | URL: ${r.url}`).join('\n')
+        : '';
+
+      const qLang = (kbRes && kbRes.lang) || (/[ঀ-৿]/.test(text) ? 'bn' : /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
+      const webShort = (webRes && (webRes.shortSummary || webRes.answer)) || '';
+      let finalContent = kbContent;
+      if (webResults.length > 0 && !hasExternalAi) {
+        const webHeading =
+          qLang === 'bn'
+            ? 'লোকাল রিসার্চ স্যান্ডবক্স · মার্কেট ট্রেন্ড ও বাস্তব উদাহরণ'
+            : qLang === 'hi'
+            ? 'लोकल रिसर्च सैंडबॉक्स · लाइव मार्केट ट्रेंड और उदाहरण'
+            : 'Local Research Sandbox · Market Trends & Practical Examples';
+        const readMoreLbl = qLang === 'bn' ? 'বিস্তারিত পড়ুন (Read More) →' : qLang === 'hi' ? 'विस्तार से पढ़ें (Read More) →' : 'Read More Details →';
+        const liveNotes = webResults
+          .slice(0, 4)
+          .map((r) => `- **${r.title}** (${r.domain}): ${r.shortSummary || r.snippet} [${readMoreLbl}](${r.url})`)
+          .join('\n');
+        finalContent += `\n\n### 🌐 ${webHeading}\n${webShort ? `> ${webShort}\n\n` : ''}${liveNotes}`;
+      }
+
+      let finalReasoning = '';
+      let finalMeta = {
+        provider: tr('জ্যোতিষ নলেজ ইঞ্জিন'),
+        model: webResults.length > 0 ? 'Astro-GPT KB + Web' : 'Astro-GPT KB',
+        usedChart: true,
+        usedWeb: webResults.length > 0,
+      };
+
+      if (hasExternalAi) {
+        let sysPrompt = kbContent
+          ? `${buildSystemPrompt()}\n\nComputed Vedic & KP Knowledge Base Analysis:\n${kbContent}`
+          : buildSystemPrompt();
+        if (webContextBlock) {
+          sysPrompt += `${webContextBlock}\n\nInstruction: Act as a senior Astrologer + Business/Life Strategist Consultant. Ground your response by combining the Vedic/KP/Numerology findings with real-world market trends, demand, practical examples, and a clear step-by-step action strategy based on the Live Web Data above. Reply strictly in the same language as the user's question (Bengali if Bengali, Hindi if Hindi, English if English).`;
+        }
+        const apiMessages = [
+          { role: 'system', content: sysPrompt },
+          ...updatedMessages.slice(-14).map((m) => ({ role: m.role, content: m.content })),
+        ];
+        const result = await sendAiChatRequest(prov, apiMessages);
+        if (result && result.ok && result.content) {
+          finalContent = result.content;
+          finalReasoning = result.reasoning || '';
+          finalMeta = {
             provider: prov.name,
             model: result.model || prov.model,
             usedChart: true,
-          },
+          };
+        } else if (!finalContent) {
+          setError((result && result.error) || 'AI request failed');
+          setLoading(false);
+          setProcessSteps([]);
+          return;
+        }
+      }
+
+      if (!finalContent) {
+        setError(tr('উত্তর তৈরি করা যায়নি।'));
+      } else {
+        const assistantMsg = {
+          role: 'assistant',
+          content: finalContent,
+          reasoning: finalReasoning,
+          meta: finalMeta,
+          sources: webResults,
+          broadDetails: webRes?.broadDetails || '',
+          webEngine: webRes?.engine || wsProv,
+          webQuery: webRes?.query || '',
           ts: Date.now(),
         };
         setChats((prev) =>
@@ -315,6 +478,18 @@ export default function AiChatView({ onExit, onOpenDev }) {
             </div>
             <div className={`truncate text-[10px] ${MUTED}`}>
               {bn(meta.lagna)} · {bn(meta.moonRashi)}
+            </div>
+            {life.currentDasha?.mahadasha && (
+              <div className="mt-1 truncate text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                {tr('দশা')}: {bn(life.currentDasha.mahadasha.lord)} / {bn(life.currentDasha.antardasha?.lord || '')}
+              </div>
+            )}
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {(life.planets || []).slice(0, 9).map((p) => (
+                <span key={p.planet} className="rounded bg-white/80 px-1 py-0.5 text-[9px] text-stone-700 dark:bg-slate-900 dark:text-slate-300">
+                  {bn(p.planet)} H{p.house}
+                </span>
+              ))}
             </div>
           </div>
           <button type="button" onClick={handleNewChat} className="btn-primary w-full py-2 text-xs">
@@ -426,6 +601,17 @@ export default function AiChatView({ onExit, onOpenDev }) {
                 </button>
               </div>
             )}
+            <button
+              type="button"
+              onClick={() => setShowInspector((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                showInspector
+                  ? 'border-saffron-400 bg-saffron-50 text-saffron-800 dark:border-saffron-700 dark:bg-saffron-950/50 dark:text-saffron-200'
+                  : 'border-stone-300 bg-white text-stone-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              }`}
+            >
+              📊 {tr('চার্ট ও সামারি')}
+            </button>
             <button type="button" onClick={onOpenDev} className="btn-ghost px-3 py-1 text-xs">
               {tr('AI সেটিংস (ডেভেলপার)')}
             </button>
@@ -494,6 +680,41 @@ export default function AiChatView({ onExit, onOpenDev }) {
 
                     {/* Rendered Markdown -> HTML */}
                     <MarkdownView content={m.content} />
+
+                    {Array.isArray(m.sources) && m.sources.length > 0 && (
+                      <div className="mt-2 space-y-2 border-t border-stone-200 pt-2 dark:border-slate-700">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+                            🌐 {tr('লাইভ ওয়েব ও মার্কেট তথ্যসূত্র')} {m.webEngine ? `(${m.webEngine})` : ''}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.sources.map((s, sIdx) => (
+                            <a
+                              key={sIdx}
+                              href={s.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={s.broadExtract || s.snippet}
+                              className="inline-flex max-w-[280px] items-center gap-1 truncate rounded-lg border border-sky-200 bg-sky-50/70 px-2 py-1 text-[10px] font-semibold text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200"
+                            >
+                              <span>🔗</span>
+                              <span className="truncate">{s.domain || s.title} · Read More →</span>
+                            </a>
+                          ))}
+                        </div>
+                        {m.broadDetails && (
+                          <details className="rounded-lg border border-sky-200/80 bg-sky-50/40 px-2.5 py-1.5 text-[11px] dark:border-sky-800/60 dark:bg-sky-950/20">
+                            <summary className="cursor-pointer font-bold text-sky-900 dark:text-sky-200">
+                              📄 {tr('বিস্তারিত রিসার্চ ও সম্পূর্ণ আর্টিকেল সারসংক্ষেপ দেখুন (Broad Details)')}
+                            </summary>
+                            <div className="mt-1.5">
+                              <MarkdownView content={m.broadDetails} />
+                            </div>
+                          </details>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -531,7 +752,36 @@ export default function AiChatView({ onExit, onOpenDev }) {
         </div>
 
         {/* Input */}
-        <div className="border-t border-stone-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-t border-stone-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mx-auto mb-2 flex max-w-4xl flex-wrap items-center justify-between gap-2 text-[11px]">
+            <button
+              type="button"
+              onClick={() => {
+                const cur = aiCfg.webSearch?.enabled !== false;
+                const next = {
+                  ...aiCfg,
+                  webSearch: { ...(aiCfg.webSearch || { provider: 'duckduckgo', region: 'India' }), enabled: !cur },
+                };
+                setAiCfg(next);
+                saveAiConfig(next);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-bold transition ${
+                aiCfg.webSearch?.enabled !== false
+                  ? 'border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-200'
+                  : 'border-stone-300 bg-stone-100 text-stone-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+              }`}
+            >
+              <span>🌐</span>
+              <span>
+                {aiCfg.webSearch?.enabled !== false
+                  ? tr('লাইভ ওয়েব ও মার্কেট সার্চ: চালু')
+                  : tr('লাইভ ওয়েব সার্চ: বন্ধ')}
+              </span>
+            </button>
+            <span className={MUTED}>
+              {tr('প্রোভাইডার')}: <strong>{aiCfg.webSearch?.provider || 'duckduckgo'}</strong> ({aiCfg.webSearch?.region || 'India'})
+            </span>
+          </div>
           <div className="mx-auto flex max-w-4xl gap-2">
             <textarea
               rows={2}
@@ -557,6 +807,570 @@ export default function AiChatView({ onExit, onOpenDev }) {
           </div>
         </div>
       </div>
+      {/* Right-Side Live Chart & Beginner Analysis Inspector */}
+      {/* RIGHT SIDEBAR: LIVE GRAPHICAL CHARTS, 16+ VARGAS, TRANSIT, KP & NUMEROLOGY INSPECTOR */}
+      {showInspector && (
+        <aside className="fixed inset-y-0 right-0 z-40 flex w-[340px] flex-col overflow-y-auto border-l border-stone-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900 md:static md:z-auto md:w-[370px] lg:w-[400px] md:shrink-0 md:shadow-none">
+          <div className="mb-2 flex items-center justify-between border-b border-stone-200 pb-2 dark:border-slate-800">
+            <div>
+              <div className="text-xs font-extrabold uppercase tracking-wider text-saffron-700 dark:text-amber-300">
+                {tr('লাইভ চার্ট ও জ্যোতিষ ইন্সপেক্টর')}
+              </div>
+              <div className={`text-[10px] ${MUTED}`}>
+                {tr('ষোড়শবর্গ (১৬+), গোচর, কেপি ও নিউমেরোলজি')}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowInspector(false)}
+              className="rounded-lg px-2 py-1 text-xs text-stone-500 hover:bg-stone-100 dark:text-slate-400 md:hidden"
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Core Vedic Identity Strip */}
+          <div className="mb-2.5 rounded-xl border border-amber-200/80 bg-amber-50/50 p-2 text-[11px] dark:border-amber-800/40 dark:bg-amber-950/20">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-stone-800 dark:text-slate-200">
+              <span><strong>{tr('লগ্ন')}:</strong> {bn(meta.lagna) || '—'}</span>
+              <span><strong>{tr('চন্দ্র')}:</strong> {bn(meta.moonRashi) || '—'}</span>
+              <span><strong>{tr('নক্ষত্র')}:</strong> {bn((life.planets || []).find((p) => p.planet === 'Chandra')?.nakshatra) || '—'}</span>
+            </div>
+            {life.currentDasha && (
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-stone-600 dark:text-slate-400">
+                <span>
+                  {tr('দশা')}: <strong className="text-stone-800 dark:text-slate-200">{bn(life.currentDasha.mahadasha?.lord)} / {bn(life.currentDasha.antardasha?.lord)}</strong>
+                </span>
+                {analysisSummary && (
+                  <span className="rounded bg-amber-200/70 px-1.5 py-0.5 font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                    H{analysisSummary.focusHouses.join(', H')} · {analysisSummary.recommendedVarga}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 4-Tab Switcher */}
+          <div className="mb-2.5 grid grid-cols-4 gap-1 rounded-xl bg-stone-100 p-1 dark:bg-slate-800">
+            {[
+              { id: 'varga', label: 'বর্গ (১৬+)', icon: '📊' },
+              { id: 'transit', label: 'গোচর', icon: '🪐' },
+              { id: 'kp', label: 'কেপি (KP)', icon: '📐' },
+              { id: 'numero', label: 'সংখ্যা', icon: '🔢' },
+            ].map((tb) => (
+              <button
+                key={tb.id}
+                type="button"
+                onClick={() => setInspectorTab(tb.id)}
+                className={`flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-bold transition ${
+                  inspectorTab === tb.id
+                    ? 'bg-saffron-600 text-white shadow-sm'
+                    : 'text-stone-700 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                <span className="text-xs leading-none">{tb.icon}</span>
+                <span className="mt-0.5">{tr(tb.label)}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* TAB 1: ALL 16+ DIVISIONAL CHARTS (SHODASHVARGA) */}
+          {inspectorTab === 'varga' && (
+            <div className="space-y-2.5">
+              <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-2 dark:border-slate-700 dark:bg-slate-800/40">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-stone-800 dark:text-slate-200">
+                    {tr('সম্পূর্ণ ষোড়শবর্গ চার্ট')} ({VARGAS.length})
+                  </span>
+                  {activeVargaData && (
+                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${activeVargaData.tone}`}>
+                      {tr(activeVargaData.verdict)}
+                    </span>
+                  )}
+                </div>
+
+                {/* All 18 Varga Pills */}
+                <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto pr-1">
+                  {VARGAS.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setMiniVarga(v.id)}
+                      title={`${v.name} — ${v.area}`}
+                      className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
+                        miniVarga === v.id
+                          ? 'bg-saffron-600 text-white shadow-sm'
+                          : 'bg-white text-stone-700 hover:bg-amber-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {v.id}
+                    </button>
+                  ))}
+                </div>
+
+                {(() => {
+                  const vInfo = VARGAS.find((v) => v.id === miniVarga) || VARGAS[0];
+                  return (
+                    <div className="mt-2 rounded-lg border border-stone-200/80 bg-white p-2 text-[11px] dark:border-slate-700 dark:bg-slate-900">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-extrabold text-saffron-700 dark:text-amber-300">{tr(vInfo.name)}</div>
+                          <div className={`text-[10px] font-semibold ${MUTED}`}>{tr(vInfo.area)}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendMessage(
+                              `আমার ${vInfo.name} (${vInfo.area}) বর্গ চার্টটি (${activeVargaData?.summary || ''}) বিস্তারিত বিশ্লেষণ করে ভালো-মন্দ ফল, শক্তিশালী-দুর্বল গ্রহ এবং প্রতিকার বলুন।`
+                            )
+                          }
+                          className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                        >
+                          ❓ {tr('জিজ্ঞাসা')}
+                        </button>
+                      </div>
+                      <p className={`mt-1 text-[10px] leading-relaxed ${MUTED}`}>{tr(vInfo.desc)}</p>
+                    </div>
+                  );
+                })()}
+
+                {activeVargaData && (
+                  <div className="mx-auto mt-2 max-w-[265px]">
+                    <NorthChart
+                      lagnaRashi={activeVargaData.lagnaRashi}
+                      planets={activeVargaData.planets}
+                      label={`${miniVarga} (${activeVargaData.lagnaRashi || ''})`}
+                    />
+                  </div>
+                )}
+
+                {activeVargaData?.summary && (
+                  <div className="mt-2 rounded-lg bg-white p-2 text-[11px] leading-relaxed text-stone-700 dark:bg-slate-900 dark:text-slate-300">
+                    {activeVargaData.summary}
+                  </div>
+                )}
+
+                <div className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px] dark:bg-slate-900">
+                  <span className="font-bold text-saffron-700 dark:text-amber-300">
+                    ✨ {tr('বর্গোত্তম গ্রহ (D1=D9)')}:{' '}
+                  </span>
+                  <span className="text-stone-700 dark:text-slate-300">
+                    {vargottamaPlanets.length > 0 ? vargottamaPlanets.join(', ') : tr('কোনোটিই নয়')}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: CURRENT TRANSIT (GOCHAR) OVERVIEW */}
+          {inspectorTab === 'transit' && (
+            <div className="space-y-2.5">
+              {life.transits ? (
+                <>
+                  <div className="rounded-xl border border-sky-200/80 bg-sky-50/50 p-2.5 dark:border-sky-800/40 dark:bg-sky-950/20">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-extrabold text-sky-900 dark:text-sky-200">
+                          🪐 {tr('বর্তমান গ্রহ-গোচর ওভারভিউ')}
+                        </div>
+                        <div className={`text-[10px] ${MUTED}`}>
+                          {bn(life.transits.asOf)} {pred?.transit ? `· ${tr('শুভ গ্রহ')}: ${pred.transit.favorableCount}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          sendMessage(
+                            `বর্তমান গোচর (${life.transits.asOf}) আমার জন্মলগ্ন (${meta.lagna}) ও চন্দ্ররাশি (${meta.moonRashi})-তে কী কী শুভ-অশুভ প্রভাব ফেলছে এবং কী প্রতিকার করা উচিত তা বিস্তারিত বলুন।`
+                          )
+                        }
+                        className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                      >
+                        ❓ {tr('পুরো গোচর')}
+                      </button>
+                    </div>
+
+                    {pred?.transit && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-bold ${
+                            pred.transit.overallCode === 'favorable'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'
+                              : pred.transit.overallCode === 'mixed'
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200'
+                          }`}
+                        >
+                          {tr(pred.transit.overall)}
+                        </span>
+                        {Array.isArray(life.transits.saturnPhases) &&
+                          life.transits.saturnPhases
+                            .filter((s) => s.statusCode === 'active' || /চলছে|সক্রিয়|Active/i.test(s.status || ''))
+                            .map((s, idx) => (
+                              <span
+                                key={idx}
+                                className="rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-800 dark:bg-rose-900/50 dark:text-rose-200"
+                              >
+                                {tr(s.phase)} ({tr(s.status)})
+                              </span>
+                            ))}
+                      </div>
+                    )}
+
+                    {/* 9-Planet Interactive Transit Grid */}
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                      {Object.entries(life.transits.positions || {}).map(([pName, pos]) => {
+                        const isSel = selectedTransitPlanet === pName;
+                        return (
+                          <button
+                            key={pName}
+                            type="button"
+                            onMouseEnter={() => setSelectedTransitPlanet(pName)}
+                            onClick={() => setSelectedTransitPlanet(isSel ? null : pName)}
+                            className={`rounded-lg border p-1.5 text-left text-[10px] transition ${
+                              isSel
+                                ? 'border-sky-500 bg-sky-600 text-white shadow-sm'
+                                : pos.favorable
+                                ? 'border-emerald-200 bg-white text-stone-800 hover:bg-emerald-50 dark:border-emerald-800/60 dark:bg-slate-900 dark:text-slate-200'
+                                : 'border-amber-200 bg-white text-stone-800 hover:bg-amber-50 dark:border-amber-800/60 dark:bg-slate-900 dark:text-slate-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between font-extrabold">
+                              <span>{bn(pName)}</span>
+                              <span className="text-[9px]">{pos.motion === 'Retrograde' ? 'ব' : ''}</span>
+                            </div>
+                            <div className="truncate opacity-85">{bn(pos.rashi)}</div>
+                            <div className="text-[9px] opacity-80">
+                              L:{pos.houseFromLagna} · M:{pos.houseFromMoon}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Selected Transit Planet Detail */}
+                    {(() => {
+                      const entries = Object.entries(life.transits.positions || {});
+                      const activeKey = selectedTransitPlanet || (entries[0] && entries[0][0]);
+                      const pos = activeKey ? life.transits.positions[activeKey] : null;
+                      const detail = pred?.transit?.details?.find((d) => d.planet === activeKey);
+                      if (!activeKey || !pos) return null;
+                      return (
+                        <div className="mt-2 rounded-lg border border-sky-200 bg-white p-2 text-[11px] shadow-sm dark:border-sky-800 dark:bg-slate-900">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="font-bold text-sky-900 dark:text-sky-200">
+                              {bn(activeKey)} · {bn(pos.rashi)} ({pos.degree})
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                sendMessage(
+                                  `বর্তমানে ${activeKey} গ্রহ ${pos.rashi} রাশিতে গোচর করছে (লগ্ন থেকে ${pos.houseFromLagna}ম, চন্দ্র থেকে ${pos.houseFromMoon}ম)। আমার কুণ্ডলীতে এর প্রভাব কী হবে?`
+                                )
+                              }
+                              className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                            >
+                              ❓ {tr('জিজ্ঞাসা')}
+                            </button>
+                          </div>
+                          <div className="mt-1 space-y-0.5 text-stone-700 dark:text-slate-300">
+                            <div>
+                              • {tr('লগ্ন থেকে')}: <strong>{pos.houseFromLagna}ম</strong> · {tr('চন্দ্র থেকে')}: <strong>{pos.houseFromMoon}ম</strong> ·{' '}
+                              <strong className={pos.favorable ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+                                {tr(pos.favorable ? 'অনুকূল' : 'মিশ্র/সতর্ক')}
+                              </strong>
+                            </div>
+                            {Array.isArray(pos.overNatalPlanets) && pos.overNatalPlanets.length > 0 && (
+                              <div>• {tr('জন্মের গ্রহের উপর')}: <strong>{pos.overNatalPlanets.map(bn).join(', ')}</strong></div>
+                            )}
+                            {detail?.meaning && (
+                              <div className={`pt-0.5 text-[10px] leading-relaxed ${MUTED}`}>{tr(detail.meaning)}</div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {pred?.transit?.alerts?.length > 0 && (
+                    <div className="rounded-xl border border-stone-200 bg-white p-2.5 text-[11px] dark:border-slate-700 dark:bg-slate-900">
+                      <div className="mb-1 font-bold text-stone-800 dark:text-slate-200">
+                        ⚡ {tr('গুরুত্বপূর্ণ গোচর সতর্কতা ও যোগ')}
+                      </div>
+                      <ul className="list-disc space-y-1 pl-4 text-[10px] leading-relaxed text-stone-700 dark:text-slate-300">
+                        {pred.transit.alerts.slice(0, 5).map((al, i) => (
+                          <li key={i}>{tr(al)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className={`rounded-xl border border-stone-200 p-3 text-xs ${MUTED}`}>
+                  {tr('বর্তমান গোচরের ডেটা লোড হচ্ছে…')}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: KP SYSTEM (PROMISE + 12 CUSPS) */}
+          {inspectorTab === 'kp' && (
+            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-2.5 dark:border-indigo-800/40 dark:bg-indigo-950/20">
+              <div className="flex items-center justify-between gap-1">
+                <div className="font-bold text-indigo-900 dark:text-indigo-200">
+                  📐 {tr('কেপি (KP) কাস্প ও সিগনিফিকেটর')}
+                </div>
+                {kp && (
+                  <div className="flex gap-1 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setKpInspectorTab('promise')}
+                      className={`rounded px-1.5 py-0.5 font-bold ${
+                        kpInspectorTab === 'promise'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-white text-indigo-800 dark:bg-slate-900 dark:text-indigo-300'
+                      }`}
+                    >
+                      {tr('প্রতিশ্রুতি')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKpInspectorTab('cusps')}
+                      className={`rounded px-1.5 py-0.5 font-bold ${
+                        kpInspectorTab === 'cusps'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-white text-indigo-800 dark:bg-slate-900 dark:text-indigo-300'
+                      }`}
+                    >
+                      {tr('১২ কাস্প')}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {kpLoading && !kp ? (
+                <div className={`mt-1.5 text-[11px] ${MUTED}`}>{tr('কেপি কাস্প ও সিগনিফিকেটর লোড হচ্ছে…')}</div>
+              ) : kp && kpInspectorTab === 'promise' && Array.isArray(kp.promise) ? (
+                <div className="mt-2 space-y-1.5">
+                  <div className="flex flex-wrap gap-1">
+                    {kp.promise.map((x) => {
+                      const isSel = selectedKpTopic && selectedKpTopic.topic === x.topic;
+                      return (
+                        <button
+                          key={x.topic}
+                          type="button"
+                          onMouseEnter={() => setSelectedKpTopic(x)}
+                          onClick={() => setSelectedKpTopic(isSel ? null : x)}
+                          className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                            isSel
+                              ? 'border-indigo-500 bg-indigo-600 text-white'
+                              : 'border-indigo-200 bg-white text-indigo-900 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200'
+                          }`}
+                        >
+                          {tr(x.label)} · {tr(x.verdict)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(() => {
+                    const activeKp = selectedKpTopic || kp.promise[0];
+                    if (!activeKp) return null;
+                    return (
+                      <div className="rounded-lg border border-indigo-200 bg-white p-2 text-[11px] shadow-sm dark:border-indigo-800 dark:bg-slate-900">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-bold text-indigo-900 dark:text-indigo-200">
+                            {tr(activeKp.label)} ({tr(`${activeKp.cusp}ম`)} {tr('কাস্প')})
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              sendMessage(
+                                `কেপি (KP) পদ্ধতিতে আমার ${activeKp.label} (${activeKp.cusp}ম কাস্প, CSL: ${activeKp.csl}, Star: ${activeKp.cslStar}, সূচিত ভাব: ${(activeKp.signifies || []).join(', ')}) নিয়ে ভালো-মন্দ ফল ও সময় বিস্তারিত বলুন।`
+                              )
+                            }
+                            className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                          >
+                            ❓ {tr('জিজ্ঞাসা')}
+                          </button>
+                        </div>
+                        <div className="mt-1 space-y-0.5 text-stone-700 dark:text-slate-300">
+                          <div>
+                            • {tr('সাব-লর্ড (CSL)')}: <strong>{bn(activeKp.csl)}</strong> ({tr('নক্ষত্রপতি')}: {bn(activeKp.cslStar)})
+                          </div>
+                          <div>
+                            • {tr('সূচিত ভাব')}: <strong>{(activeKp.signifies || []).join(', ') || '—'}</strong> · {tr('রায়')}: <strong>{tr(activeKp.verdict)}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : kp && kpInspectorTab === 'cusps' && Array.isArray(kp.cusps) ? (
+                <div className="mt-2 space-y-1.5">
+                  <div className="grid grid-cols-4 gap-1">
+                    {kp.cusps.map((c) => {
+                      const isSel = selectedKpCusp && selectedKpCusp.cusp === c.cusp;
+                      return (
+                        <button
+                          key={c.cusp}
+                          type="button"
+                          onMouseEnter={() => setSelectedKpCusp(c)}
+                          onClick={() => setSelectedKpCusp(isSel ? null : c)}
+                          className={`rounded-lg border px-1.5 py-1 text-left text-[10px] transition ${
+                            isSel
+                              ? 'border-indigo-500 bg-indigo-600 text-white'
+                              : 'border-indigo-200 bg-white text-stone-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="font-extrabold">C{c.cusp} · {bn(c.rashi)}</div>
+                          <div className="truncate opacity-80">SL: {bn(c.subLord)}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(() => {
+                    const c = selectedKpCusp || kp.cusps[0];
+                    if (!c) return null;
+                    return (
+                      <div className="rounded-lg border border-indigo-200 bg-white p-2 text-[11px] shadow-sm dark:border-indigo-800 dark:bg-slate-900">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-bold text-indigo-900 dark:text-indigo-200">
+                            {tr(`${c.cusp}ম`)} {tr('কাস্প')} · {bn(c.rashi)} {c.degree}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              sendMessage(
+                                `কেপি কুণ্ডলীর ${c.cusp}ম কাস্প (${c.rashi} ${c.degree}, নক্ষত্রপতি: ${c.starLord}, সাব-লর্ড: ${c.subLord}) আমার জীবনে কী ফল দেবে তা বিস্তারিত বলুন।`
+                              )
+                            }
+                            className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                          >
+                            ❓ {tr('জিজ্ঞাসা')}
+                          </button>
+                        </div>
+                        <div className="mt-1 text-stone-700 dark:text-slate-300">
+                          {tr('নক্ষত্রপতি')}: <strong>{bn(c.starLord)}</strong> · {tr('সাব-লর্ড')}: <strong>{bn(c.subLord)}</strong>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : (
+                <div className={`mt-1 text-[11px] ${MUTED}`}>{tr('কেপি ডেটা প্রস্তুত হচ্ছে…')}</div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: NUMEROLOGY + INTERACTIVE 3x3 LO-SHU GRID */}
+          {inspectorTab === 'numero' && (
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-2.5 dark:border-emerald-800/40 dark:bg-emerald-950/20">
+              <div className="font-bold text-emerald-900 dark:text-emerald-200">
+                🔢 {tr('নিউমেরোলজি ও লু-শু গ্রিড')}
+              </div>
+
+              <div className="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
+                {[
+                  { key: 'mulank', label: tr('মূলাঙ্ক'), val: numero ? numero.mulank : mulank, info: numero?.mulankInfo },
+                  { key: 'bhagyank', label: tr('ভাগ্যাঙ্ক'), val: numero ? numero.bhagyank : bhagyank, info: numero?.bhagyankInfo },
+                  { key: 'py', label: tr('পার্সোনাল ইয়ার'), val: numero ? numero.personalYear : personalYear, info: numero?.personalYearInfo },
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onMouseEnter={() => setSelectedNumKey(item.key)}
+                    onClick={() => setSelectedNumKey(item.key)}
+                    className={`rounded-lg border p-1.5 text-center transition ${
+                      selectedNumKey === item.key
+                        ? 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
+                        : 'border-emerald-200 bg-white text-stone-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-slate-900 dark:text-slate-200'
+                    }`}
+                  >
+                    <div className="text-[10px] opacity-85">{item.label}</div>
+                    <div className="text-base font-extrabold">{item.val}</div>
+                    {item.info && <div className="truncate text-[9px] opacity-85">{tr(item.info.planet)}</div>}
+                  </button>
+                ))}
+              </div>
+
+              {numero && (
+                <div className="mt-2 rounded-lg border border-emerald-200 bg-white p-2 text-[11px] shadow-sm dark:border-emerald-800 dark:bg-slate-900">
+                  {(() => {
+                    const activeItem =
+                      selectedNumKey === 'bhagyank'
+                        ? { title: `${tr('ভাগ্যাঙ্ক')} ${numero.bhagyank}`, info: numero.bhagyankInfo }
+                        : selectedNumKey === 'py'
+                        ? { title: `${tr('পার্সোনাল ইয়ার')} ${numero.personalYear}`, info: numero.personalYearInfo }
+                        : { title: `${tr('মূলাঙ্ক')} ${numero.mulank}`, info: numero.mulankInfo };
+                    return (
+                      <>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-bold text-emerald-900 dark:text-emerald-200">
+                            {activeItem.title} · {tr(activeItem.info?.planet || '')}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              sendMessage(
+                                `নিউমেরোলজি অনুযায়ী আমার ${activeItem.title} (${activeItem.info?.planet || ''}), মূলাঙ্ক ${numero.mulank}, ভাগ্যাঙ্ক ${numero.bhagyank} এবং পার্সোনাল ইয়ার ${numero.personalYear}-এর ভালো-মন্দ প্রভাব ও প্রতিকার বিস্তারিত বলুন।`
+                              )
+                            }
+                            className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                          >
+                            ❓ {tr('জিজ্ঞাসা')}
+                          </button>
+                        </div>
+                        {activeItem.info && (
+                          <div className="mt-1 space-y-0.5 text-stone-700 dark:text-slate-300">
+                            {activeItem.info.trait && <div>• <strong>{tr('স্বভাব')}:</strong> {tr(activeItem.info.trait)}</div>}
+                            {activeItem.info.career && <div>• <strong>{tr('কর্ম')}:</strong> {tr(activeItem.info.career)}</div>}
+                            {activeItem.info.health && <div>• <strong>{tr('স্বাস্থ্য')}:</strong> {tr(activeItem.info.health)}</div>}
+                          </div>
+                        )}
+                        <div className="mt-1.5 flex flex-wrap gap-1 border-t border-emerald-100 pt-1.5 text-[10px] dark:border-slate-800">
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            {tr('কুয়া')}: {numero.kua}
+                          </span>
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 font-semibold text-stone-700 dark:bg-slate-800 dark:text-slate-300">
+                            {tr(numero.relation)}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              <div className="mt-2.5">
+                <Grid3x3
+                  layout={[
+                    [4, 9, 2],
+                    [3, 5, 7],
+                    [8, 1, 6],
+                  ]}
+                  countsMap={numero ? numero.loshuGridCounts : loshuCounts}
+                  title="লু-শু গ্রিড (হোভার বা ক্লিক করুন)"
+                />
+              </div>
+
+              {numero && (
+                <div className="mt-2 space-y-1 text-[10px]">
+                  {Array.isArray(numero.activePlanes) && numero.activePlanes.length > 0 && (
+                    <div className="rounded-lg bg-emerald-100/70 px-2 py-1 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+                      <strong>✓ {tr('সক্রিয় তীর')}:</strong> {numero.activePlanes.map((pl) => tr(pl.name)).join(' · ')}
+                    </div>
+                  )}
+                  {Array.isArray(numero.missingRemedies) && numero.missingRemedies.length > 0 && (
+                    <div className="rounded-lg bg-amber-100/70 px-2 py-1 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      <strong>⚠ {tr('অনুপস্থিত সংখ্যা')}:</strong> {numero.missingRemedies.length}{tr('টি সংখ্যার প্রতিকার আছে')}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

@@ -75,11 +75,24 @@ export function isAnthropicProvider(provider) {
   );
 }
 
+export const DEFAULT_WEB_SEARCH = {
+  enabled: true,
+  provider: 'sandbox',
+  apiKey: '',
+  region: 'India',
+};
+
 export function loadAiConfig() {
   try {
     const raw = JSON.parse(localStorage.getItem(AI_CONFIG_KEY));
     if (raw && Array.isArray(raw.providers) && raw.providers.length > 0) {
-      return raw;
+      return {
+        ...raw,
+        webSearch: { ...DEFAULT_WEB_SEARCH, ...(raw.webSearch || {}) },
+        thirdPartyApis: Array.isArray(raw.thirdPartyApis) ? raw.thirdPartyApis : [],
+        mcpTools: Array.isArray(raw.mcpTools) ? raw.mcpTools : [],
+        plugins: Array.isArray(raw.plugins) ? raw.plugins : [],
+      };
     }
   } catch {
     // ignore
@@ -87,6 +100,10 @@ export function loadAiConfig() {
   return {
     activeProviderId: 'default-openai',
     includeChart: true,
+    webSearch: { ...DEFAULT_WEB_SEARCH },
+    thirdPartyApis: [],
+    mcpTools: [],
+    plugins: [],
     providers: [
       {
         id: 'default-openai',
@@ -176,28 +193,23 @@ export async function fetchProviderModels(provider) {
       };
     }
 
-    const cleanBase = provider.baseUrl.replace(/\/+$/, '');
-    const isAnthropic = isAnthropicProvider(provider);
-    const headers = { 'Content-Type': 'application/json' };
-    if (isAnthropic) {
-      if (provider.apiKey) headers['x-api-key'] = provider.apiKey;
-      headers['anthropic-version'] = '2023-06-01';
-      headers['anthropic-dangerous-direct-browser-access'] = 'true';
-    } else if (provider.apiKey) {
-      headers.Authorization = `Bearer ${provider.apiKey}`;
-    }
-
-    const endpoint = cleanBase.endsWith('/models') ? cleanBase : `${cleanBase}/models`;
-    const res = await fetch(endpoint, { method: 'GET', headers });
+    const res = await fetch('/api/ai/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseUrl: String(provider.baseUrl || '').trim(),
+        apiKey: String(provider.apiKey || '').trim(),
+        preset: provider.preset,
+      }),
+    });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && Array.isArray(data?.data) && data.data.length > 0) {
-      const models = Array.from(new Set(data.data.map((m) => m.id || m.name).filter(Boolean)));
-      return { ok: true, models, live: true };
+    if (res.ok && data && data.ok && Array.isArray(data.models) && data.models.length > 0) {
+      return { ok: true, models: data.models, live: true };
     }
     return {
       ok: false,
       models: fallback.length > 0 ? fallback : provider.models || [],
-      error: data?.error?.message || `HTTP ${res.status}`,
+      error: (data && data.error) || `HTTP ${res.status}`,
     };
   } catch (e) {
     return {
@@ -219,64 +231,26 @@ export async function sendAiChatRequest(provider, apiMessages) {
     });
   }
 
-  const cleanBase = provider.baseUrl.replace(/\/+$/, '');
-  const isAnthropic = isAnthropicProvider(provider);
-
-  if (isAnthropic) {
-    const endpoint = cleanBase.endsWith('/messages') ? cleanBase : `${cleanBase}/messages`;
-    const systemText = apiMessages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
-    const chatMsgs = apiMessages
-      .filter((m) => m.role !== 'system')
-      .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
-    const res = await fetch(endpoint, {
+  try {
+    const res = await fetch('/api/ai/chat', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(provider.apiKey ? { 'x-api-key': provider.apiKey } : {}),
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: provider.model || 'claude-3-7-sonnet-latest',
-        max_tokens: 4096,
-        ...(systemText ? { system: systemText } : {}),
-        messages: chatMsgs,
+        baseUrl: String(provider.baseUrl || '').trim(),
+        apiKey: String(provider.apiKey || '').trim(),
+        model: String(provider.model || '').trim(),
+        preset: provider.preset,
+        messages: apiMessages,
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return { ok: false, error: data?.error?.message || `HTTP ${res.status}` };
+    if (!res.ok || !data || !data.ok) {
+      return { ok: false, error: (data && data.error) || `HTTP ${res.status}` };
     }
-    const blocks = Array.isArray(data?.content) ? data.content : [];
-    const reasoning = blocks.filter((b) => b.type === 'thinking').map((b) => b.thinking || b.text || '').join('\n').trim();
-    const content = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('\n').trim();
-    return { ok: true, content, reasoning, model: data?.model || provider.model };
+    return data;
+  } catch (e) {
+    return { ok: false, error: e.message || 'Network error' };
   }
-
-  const endpoint = cleanBase.endsWith('/chat/completions')
-    ? cleanBase
-    : `${cleanBase}/chat/completions`;
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(provider.apiKey ? { Authorization: `Bearer ${provider.apiKey}` } : {}),
-    },
-    body: JSON.stringify({ model: provider.model, messages: apiMessages }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return { ok: false, error: data?.error?.message || `HTTP ${res.status}` };
-  }
-  const msg = data?.choices?.[0]?.message || {};
-  let content = msg.content || '';
-  let reasoning = msg.reasoning_content || msg.reasoning || '';
-  const tm = content.match(/<think>([\s\S]*?)<\/think>/i);
-  if (tm) {
-    reasoning = (reasoning ? reasoning + '\n' : '') + tm[1].trim();
-    content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-  }
-  return { ok: true, content, reasoning, model: data?.model || provider.model };
 }
 
 export function getKundaliKey(life, profileSnapshot) {

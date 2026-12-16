@@ -32,51 +32,6 @@ exports.up = async function up(knex) {
     }
   }
 
-  if (!(await knex.schema.hasTable('tutorial_modules'))) {
-    await knex.schema.createTable('tutorial_modules', (t) => {
-      t.increments('id').primary();
-      t.string('slug').unique().notNullable();
-      t.integer('sort_order').notNullable().defaultTo(0);
-      t.integer('is_system').notNullable().defaultTo(0);
-      t.text('title_bn').notNullable();
-      t.text('title_en').notNullable();
-      t.text('title_hi').notNullable();
-      t.string('created_at').notNullable();
-      t.string('updated_at').notNullable();
-    });
-  } else if (!(await knex.schema.hasColumn('tutorial_modules', 'is_system'))) {
-    await knex.schema.alterTable('tutorial_modules', (t) => {
-      t.integer('is_system').notNullable().defaultTo(0);
-    });
-  }
-
-  if (!(await knex.schema.hasTable('tutorial_lessons'))) {
-    await knex.schema.createTable('tutorial_lessons', (t) => {
-      t.increments('id').primary();
-      t.integer('module_id').notNullable();
-      t.string('slug').unique().notNullable();
-      t.integer('step_order').notNullable().defaultTo(1);
-      t.text('title_bn').notNullable();
-      t.text('title_en').notNullable();
-      t.text('title_hi').notNullable();
-      t.text('summary_bn').notNullable();
-      t.text('summary_en').notNullable();
-      t.text('summary_hi').notNullable();
-      t.text('content_json').notNullable();
-      t.text('chart_json');
-      t.text('video_url').notNullable().defaultTo('');
-      t.text('practice_bn').notNullable().defaultTo('');
-      t.text('practice_en').notNullable().defaultTo('');
-      t.text('practice_hi').notNullable().defaultTo('');
-      t.string('created_at').notNullable();
-      t.string('updated_at').notNullable();
-    });
-  } else if (!(await knex.schema.hasColumn('tutorial_lessons', 'video_url'))) {
-    await knex.schema.alterTable('tutorial_lessons', (t) => {
-      t.text('video_url').notNullable().defaultTo('');
-    });
-  }
-
   if (!(await knex.schema.hasTable('prediction_rules'))) {
     await knex.schema.createTable('prediction_rules', (t) => {
       t.increments('id').primary();

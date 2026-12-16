@@ -528,19 +528,15 @@ async function updatePredictionRule(id, payload) {
 // =====================================================================
 async function exportAllCmsData() {
   await ensureDb();
-  const tutorialModules = await getAllTutorials();
   const predictionRules = await getAllPredictionRules();
   return {
     meta: {
       app: 'Jyotish Pro',
       exportedAt: new Date().toISOString(),
       counts: {
-        tutorialModules: tutorialModules.length,
-        tutorialLessons: tutorialModules.reduce((s, m) => s + (m.lessons ? m.lessons.length : 0), 0),
         predictionRules: predictionRules.length,
       },
     },
-    tutorialModules,
     predictionRules,
   };
 }
@@ -548,101 +544,9 @@ async function exportAllCmsData() {
 async function importAllCmsData(payload = {}) {
   const knex = await ensureDb();
   const now = new Date().toISOString();
-  let modCount = 0;
-  let lessonCount = 0;
+  const modCount = 0;
+  const lessonCount = 0;
   let ruleCount = 0;
-
-  const mods = Array.isArray(payload.tutorialModules)
-    ? payload.tutorialModules
-    : Array.isArray(payload.modules)
-    ? payload.modules
-    : [];
-
-  for (let mIdx = 0; mIdx < mods.length; mIdx++) {
-    const mod = mods[mIdx];
-    const slug = mod.id || mod.slug || `mod-${Date.now()}-${mIdx}`;
-    const t = mod.title || {};
-    const isSys = SYSTEM_MODULE_SLUGS.includes(slug) || mod.isSystem ? 1 : 0;
-    const existingMod = await knex('tutorial_modules').where({ slug }).first('id');
-
-    let modId;
-    if (existingMod) {
-      modId = existingMod.id;
-      await knex('tutorial_modules').where({ id: modId }).update({
-        sort_order: mod.sortOrder || mIdx + 1,
-        is_system: isSys,
-        title_bn: t.bn || '',
-        title_en: t.en || '',
-        title_hi: t.hi || '',
-        updated_at: now,
-      });
-    } else {
-      await knex('tutorial_modules').insert({
-        slug,
-        sort_order: mod.sortOrder || mIdx + 1,
-        is_system: isSys,
-        title_bn: t.bn || t.en || 'Module',
-        title_en: t.en || t.bn || 'Module',
-        title_hi: t.hi || t.en || 'Module',
-        created_at: now,
-        updated_at: now,
-      });
-      const row = await knex('tutorial_modules').where({ slug }).first('id');
-      modId = row.id;
-    }
-    modCount++;
-
-    const lessons = Array.isArray(mod.lessons) ? mod.lessons : [];
-    for (let lIdx = 0; lIdx < lessons.length; lIdx++) {
-      const les = lessons[lIdx];
-      const lSlug = les.id || les.slug || `lesson-${Date.now()}-${mIdx}-${lIdx}`;
-      const lt = les.title || {};
-      const ls = les.summary || {};
-      const lp = les.practice || {};
-      const existingLes = await knex('tutorial_lessons').where({ slug: lSlug }).first('id');
-
-      if (existingLes) {
-        await knex('tutorial_lessons').where({ id: existingLes.id }).update({
-          module_id: modId,
-          step_order: les.step || lIdx + 1,
-          title_bn: lt.bn || '',
-          title_en: lt.en || '',
-          title_hi: lt.hi || '',
-          summary_bn: ls.bn || '',
-          summary_en: ls.en || '',
-          summary_hi: ls.hi || '',
-          content_json: JSON.stringify(les.sections || []),
-          chart_json: JSON.stringify(les.chart || null),
-          video_url: String(les.videoUrl || ''),
-          practice_bn: lp.bn || '',
-          practice_en: lp.en || '',
-          practice_hi: lp.hi || '',
-          updated_at: now,
-        });
-      } else {
-        await knex('tutorial_lessons').insert({
-          module_id: modId,
-          slug: lSlug,
-          step_order: les.step || lIdx + 1,
-          title_bn: lt.bn || lt.en || 'Lesson',
-          title_en: lt.en || lt.bn || 'Lesson',
-          title_hi: lt.hi || lt.en || 'Lesson',
-          summary_bn: ls.bn || '',
-          summary_en: ls.en || '',
-          summary_hi: ls.hi || '',
-          content_json: JSON.stringify(les.sections || []),
-          chart_json: JSON.stringify(les.chart || null),
-          video_url: String(les.videoUrl || ''),
-          practice_bn: lp.bn || '',
-          practice_en: lp.en || '',
-          practice_hi: lp.hi || '',
-          created_at: now,
-          updated_at: now,
-        });
-      }
-      lessonCount++;
-    }
-  }
 
   const rules = Array.isArray(payload.predictionRules) ? payload.predictionRules : [];
   for (const r of rules) {
@@ -1335,8 +1239,6 @@ async function getAdminOverviewStats() {
   const [
     pagesRow,
     rulesRow,
-    modsRow,
-    lessonsRow,
     appUsersRow,
     subUsersRow,
     devicesRow,
@@ -1347,8 +1249,6 @@ async function getAdminOverviewStats() {
   ] = await Promise.all([
     knex('cms_pages').count('* as cnt').first(),
     knex('prediction_rules').count('* as cnt').first(),
-    knex('tutorial_modules').count('* as cnt').first(),
-    knex('tutorial_lessons').count('* as cnt').first(),
     knex('app_users').count('* as cnt').first(),
     knex('sub_users').count('* as cnt').first(),
     knex('device_registry').count('* as cnt').first(),
@@ -1503,7 +1403,6 @@ module.exports = {
   verifyAdminToken,
   logoutAdmin,
   changeAdminPassword,
-  getAllTutorials,
   createModule,
   updateModule,
   deleteModule,

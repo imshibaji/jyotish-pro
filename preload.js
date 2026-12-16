@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('desktop', {
   devServerStart: (port) => ipcRenderer.invoke('dev-server-start', port),
   devServerStop: () => ipcRenderer.invoke('dev-server-stop'),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  webSearchSandbox: (payload) => ipcRenderer.invoke('web-search-sandbox', payload),
   aiChat: (payload) => ipcRenderer.invoke('ai-chat', payload),
   aiModels: (payload) => ipcRenderer.invoke('ai-models', payload),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),

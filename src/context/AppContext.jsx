@@ -115,76 +115,6 @@ export function AppProvider({ children }) {
   const [activeVarga, setActiveVarga] = useState('D9');
   const [printMode, setPrintMode] = useState(null);
   const [showRashiExplorer, setShowRashiExplorer] = useState(false);
-  const [tutorialModules, setTutorialModules] = useState(() => {
-    if (typeof window !== 'undefined' && window.__SSR_TUTORIALS__ && Array.isArray(window.__SSR_TUTORIALS__.modules)) {
-      return window.__SSR_TUTORIALS__.modules;
-    }
-    return [];
-  });
-  const [tutorialOpen, setTutorialOpen] = useState(() => {
-    if (typeof window !== 'undefined' && /^\/tutorials(\/|$)/.test(window.location.pathname)) {
-      return true;
-    }
-    return false;
-  });
-  const [tutorialSlug, setTutorialSlug] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const m = window.location.pathname.match(/^\/tutorials\/([^/]+)/);
-      if (m) return decodeURIComponent(m[1]);
-      if (window.__SSR_TUTORIALS__ && window.__SSR_TUTORIALS__.activeSlug) {
-        return window.__SSR_TUTORIALS__.activeSlug;
-      }
-    }
-    return '';
-  });
-
-  const refreshTutorials = useCallback(async () => {
-    try {
-      const res = await fetch('/api/tutorials', { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.modules)) {
-        setTutorialModules(data.modules);
-      }
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    refreshTutorials();
-    const onUpd = () => refreshTutorials();
-    window.addEventListener('jyotish:tutorials-updated', onUpd);
-    return () => window.removeEventListener('jyotish:tutorials-updated', onUpd);
-  }, [refreshTutorials]);
-
-  useEffect(() => {
-    const onPop = () => {
-      const p = window.location.pathname;
-      const m = p.match(/^\/tutorials\/([^/]+)/);
-      if (p === '/tutorials' || m) {
-        setTutorialOpen(true);
-        if (m) setTutorialSlug(decodeURIComponent(m[1]));
-      } else {
-        setTutorialOpen(false);
-      }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  const tutorialBySlug = useMemo(() => {
-    const map = {};
-    for (const m of tutorialModules || []) {
-      for (const l of (m && m.lessons) || []) {
-        if (l && l.id) map[l.id] = l;
-      }
-    }
-    return map;
-  }, [tutorialModules]);
-
-  const openTutorialSlug = useCallback((slug = '') => {
-    if (slug) setTutorialSlug(slug);
-    setTutorialOpen(true);
-  }, []);
-
   const [sidebarOpen, setSidebarOpenState] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_KEY) === 'true';
@@ -715,7 +645,7 @@ export function AppProvider({ children }) {
       setActiveMode(group);
       setActiveTab(id);
       setLastTabByMode((prev) => ({ ...prev, [group]: id }));
-      if (!skipUrl && typeof window !== 'undefined' && !/^\/(admin|tutorials)/.test(window.location.pathname)) {
+      if (!skipUrl && typeof window !== 'undefined' && !/^\/admin/.test(window.location.pathname)) {
         const nextPath = pathForTab(id);
         if (nextPath && window.location.pathname !== nextPath) {
           window.history.pushState({}, '', nextPath);
@@ -739,7 +669,7 @@ export function AppProvider({ children }) {
           : 'chart';
       const nextTab = lastTabByMode[validMode] || fallback;
       setActiveTab(nextTab);
-      if (typeof window !== 'undefined' && !/^\/(admin|tutorials)/.test(window.location.pathname)) {
+      if (typeof window !== 'undefined' && !/^\/admin/.test(window.location.pathname)) {
         const nextPath = pathForTab(nextTab);
         if (nextPath && window.location.pathname !== nextPath) {
           window.history.pushState({}, '', nextPath);
@@ -890,14 +820,6 @@ export function AppProvider({ children }) {
         maskNames,
         toggleMaskNames,
         maskName,
-        tutorialModules,
-        tutorialBySlug,
-        refreshTutorials,
-        tutorialOpen,
-        setTutorialOpen,
-        tutorialSlug,
-        setTutorialSlug,
-        openTutorialSlug,
         isOnline,
         offlinePopup,
         dismissOfflinePopup,

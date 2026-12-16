@@ -7,7 +7,7 @@ import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 
-export default function Header({ aiOpen, tutorialOpen, contactOpen, adminOpen, appUser, onOpenAccount, onGoHome, onOpenAi, onCloseAi, onOpenTutorial, onCloseTutorial, onOpenContact, onOpenDev, onOpenBug }) {
+export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpenAccount, onGoHome, onOpenAi, onCloseAi, onOpenContact, onOpenBug }) {
   const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [canInstallPwa, setCanInstallPwa] = useState(false);
@@ -75,22 +75,6 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, adminOpen, a
                   }`}
                 >
                   {labelOf(item, tr('জ্যোতিষী পরামর্শ'))}
-                </button>
-              );
-            case 'tutorial':
-              return (
-                <button
-                  key="tutorial"
-                  id={mobile ? 'btn-tutorial-mobile' : 'btn-tutorial'}
-                  type="button"
-                  onClick={runAndClose(onOpenTutorial)}
-                  className={`btn-ghost py-1.5 text-xs font-semibold ${mobile ? 'w-full justify-center' : 'py-1'} ${
-                    tutorialOpen
-                      ? 'border-saffron-500 bg-saffron-50 text-saffron-700 dark:border-saffron-500 dark:bg-saffron-950/50 dark:text-saffron-300'
-                      : ''
-                  }`}
-                >
-                  {labelOf(item, tr('টিউটোরিয়াল'))}
                 </button>
               );
             case 'ai':
@@ -213,8 +197,7 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, adminOpen, a
                   type="button"
                   onClick={runAndClose(() => {
                     if (aiOpen) onCloseAi?.();
-                    if (tutorialOpen) onCloseTutorial?.();
-                    setShowRashiExplorer((v) => !v);
+                                        setShowRashiExplorer((v) => !v);
                   })}
                   className={`btn-ghost py-1.5 text-xs ${mobile ? 'w-full justify-center' : 'py-1'} ${!aiOpen && showRashiExplorer ? 'border-saffron-500 text-saffron-700 dark:text-saffron-400' : ''}`}
                 >
@@ -263,7 +246,7 @@ export default function Header({ aiOpen, tutorialOpen, contactOpen, adminOpen, a
   return (
     <header className="no-print sticky top-0 z-30 border-b border-[#d9bd78]/75 bg-[#f8eed8]/72 shadow-sm backdrop-blur-xl dark:border-amber-700/40 dark:bg-[#1c1505]/75">
       <div className="mx-auto flex w-full max-w-[1500px] items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
-        {!aiOpen && !tutorialOpen && !contactOpen && (
+        {!aiOpen && !contactOpen && (
           <button
             id="btn-sidebar-toggle"
             type="button"

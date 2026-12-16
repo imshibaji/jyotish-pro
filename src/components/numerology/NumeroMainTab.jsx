@@ -16,8 +16,36 @@ export function NumeroGate({ children }) {
   return children(numero);
 }
 
+const NUM_QUICK_INFO = {
+  1: { planet: 'সূর্য (Sun)', good: 'নেতৃত্ব, আত্মবিশ্বাস ও কর্মক্ষেত্রে অগ্রগতি।', bad: 'অনুপস্থিত বা অতিরিক্ত হলে অহং বা আত্মসন্দেহ।' },
+  2: { planet: 'চন্দ্র (Moon)', good: 'সংবেদনশীলতা, অন্তর্দৃষ্টি ও সম্পর্ক মাধুর্য।', bad: 'অভাবে মানসিক অস্থিরতা বা সিদ্ধান্তহীনতা।' },
+  3: { planet: 'বৃহস্পতি (Jupiter)', good: 'জ্ঞান, সৃজনশীলতা, পরিবার ও শিক্ষা যোগ।', bad: 'অভাবে পরিকল্পনায় ঘাটতি বা মনোযোগ কম।' },
+  4: { planet: 'রাহু (Rahu)', good: 'শৃঙ্খলা, বাস্তববুদ্ধি ও সংগঠিত কর্মদক্ষতা।', bad: 'অভাবে কাজে বিশৃঙ্খলা বা ধৈর্যের অভাব।' },
+  5: { planet: 'বুধ (Mercury)', good: 'ভারসাম্য, ব্যবসা, যোগাযোগ ও দ্রুত মানিয়ে নেওয়া।', bad: 'অভাবে স্থিতিশীলতা ও আত্মপ্রকাশে বাধা।' },
+  6: { planet: 'শুক্র (Venus)', good: 'পরিবার, বিলাস-সুখ, কলা ও সহায়ক নেটওয়ার্ক।', bad: 'অভাবে ঘরোয়া সুখ বা অর্থ সঞ্চয়ে চাপ।' },
+  7: { planet: 'কেতু (Ketu)', good: 'গবেষণা, বিশ্লেষণ, আধ্যাত্মিকতা ও সূক্ষ্ম দৃষ্টি।', bad: 'অভাবে গভীর বিশ্লেষণে অনীহা বা একাকীত্ব।' },
+  8: { planet: 'শনি (Saturn)', good: 'ধন-সম্পদ, বিচারবুদ্ধি, অধ্যবসায় ও স্থায়িত্ব।', bad: 'অভাবে আর্থিক শৃঙ্খলা ও ধৈর্যে ঘাটতি।' },
+  9: { planet: 'মঙ্গল (Mars)', good: 'উদ্যম, মানবতা, সাহস ও লক্ষ্য পূরণের শক্তি।', bad: 'অভাবে উদ্যম কমে যাওয়া বা কাজ শেষ করতে দেরি।' },
+};
+
 export function Grid3x3({ layout, countsMap, title }) {
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
+  const [selectedNum, setSelectedNum] = React.useState(null);
+  const info = selectedNum ? NUM_QUICK_INFO[selectedNum] : null;
+  const selCount = selectedNum ? (countsMap[selectedNum] || 0) : 0;
+
+  const askAiForNum = (e) => {
+    e.stopPropagation();
+    if (!selectedNum || typeof window === 'undefined') return;
+    const status = selCount > 0 ? `${selCount} বার উপস্থিত` : 'অনুপস্থিত (Missing)';
+    const q = lang === 'en'
+      ? `In Numerology (${title}), my number ${selectedNum} is ${selCount > 0 ? `present ${selCount} times` : 'missing'}. What are the good/bad effects and remedies?`
+      : lang === 'hi'
+      ? `अंकज्योतिष (${title}) में मेरा अंक ${selectedNum} (${selCount > 0 ? `${selCount} बार` : 'अनुपस्थित'}) मेरे जीवन पर क्या शुभ-अशुभ प्रभाव डालता है और उपाय क्या हैं?`
+      : `নিউমেরোলজিতে (${title}) আমার ${selectedNum} নম্বরটি ${status}—এর ভালো-মন্দ প্রভাব ও প্রতিকার বিস্তারিত বলুন।`;
+    window.dispatchEvent(new CustomEvent('jyotish:ask-ai', { detail: { question: q } }));
+  };
+
   return (
     <div>
       <h4 className="mb-2 text-sm font-bold text-stone-900 dark:text-white">{tr(title)}</h4>
@@ -25,18 +53,66 @@ export function Grid3x3({ layout, countsMap, title }) {
         {layout.flat().map((n) => {
           const c = countsMap[n] || 0;
           const text = c > 0 ? String(n).repeat(c) : '—';
-          const cls =
-            c > 0
-              ? 'border-saffron-400 bg-saffron-50 text-saffron-800 dark:border-saffron-700 dark:bg-saffron-950/40 dark:text-saffron-300'
-              : 'border-stone-200 bg-stone-50 text-stone-400 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-500';
+          const isSel = selectedNum === n;
+          const cls = isSel
+            ? 'border-amber-500 bg-amber-100 text-amber-900 ring-2 ring-amber-400/50 dark:border-amber-400 dark:bg-amber-900/50 dark:text-amber-100'
+            : c > 0
+            ? 'border-saffron-400 bg-saffron-50 text-saffron-800 hover:bg-saffron-100 dark:border-saffron-700 dark:bg-saffron-950/40 dark:text-saffron-300'
+            : 'border-stone-200 bg-stone-50 text-stone-400 hover:bg-stone-100 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-500';
           return (
-            <div key={n} className={`flex h-16 flex-col items-center justify-center rounded-xl border ${cls}`}>
+            <button
+              type="button"
+              key={n}
+              onClick={() => setSelectedNum((cur) => (cur === n ? null : n))}
+              onMouseEnter={() => setSelectedNum(n)}
+              className={`flex h-16 cursor-pointer flex-col items-center justify-center rounded-xl border transition ${cls}`}
+            >
               <span className="text-lg font-extrabold tracking-wider">{text}</span>
               <span className="text-[10px] opacity-70">{n}</span>
-            </div>
+            </button>
           );
         })}
       </div>
+
+      {selectedNum && info && (
+        <div className="mt-2 max-w-[290px] rounded-xl border border-amber-300 bg-amber-50/95 p-2.5 text-xs shadow-md dark:border-amber-700/70 dark:bg-slate-900/95">
+          <div className="flex items-start justify-between gap-2 border-b border-amber-200/80 pb-1.5 dark:border-slate-700">
+            <div>
+              <div className="font-extrabold text-amber-900 dark:text-amber-200">
+                {tr('সংখ্যা')} {selectedNum} · {tr(info.planet)}
+              </div>
+              <div className="text-[10px] font-semibold text-stone-600 dark:text-slate-400">
+                {selCount > 0 ? `${tr('উপস্থিত')}: ${selCount} ${tr('বার')}` : tr('অনুপস্থিত (Missing)')}
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={askAiForNum}
+                className="flex items-center gap-1 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+              >
+                <span>❓</span>
+                <span>{tr('জিজ্ঞাসা')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedNum(null)}
+                className="rounded px-1 text-[10px] text-stone-500 hover:bg-stone-200 dark:text-slate-400"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <div className="mt-1.5 space-y-1 text-[11px]">
+            <div className="text-emerald-800 dark:text-emerald-300">
+              <strong>✓ {tr('ভালো')}:</strong> {tr(info.good)}
+            </div>
+            <div className="text-rose-800 dark:text-rose-300">
+              <strong>⚠ {tr('সতর্কতা')}:</strong> {tr(info.bad)}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

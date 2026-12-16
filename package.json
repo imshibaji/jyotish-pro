@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.0.104",
+  "version": "1.1.4",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -59,7 +59,6 @@
       "dist/**",
       "package.json",
       "build/icon.png",
-      "src/data/**",
       "seeds/**",
       "knexfile.js"
     ],

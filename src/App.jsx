@@ -13,14 +13,12 @@ import PrintHeader from './components/layout/PrintHeader';
 import ModeTabs from './components/layout/ModeTabs';
 import SubTabs from './components/layout/SubTabs';
 import RashiTransitExplorer from './components/common/RashiTransitExplorer';
-import DeveloperModal from './components/modals/DeveloperModal';
 import BugReportModal from './components/modals/BugReportModal';
 import AdminLoginModal, { ADMIN_TOKEN_KEY } from './components/modals/AdminLoginModal';
 import UserAuthModal from './components/modals/UserAuthModal';
 import { getUserToken, setUserToken, trackUsage } from './utils/deviceTracker';
 import { initBugTracker, captureBug } from './utils/bugTracker';
 import AiChatView from './components/ai/AiChatView';
-import TutorialView from './components/tutorial/TutorialView';
 import ContactView from './components/contact/ContactView';
 import MantraSplash from './components/common/MantraSplash';
 import AdminDashboard from './components/admin/AdminDashboard';
@@ -396,7 +394,6 @@ function UpdateBanner() {
 }
 
 function MainWorkspace() {
-  const [devOpen, setDevOpen] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -428,7 +425,7 @@ function MainWorkspace() {
   });
   const [adminAuthChecked, setAdminAuthChecked] = useState(false);
   const { t, tr } = useI18n();
-  const { life, ask, kp, kpHorary, loading, activeTab, setTab, printMode, showRashiExplorer, setShowRashiExplorer, sidebarOpen, setSidebarOpen, tutorialOpen, setTutorialOpen } = useApp();
+  const { life, ask, kp, kpHorary, loading, activeTab, setTab, printMode, showRashiExplorer, setShowRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
 
   useEffect(() => {
     const isAtAdminPath = typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname);
@@ -472,7 +469,6 @@ function MainWorkspace() {
       if (/^\/admin(\/|$)/.test(p)) {
         setContactOpen(false);
         setAiOpen(false);
-        setTutorialOpen(false);
         if (adminAuth.token) setAdminOpen(true);
         else if (adminAuthChecked) setAdminLoginOpen(true);
         return;
@@ -483,19 +479,15 @@ function MainWorkspace() {
       if (matched.view === 'contact') {
         setContactOpen(true);
         setAiOpen(false);
-        setTutorialOpen(false);
       } else if (matched.view === 'ai') {
         setContactOpen(false);
-        setTutorialOpen(false);
         setAiOpen(true);
       } else if (matched.view === 'rashi') {
         setContactOpen(false);
-        setTutorialOpen(false);
         setAiOpen(false);
         setShowRashiExplorer(true);
       } else if (matched.view === 'app') {
         setContactOpen(false);
-        setTutorialOpen(false);
         setAiOpen(false);
         setShowRashiExplorer(false);
         if (matched.tab) setTab(matched.tab, true);
@@ -505,6 +497,21 @@ function MainWorkspace() {
     window.addEventListener('popstate', applyRoute);
     return () => window.removeEventListener('popstate', applyRoute);
   }, [adminAuth.token, adminAuthChecked, setTab, setShowRashiExplorer]);
+
+  useEffect(() => {
+    const onAskAi = (e) => {
+      const detail = (e && e.detail) || {};
+      if (detail.question) {
+        window.__jyotishPendingAiPrompt = { ...detail, ts: Date.now() };
+      }
+      setContactOpen(false);
+      setAdminOpen(false);
+      setAiOpen(true);
+      if (typeof window !== 'undefined') window.history.pushState({}, '', '/ai-astrologer');
+    };
+    window.addEventListener('jyotish:ask-ai', onAskAi);
+    return () => window.removeEventListener('jyotish:ask-ai', onAskAi);
+  }, []);
 
   const handleAdminLogout = async () => {
     try {
@@ -527,14 +534,12 @@ function MainWorkspace() {
     <div className="flex min-h-screen flex-col">
       <Header
         aiOpen={aiOpen}
-        tutorialOpen={tutorialOpen}
         contactOpen={contactOpen}
         adminOpen={adminOpen}
         appUser={appUser}
         onOpenAccount={() => setAccountOpen(true)}
         onGoHome={() => {
           setAiOpen(false);
-          setTutorialOpen(false);
           setContactOpen(false);
           setAdminOpen(false);
           setShowRashiExplorer(false);
@@ -542,11 +547,9 @@ function MainWorkspace() {
             window.history.pushState({}, '', '/');
           }
         }}
-        onOpenDev={() => setDevOpen(true)}
         onOpenBug={() => setBugOpen(true)}
         onOpenContact={() => {
           setAiOpen(false);
-          setTutorialOpen(false);
           setAdminOpen(false);
           setContactOpen((v) => {
             const next = !v;
@@ -556,8 +559,7 @@ function MainWorkspace() {
         }}
         onOpenAi={() => {
           if (life) {
-            setTutorialOpen(false);
-            setContactOpen(false);
+              setContactOpen(false);
             setAdminOpen(false);
             setAiOpen((v) => {
               const next = !v;
@@ -567,13 +569,6 @@ function MainWorkspace() {
           }
         }}
         onCloseAi={() => setAiOpen(false)}
-        onOpenTutorial={() => {
-          setAiOpen(false);
-          setContactOpen(false);
-          setAdminOpen(false);
-          setTutorialOpen((v) => !v);
-        }}
-        onCloseTutorial={() => setTutorialOpen(false)}
       />
 
       {adminOpen && adminAuth.token ? (
@@ -582,10 +577,6 @@ function MainWorkspace() {
           adminToken={adminAuth.token}
           adminRole={adminAuth.role}
           adminPermissions={adminAuth.permissions}
-          onOpenTutorialsCms={() => {
-            setAdminOpen(false);
-            setTutorialOpen(true);
-          }}
           onExit={() => {
             setAdminOpen(false);
             if (typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname)) {
@@ -600,29 +591,8 @@ function MainWorkspace() {
         />
       ) : contactOpen ? (
         <ContactView onExit={() => setContactOpen(false)} />
-      ) : tutorialOpen ? (
-        <TutorialView
-          onBackToAdmin={
-            adminAuth.token
-              ? () => {
-                  setTutorialOpen(false);
-                  setAdminOpen(true);
-                }
-              : null
-          }
-          onExit={() => {
-            setTutorialOpen(false);
-            if (adminAuth.token) {
-              setAdminOpen(true);
-            } else if (typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname)) {
-              window.history.pushState({}, '', '/');
-            }
-          }}
-          adminUser={adminAuth.username}
-          adminToken={adminAuth.token}
-        />
       ) : aiOpen && life ? (
-        <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => setDevOpen(true)} />
+        <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => navigateTo('/admin')} />
       ) : (
         <>
         <div
@@ -735,7 +705,6 @@ function MainWorkspace() {
         onClose={() => setAdminLoginOpen(false)}
         onLoginSuccess={(info) => {
           setAdminAuth({ token: info.token, username: info.username, role: info.role || 'super_admin', permissions: info.permissions || {} });
-          setTutorialOpen(false);
           setContactOpen(false);
           setAiOpen(false);
           setAdminOpen(true);
@@ -745,11 +714,7 @@ function MainWorkspace() {
         }}
       />
 
-      <DeveloperModal
-        open={devOpen}
-        onClose={() => setDevOpen(false)}
-        onAiConfigChange={() => window.dispatchEvent(new Event('jyotish:ai-config-updated'))}
-      />
+
     </div>
   );
 }

@@ -107,6 +107,7 @@ export function vargaSignIndex(fullDeg, id) {
 }
 
 export function buildVargaData(life, id, bnFn, trFn, pickFn) {
+  const _pick = typeof pickFn === 'function' ? pickFn : (b) => b;
   const lagnaFull =
     RASHI_EN.indexOf(life.meta.lagna) * 30 +
     (life.houses[0] && life.houses[0].degree ? life.houses[0].degree % 30 : 15);
@@ -161,7 +162,7 @@ export function buildVargaData(life, id, bnFn, trFn, pickFn) {
 
   const areaTr = trFn(vInfo.area);
   const summary =
-    pickFn(
+    _pick(
       `${areaTr}-এর বিচারে লগ্ন ${bnFn(RASHI_EN[lagnaSign])} (লগ্নপতি ${bnFn(lagnaLord)}${lagnaLordObj ? ` ${lagnaLordObj.house}ম ভাবে` : ''})। `,
       `${areaTr}: Ascendant ${bnFn(RASHI_EN[lagnaSign])} (Lagna lord ${bnFn(lagnaLord)}${lagnaLordObj ? ` in house ${lagnaLordObj.house}` : ''}). `
     ) +

@@ -4,24 +4,26 @@ import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED, TONE } from '../../utils/constants';
 import { TopicCard } from './PredictTab';
+import MarkdownView from '../common/MarkdownView';
 
 const EXAMPLES = [
-  'কবে বিয়ে হবে?',
+  'চাকরি করব না ব্যবসা? কোন ব্যবসা করলে সফল হব?',
+  'আমার লোন কেন হয়েছে, কবে ও কিভাবে মিটবে?',
+  'বাড়ি, জমি ও গাড়ি কেনার যোগ কখন আছে?',
+  'বিয়ে কবে হবে, দেরি হলে কারণ কী, কোথায় ও কত দূরে হবে?',
   'বিদেশে কাজের সুযোগ হবে কি?',
   'সরকারি না বেসরকারি চাকরি হবে?',
-  'চাকরি হবে না ব্যবসা হবে? কোন বিষয়ে পড়াশোনা ভালো হবে?',
-  'বাবা-মায়ের স্বাস্থ্য কেমন থাকবে?',
-  'সন্তান যোগ কেমন?',
-  'ভাইবোন ও বন্ধুদের সাথে সম্পর্ক কেমন থাকবে?',
+  'বাবা-মায়ের স্বাস্থ্য ও সন্তান যোগ কেমন?',
 ];
 
 export default function AskTab() {
-  const { params, profileSnapshot } = useApp();
-  const { tr } = useI18n();
+  const { params, kp, profileSnapshot } = useApp();
+  const { tr, lang } = useI18n();
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [gptResult, setGptResult] = useState(null);
 
   const askQuestion = async (overrideQ) => {
     const q = (overrideQ !== undefined ? overrideQ : question).trim();
@@ -29,19 +31,32 @@ export default function AskTab() {
     setLoading(true);
     setError('');
     setResult(null);
+    setGptResult(null);
     try {
       const p = profileSnapshot || {};
-      const r = await postJSON('ask', {
-        ...params,
-        question: q,
-        status: p.status,
-        marriageDate: p.marriageDate,
-      });
-      if (!r.success) {
-        setError(r.message || 'Error');
+      const [r, gpt] = await Promise.all([
+        postJSON('ask', {
+          ...params,
+          question: q,
+          status: p.status,
+          marriageDate: p.marriageDate,
+        }).catch(() => null),
+        postJSON('astro-gpt', {
+          ...params,
+          question: q,
+          lang,
+          kp: kp ? { promise: kp.promise } : undefined,
+        }).catch(() => null),
+      ]);
+      if (gpt && gpt.success) {
+        setGptResult(gpt);
+      }
+      if (r && r.success) {
+        setResult(r);
+      } else if (!gpt || !gpt.success) {
+        setError((r && r.message) || 'Error');
         return;
       }
-      setResult(r);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -112,10 +127,25 @@ export default function AskTab() {
         </div>
       </div>
 
-      <div id="ask-out" className="mt-4">
+      <div id="ask-out" className="mt-4 space-y-4">
+        {!loading && gptResult && gptResult.answerMarkdown && (
+          <div className="card border-amber-300/80 bg-gradient-to-br from-amber-50/60 to-white dark:border-amber-800/50 dark:from-slate-900 dark:to-slate-950">
+            <div className="mb-2 flex items-center justify-between gap-2 border-b border-amber-200/70 pb-2 dark:border-slate-800">
+              <h4 className="text-sm font-bold text-amber-900 dark:text-amber-300">
+                ✨ {tr('Astro-GPT বিস্তারিত বিশ্লেষণ')}
+              </h4>
+              <span className={`text-[11px] ${MUTED}`}>
+                {gptResult.chartHighlights?.lagna} · {gptResult.chartHighlights?.moonNakshatra}
+              </span>
+            </div>
+            <div className="text-xs leading-relaxed">
+              <MarkdownView text={gptResult.answerMarkdown} />
+            </div>
+          </div>
+        )}
         {loading && <div className={`card text-sm ${MUTED}`}>{tr('উত্তর তৈরি হচ্ছে…')}</div>}
         {error && <div className="card text-sm text-rose-700">{tr(error)}</div>}
-        {result && !result.answers && (
+        {result && !result.answers && !gptResult && (
           <div className="card space-y-2 text-sm">
             <p>{tr(result.hint)}</p>
             <div className="flex flex-wrap gap-1.5">
