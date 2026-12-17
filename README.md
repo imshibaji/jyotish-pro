@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.30`) — Quick Setup, Run & Test Guide
+# JyotishPro (`v1.1.31`) — Quick Setup, Run & Test Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker, and **Personalized Astro-GPT (`BN · HI · EN`)** application powered by **Electron**, **Vite**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 

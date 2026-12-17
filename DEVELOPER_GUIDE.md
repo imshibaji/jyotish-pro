@@ -489,3 +489,8 @@ export DATABASE_URL=postgres://user:password@localhost:5432/jyotish_pro
 - Completed `ROUTE_MAP` in `src/utils/routes.js` for every frontend module (fixed `/vedic/vargas` → `tab: 'varga'`, added `/vedic/varga`, `/vedic/extra`, `/vedic/ashtakavarga`, `/vedic/transit`, and `/numerology/match`).
 - Added `ADMIN_ROUTE_MAP`, `adminPathForTab`, and `matchAdminTab` covering every Admin Dashboard section (`/admin/overview`, `/admin/pages`, `/admin/predictions`, `/admin/pdf`, `/admin/backup`, `/admin/settings`, `/admin/developer`, `/admin/bugs`, `/admin/scanner`, `/admin/analytics`, `/admin/users`).
 - Updated `AdminDashboard.jsx` to initialize tab from URL, push history URLs on tab change, and support browser Back/Forward (`popstate`) — pure SPA routing with zero SSR needed.
+
+## 23. v1.1.31 — CI Dependency Fix (`@peculiar/json-schema` 404 & Node 22)
+- Added `"overrides": { "@peculiar/json-schema": "1.1.12" }` in `package.json` and fixed the broken `1.1.13` tarball URL in `package-lock.json` that returned HTTP 404 from npm registry.
+- Aligned `engines.node` to `>=22.12.0` to match `@electron/rebuild@4.2.1`.
+- Updated `.github/workflows/release.yml` to run `npm install --no-audit --no-fund` cleanly without failing on lockfile drift.
