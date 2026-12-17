@@ -85,7 +85,11 @@ app.whenReady().then(async () => {
         sandbox: true,
       },
     });
-    win.webContents.on('console-message', (_e, level, msg, line, src) => {
+    win.webContents.on('console-message', (ev, legacyLevel, legacyMsg, legacyLine, legacySrc) => {
+      const level = typeof ev?.level === 'number' ? ev.level : legacyLevel;
+      const msg = ev?.message ?? legacyMsg;
+      const line = ev?.lineNumber ?? legacyLine;
+      const src = ev?.sourceId ?? legacySrc;
       if (level >= 2) errors.push(`[console ${level}] ${msg} (${path.basename(src || '')}:${line})`);
     });
     win.webContents.on('render-process-gone', (_e, d) => errors.push('render gone ' + d.reason));
@@ -120,7 +124,28 @@ app.whenReady().then(async () => {
       document.documentElement.classList.remove('dark');
     `);
     await js(`window.__jyotish.compute()`);
-    ok(await waitFor(`!!document.getElementById('results')`), 'classic results rendered');
+    const classicOk = await waitFor(`!!document.getElementById('results')`);
+    ok(classicOk, 'classic results rendered');
+    if (!classicOk) {
+      const diag = await js(`(async () => {
+        const txt = (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 350);
+        let apiStatus = 'unknown';
+        try {
+          const r = await fetch('/api/life-report?date=1995-03-14&time=06:30:00&gender=male&lat=22.5726&lng=88.3639&tz=Asia/Kolkata&city=Kolkata');
+          const j = await r.json();
+          apiStatus = r.status + ' success=' + j.success + ' ' + (j.message || j.error || '');
+        } catch (e) { apiStatus = 'ERR ' + e.message; }
+        return JSON.stringify({
+          url: location.href,
+          hasHook: !!window.__jyotish,
+          hasLife: !!(window.__jyotish && window.__jyotish.state && window.__jyotish.state.life),
+          apiStatus,
+          formError: (document.querySelector('[role="alert"], .text-red-600, .text-red-500')?.innerText || '').slice(0, 200),
+          body: txt
+        });
+      })()`);
+      console.log('  CLASSIC DIAGNOSTIC:', diag);
+    }
     ok((await js(`document.querySelectorAll('#mode-tabs button').length`)) === 4, '4 mode tabs (classic, kp, numero, match)');
     ok((await js(`document.querySelectorAll('#tabs button').length`)) === 10, '10 classic sub-tabs rendered');
     ok(await js(`!!document.querySelector('#btn-pdf-kp') && !document.getElementById('btn-pdf-kp').classList.contains('hidden')`), 'KP PDF button visible in desktop app');
@@ -142,7 +167,7 @@ app.whenReady().then(async () => {
 
     // ---- সিগনিফিকেটর
     await js(`window.__jyotish.setTab('kp-sig')`);
-    ok((await js(`document.querySelectorAll('#panel-kp-sig tbody')[0].querySelectorAll('tr').length`)) === 12, 'house significator table has 12 rows');
+    ok((await js(`document.querySelectorAll('#panel-kp-sig tbody')[0]?.querySelectorAll('tr').length || 0`)) === 12, 'house significator table has 12 rows');
 
     // ---- প্রশ্ন-উত্তর
     await js(`window.__jyotish.setTab('kp-predict')`);
@@ -228,10 +253,10 @@ app.whenReady().then(async () => {
 
     // ---- KP সেটিং বদলালে ডেটা নতুন করে আসে
     await js(`window.__jyotish.setTab('kp-chart')`);
-    const before = await js(`document.querySelectorAll('#panel-kp-chart tbody')[0].querySelectorAll('tr')[0].innerText.replace(/\\s+/g,' ')`);
+    const before = await js(`document.querySelectorAll('#panel-kp-chart tbody')[0]?.querySelectorAll('tr')[0]?.innerText.replace(/\\s+/g,' ') || ''`);
     await js(setReactVal('#kp-ayanamsa', 'lahiri'));
     await waitFor(`/লাহিড়ী/.test(document.querySelector('#panel-kp-chart')?.innerText || '')`);
-    const after = await js(`document.querySelectorAll('#panel-kp-chart tbody')[0].querySelectorAll('tr')[0].innerText.replace(/\\s+/g,' ')`);
+    const after = await js(`document.querySelectorAll('#panel-kp-chart tbody')[0]?.querySelectorAll('tr')[0]?.innerText.replace(/\\s+/g,' ') || ''`);
     console.log('  cusp 1 before/after switching to Lahiri:', before, '=>', after);
     ok(before !== after, 'changing KP ayanamsa recomputes the KP tables');
 
