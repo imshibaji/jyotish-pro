@@ -101,6 +101,9 @@ const BOOK_TEXT = {
     goodLabel: 'শুভ ফল',
     modLabel: 'মাঝারি ফল',
     badLabel: 'সতর্কতা',
+    mantraLabel: 'মন্ত্র',
+    daanLabel: 'দান',
+    practiceLabel: 'অনুশীলন',
   },
   hi: {
     om: 'ॐ श्री गणेशाय नमः',
@@ -170,6 +173,9 @@ const BOOK_TEXT = {
     goodLabel: 'शुभ फल',
     modLabel: 'मध्यम फल',
     badLabel: 'सावधानी',
+    mantraLabel: 'मंत्र',
+    daanLabel: 'दान',
+    practiceLabel: 'अभ्यास',
   },
   en: {
     om: 'Om Shri Ganeshaya Namah',
@@ -239,6 +245,9 @@ const BOOK_TEXT = {
     goodLabel: 'Favorable',
     modLabel: 'Moderate',
     badLabel: 'Caution',
+    mantraLabel: 'Mantra',
+    daanLabel: 'Daan',
+    practiceLabel: 'Practice',
   },
 };
 
@@ -800,6 +809,19 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       setNotice(tr('এই পুরোনো বইটির সম্পূর্ণ ফাইল খুঁজে পাওয়া যায়নি — অনুগ্রহ করে পুনরায় তৈরি করুন।'));
       return;
     }
+    const baseName = `${(item.nativeName || 'kundali').replace(/[^a-z0-9-_\u0980-\u09FF\u0900-\u097F]/gi, '_')}-${item.bookLang || 'bn'}`;
+    if (typeof window !== 'undefined' && window.desktop?.saveHtmlAsPdf) {
+      setNotice(tr('PDF ফাইল তৈরি ও সংরক্ষণ করা হচ্ছে…'));
+      const res = await window.desktop.saveHtmlAsPdf(html, `${baseName}.pdf`);
+      if (res?.saved) {
+        setNotice(`✅ ${tr('PDF সফলভাবে সংরক্ষিত হয়েছে')}: ${res.filePath || baseName + '.pdf'}`);
+      } else if (res?.canceled) {
+        setNotice(tr('PDF সংরক্ষণ বাতিল করা হয়েছে।'));
+      } else {
+        setNotice(tr('PDF সংরক্ষণ করতে সমস্যা হয়েছে — অনুগ্রহ করে আবার চেষ্টা করুন।'));
+      }
+      return;
+    }
     const w = window.open('', '_blank', 'width=960,height=1050');
     if (w) {
       w.document.open();
@@ -812,7 +834,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${(item.nativeName || 'kundali').replace(/[^a-z0-9-_\u0980-\u09FF\u0900-\u097F]/gi, '_')}-${item.bookLang}.html`;
+      a.download = `${baseName}.html`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -960,7 +982,8 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       const str = String(s);
       if (targetLang === 'en') return str;
       const srv = typeof window !== 'undefined' ? window.I18N_SERVER : null;
-      return translateText(localizeName(str, targetLang), targetLang, srv);
+      const out = translateText(localizeName(str, targetLang), targetLang, srv);
+      return targetLang === 'bn' ? cleanBengaliRuleText(out) : out;
     };
     const m = lifeData.meta || {};
     const loc = m.location || {};
@@ -1118,9 +1141,9 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
         if (!mantra && !daan && !habit) return '';
         return `<div class="sub-card">
           <strong>${esc(tx(p.planet))}</strong>
-          ${mantra ? `<p><strong>Mantra:</strong> ${esc(tx(mantra))}</p>` : ''}
-          ${daan ? `<p><strong>Daan:</strong> ${esc(tx(daan))}</p>` : ''}
-          ${habit ? `<p><strong>Practice:</strong> ${esc(tx(habit))}</p>` : ''}
+          ${mantra ? `<p><strong>${esc(L.mantraLabel)}:</strong> ${esc(tx(mantra))}</p>` : ''}
+          ${daan ? `<p><strong>${esc(L.daanLabel)}:</strong> ${esc(tx(daan))}</p>` : ''}
+          ${habit ? `<p><strong>${esc(L.practiceLabel)}:</strong> ${esc(tx(habit))}</p>` : ''}
         </div>`;
       }).filter(Boolean).join('');
 
@@ -1330,7 +1353,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
           const pGood = pd ? ((targetLang !== 'en' && pd.i18n?.[targetLang]?.good) || pd.good || '') : '';
           const pMod = pd ? ((targetLang !== 'en' && pd.i18n?.[targetLang]?.moderate) || pd.moderate || '') : '';
           const pBad = pd ? ((targetLang !== 'en' && pd.i18n?.[targetLang]?.bad) || pd.bad || '') : '';
-          return `<div class="sub-card"><strong>${esc(tx(p.planet))} · ${esc(tx(p.nakshatra))} (${esc(L.pada)} ${pKey})</strong>${pd?.navamsha ? ` <span style="font-size:10.5px;color:#7c5003;">[${esc(pd.navamsha)} · ${esc(pd.syllable || '')} · ${esc(pd.purushartha || '')}]</span>` : ''}${pGood ? `<p><b>${esc(L.goodLabel)}:</b> ${esc(pGood)}</p>` : ''}${pMod ? `<p><b>${esc(L.modLabel)}:</b> ${esc(pMod)}</p>` : ''}${pBad ? `<p><b>${esc(L.badLabel)}:</b> ${esc(pBad)}</p>` : ''}</div>`;
+          return `<div class="sub-card"><strong>${esc(tx(p.planet))} · ${esc(tx(p.nakshatra))} (${esc(L.pada)} ${pKey})</strong>${pd?.navamsha ? ` <span style="font-size:10.5px;color:#7c5003;">[${esc(tx(pd.navamsha))} · ${esc(pd.syllable ? tx(pd.syllable) : '')} · ${esc(tx(pd.purushartha || ''))}]</span>` : ''}${pGood ? `<p><b>${esc(L.goodLabel)}:</b> ${esc(pGood)}</p>` : ''}${pMod ? `<p><b>${esc(L.modLabel)}:</b> ${esc(pMod)}</p>` : ''}${pBad ? `<p><b>${esc(L.badLabel)}:</b> ${esc(pBad)}</p>` : ''}</div>`;
         }).join('');
       if (npHtml) chapters.push({ title: npTitle, html: npHtml });
     }
@@ -1350,10 +1373,126 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       .trim()
       .slice(0, 3500);
 
-  const sanitizeAiProse = (raw, targetLang = 'bn') => {
+  const cleanBengaliRuleText = (input) => {
+    let s = String(input || '');
+    if (!s) return s;
+
+    // 1. Exact full-sentence & multi-word rule-card translations
+    const phraseMap = [
+      [/With the (?:Ascendant|লগ্ন) lord in a dusthana house, regular health care and lifestyle discipline are especially important\.?/gi, 'লগ্নপতি দুঃস্থান ভাবে থাকায় নিয়মিত স্বাস্থ্য-যত্ন ও জীবনযাপনে শৃঙ্খলা বিশেষভাবে জরুরি।'],
+      [/(\S+) is in own or exalted sign, softening the dosha; patience in relationships is still wise\.?/gi, '$1 স্বক্ষেত্র বা উচ্চস্থ হওয়ায় দোষের তীব্রতা কমেছে; তবুও সম্পর্কে ধৈর্য রাখা ভালো।'],
+      [/(\d+(?:ম|য়|য়|র্থ|ষ্ঠ|শ|th|st|nd|rd))\s+lord\s+([^\s]+)\s+is well-placed\s*\(([^)]+)\)\.?/gi, (_, h, lord, placed) => `${h} পতি ${lord} শুভ অবস্থানে (${placed.replace(/জমি|house/gi, 'ভাব')})।`],
+      [/ভালো\s+শরীর,\s*personality,\s*and\s+renown/gi, 'ভালো স্বাস্থ্য, ব্যক্তিত্ব ও খ্যাতি'],
+      [/Good health,\s*personality,\s*and\s+renown/gi, 'ভালো স্বাস্থ্য, ব্যক্তিত্ব ও খ্যাতি'],
+      [/Moderately\s+ভালো/gi, 'মাঝারি-শুভ'],
+      [/Moderately\s+Good/gi, 'মাঝারি-শুভ'],
+      [/Fairly\s+Auspicious/gi, 'মোটামুটি শুভ'],
+      [/Birth\s*(?:নক্ষত্র|Nakshatra)/gi, 'জন্মনক্ষত্র'],
+      [/Moon\s*sign/gi, 'চন্দ্ররাশি'],
+      [/চন্দ্র\s*sign/gi, 'চন্দ্ররাশি'],
+      [/Ascendant\s*lord/gi, 'লগ্নপতি'],
+      [/Strong\s*houses\s*:/gi, 'প্রবল ভাব:'],
+      [/প্রবল\s*houses\s*:/gi, 'প্রবল ভাব:'],
+      [/Houses\s*needing\s*extra\s*care\s*:/gi, 'বাড়তি যত্ন প্রয়োজন এমন ভাব:'],
+      [/Auspicious\s*yogas\s*:/gi, 'শুভ যোগ:'],
+      [/Cautionary\s*yogas\s*:/gi, 'সতর্কতার যোগ:'],
+      [/(\d+(?:ম|য়|য়|র্থ|ষ্ঠ|শ))\s+জমি/g, '$1 ভাব'],
+      [/\bMantra\s*:/gi, 'মন্ত্র:'],
+      [/\bDaan\s*:/gi, 'দান:'],
+      [/\bPractice\s*:/gi, 'অনুশীলন:'],
+      [/\bModerately\b/gi, 'মাঝারিভাবে'],
+      [/\bpersonality\b/gi, 'ব্যক্তিত্ব'],
+      [/\brenown\b/gi, 'খ্যাতি'],
+      [/\bdusthana\b/gi, 'দুঃস্থান'],
+      [/\bwell-placed\b/gi, 'শুভ অবস্থানে'],
+      [/\bown or exalted sign\b/gi, 'স্বক্ষেত্র বা উচ্চ রাশি'],
+      [/\bsoftening the dosha\b/gi, 'দোষের তীব্রতা কমেছে'],
+      [/\bpatience in relationships\b/gi, 'সম্পর্কে ধৈর্য'],
+      [/\bfather\b/gi, 'বাবা'],
+      [/\bmother\b/gi, 'মা'],
+      [/\bfriends\b/gi, 'বন্ধু'],
+      [/\bsiblings\b/gi, 'ভাইবোন'],
+      [/\brelatives\b/gi, 'আত্মীয়স্বজন'],
+      [/\bspouse\b/gi, 'জীবনসঙ্গী'],
+      [/\bDharma\b/g, 'ধর্ম'],
+      [/\bArtha\b/g, 'অর্থ'],
+      [/\bKama\b/g, 'কাম'],
+      [/\bMoksha\b/g, 'মোক্ষ'],
+      [/\bsign\b/gi, 'রাশি'],
+      [/\bhouses\b/gi, 'ভাব'],
+      [/\bhouse\b/gi, 'ভাব'],
+      [/\blord\b/gi, 'অধিপতি'],
+    ];
+    for (const [re, rep] of phraseMap) s = s.replace(re, rep);
+
+    // 2. Standalone Rashi & Planet names (only exact word boundaries so English inside URLs/emails stays intact)
+    const tokenMap = [
+      ['Vrishchik', 'বৃশ্চিক'], ['Mithun', 'মিথুন'], ['Vrish', 'বৃষ'], ['Kanya', 'কন্যা'],
+      ['Kumbh', 'কুম্ভ'], ['Makar', 'মকর'], ['Dhanu', 'ধনু'], ['Mesh', 'মেষ'],
+      ['Kark', 'কর্কট'], ['Simh', 'সিংহ'], ['Tula', 'তুলা'], ['Meen', 'মীন'],
+      ['Chandra', 'চন্দ্র'], ['Mangal', 'মঙ্গল'], ['Shukra', 'শুক্র'], ['Budha', 'বুধ'],
+      ['Surya', 'সূর্য'], ['Shani', 'শনি'], ['Guru', 'বৃহস্পতি'], ['Rahu', 'রাহু'], ['Ketu', 'কেতু'],
+    ];
+    for (const [enW, bnW] of tokenMap) {
+      s = s.replace(new RegExp(`\\b${enW}\\b`, 'g'), bnW);
+    }
+
+    // 3. Common short Romanized Bengali syllables inside bracket badges (e.g. [বৃষ · Tu · অর্থ])
+    const sylMap = {
+      Chu: 'চু', Che: 'চে', Cho: 'চো', La: 'লা', Li: 'লি', Lu: 'লু', Le: 'লে', Lo: 'লো',
+      Aa: 'আ', Ee: 'ই', Oo: 'উ', Ae: 'এ', Ve: 'ভে', Vo: 'ভো', Ka: 'কা', Ki: 'কি',
+      Ku: 'কু', Gh: 'ঘ', Na: 'না', Da: 'দা', Di: 'দি', Du: 'দু', De: 'দে', Do: 'দো',
+      Ta: 'তা', Ti: 'তি', Tu: 'তু', Te: 'তে', To: 'তো', Pa: 'পা', Pi: 'পি', Pu: 'পু',
+      Pe: 'পে', Po: 'পো', Ma: 'মা', Mi: 'মি', Mu: 'মু', Me: 'মে', Mo: 'মো', Ra: 'রা',
+      Ri: 'রি', Ru: 'রু', Re: 'রে', Ro: 'রো', Sa: 'সা', Si: 'সি', Su: 'সু', Se: 'সে', So: 'সো',
+    };
+    if (/^[A-Za-z]{2,3}$/.test(s.trim()) && sylMap[s.trim()]) {
+      s = sylMap[s.trim()];
+    }
+
+    return s;
+  };
+
+    const sanitizeAiProse = (raw, targetLang = 'bn') => {
     let s = String(raw || '').replace(/\r\n?/g, '\n');
+    // Strip explicit thinking/reasoning XML tags emitted by reasoning models
+    s = s.replace(/<(think|thinking|reasoning|thought)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    s = s.replace(/<(think|thinking|reasoning|thought)\b[^>]*>[\s\S]*$/gi, '');
     // Remove accidental AI/provider labels if leaked
     s = s.replace(/\bCUSTOM\s+OPENAI[- ]COMPATIBLE\b/gi, '').replace(/\(Cached\)/gi, '');
+    // Strip leaked English chain-of-thought / planning scratchpad before the real draft
+    if (targetLang === 'bn') {
+      const draftMarkers = [
+        /(?:^|\n)\s*(?:Let me (?:now )?(?:draft|write)(?: the (?:full |complete |final )?(?:content|text|section|chapter|bengali (?:draft|text|version)))?|Now let me (?:draft|write)|Final (?:Bengali )?draft|Here is the (?:full |complete |final )?(?:Bengali )?(?:draft|content|text|section))\s*:\s*/gi,
+      ];
+      let lastAfterMarker = null;
+      for (const re of draftMarkers) {
+        let m;
+        while ((m = re.exec(s)) !== null) {
+          const tail = s.slice(m.index + m[0].length).trim();
+          const bnCount = (tail.match(/[\u0980-\u09FF]/g) || []).length;
+          if (bnCount >= 60) lastAfterMarker = tail;
+        }
+      }
+      if (lastAfterMarker) s = lastAfterMarker;
+
+      // Drop paragraphs that are clearly English LLM reasoning/planning chatter
+      const reasoningCueRe = /\b(the user wants me to|let me carefully analyze|let me recount|let me recheck|let me double[- ]?check|wait,\s|hmm,\s|actually,\s+let me|that's not right|i should (?:write|make sure|ensure|avoid)|requirements:|my plan:|checking the astrological|check the lordship|let's verify)\b/i;
+      const keptParas = [];
+      for (const para of s.split(/\n{2,}/)) {
+        const pt = para.trim();
+        if (!pt) continue;
+        const bnChars = (pt.match(/[\u0980-\u09FF]/g) || []).length;
+        const enChars = (pt.match(/[A-Za-z]/g) || []).length;
+        if (reasoningCueRe.test(pt) && enChars > bnChars * 0.4) continue;
+        if (enChars >= 45 && bnChars < 8 && !/^\|/.test(pt)) continue;
+        keptParas.push(para);
+      }
+      s = keptParas.join('\n\n');
+
+      // Strip stray foreign-script characters accidentally leaked into Bengali text
+      s = s.replace(/[\u0400-\u04FF\u0900-\u097F\u0B80-\u0BFF\u10A0-\u10FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '');
+    }
     // Normalize common corrupt mixed-script tokens seen in LLM output
     if (targetLang === 'bn') {
       const tokenFixes = [
@@ -1455,12 +1594,12 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
     // Highlight key Yoga / Rajyoga / Dasha phrases gently outside HTML tags
     const parts = out.split(/(<[^>]+>)/g);
     const yogaRe = targetLang === 'bn'
-      ? /(নীচভঙ্গ\s+রাজযোগ|বিপরীত\s+রাজযোগ|গজকেশরী\s+যোগ|পঞ্চ\s+মহাপুরুষ\s+যোগ|কালসর্প\s+যোগ|ধন\s+যোগ|রাজযোগ|বুধাদিত্য\s+যোগ|লক্ষ্মী\s+যোগ|অনফা\s+যোগ|সুনফা\s+যোগ|হংস\s+যোগ|রুচক\s+যোগ|ভদ্র\s+যোগ|মালব্য\s+যোগ|শশ\s+যোগ)/g
+      ? /((?:নীচভঙ্গ\s+রাজযোগ|বিপরীত\s+রাজযোগ|গজকেশরী\s+যোগ|পঞ্চ\s+মহাপুরুষ\s+যোগ|কালসর্প\s+যোগ|ধন\s+যোগ|রাজযোগ|বুধাদিত্য\s+যোগ|লক্ষ্মী\s+যোগ|অনফা\s+যোগ|সুনফা\s+যোগ|হংস\s+যোগ|রুচক\s+যোগ|ভদ্র\s+যোগ|মালব্য\s+যোগ|শশ\s+যোগ)(?:ের|ে|র|ও|তে|টি|টা|গুলি|গুলো)?)/g
       : targetLang === 'hi'
       ? /(नीचभंग\s+राजयोग|विपरीत\s+राजयोग|गजकेसरी\s+योग|पंच\s+महापुरुष\s+योग|कालसर्प\s+योग|धन\s+योग|राजयोग|बुधादित्य\s+योग|लक्ष्मी\s+योग)/g
       : /\b(Neecha\s+Bhanga\s+Rajyoga|Vipareeta\s+Rajyoga|Gajakesari\s+Yoga|Panch\s+Mahapurusha\s+Yoga|Kaal\s+Sarp\s+Yoga|Dhana\s+Yoga|Rajyoga|Budhaditya\s+Yoga|Lakshmi\s+Yoga)\b/gi;
     const dashaRe = targetLang === 'bn'
-      ? /(মহাদশা|অন্তর্দশা|প্রত্যন্তরদশা|সাড়ে\s*সাতি|সাড়ে\s*সাতি|ধাইয়া|ধাইয়া|শনি\s*গোচর)/g
+      ? /((?:মহাদশা|অন্তর্দশা|প্রত্যন্তরদশা|সাড়ে\s*সাতি|সাড়ে\s*সাতি|ধাইয়া|ধাইয়া|শনি\s*গোচর)(?:ের|ে|র|ও|তে|য়|য়|টি|টা|কালীন)?)/g
       : targetLang === 'hi'
       ? /(महादशा|अंतर्दशा|प्रत्यंतरदशा|साढ़े\s*साती|ढैया|शनि\s*गोचर)/g
       : /\b(Mahadasha|Antardasha|Pratyantardasha|Sade\s+Sati|Dhaiya)\b/gi;
@@ -1846,7 +1985,9 @@ Data: ${chapterDataText}`;
           const res = await sendAiChatRequest(prov, [
             { role: 'system', content: sysPrompt },
             { role: 'user', content: userPrompt },
-          ], { feature: 'pdf-book', label: `${ch.title} (${part.key})`, signal: getPdfJobSignal() || abortSignal });
+          ], { feature: 'pdf-book',
+            targetLang,
+            minScriptRatio: 0.92, label: `${ch.title} (${part.key})`, signal: getPdfJobSignal() || abortSignal });
           if (isPdfJobCancelled() || cancelRef?.current || res?.aborted) {
             return { chapters: enriched, usedAi: true, cancelled: true, provider: prov.name, hits, generated, savedTokens, totalParts: totalTasks, totalWords: totalWrittenWords };
           }
@@ -1914,7 +2055,8 @@ Data: ${chapterDataText}`;
       const str = String(s);
       if (targetLang === 'en') return str;
       const srv = typeof window !== 'undefined' ? window.I18N_SERVER : null;
-      return translateText(localizeName(str, targetLang), targetLang, srv);
+      const out = translateText(localizeName(str, targetLang), targetLang, srv);
+      return targetLang === 'bn' ? cleanBengaliRuleText(out) : out;
     };
     const L = BOOK_TEXT[targetLang] || BOOK_TEXT.bn;
     const m = lifeData?.meta || {};
@@ -2057,7 +2199,23 @@ ${sections.closingContact ? `
   const handlePausePdf = () => pausePdfJob();
   const handleResumePdf = () => resumePdfJob();
 
-  const openBookPrintWindow = (html) => {
+  const openBookPrintWindow = async (html, suggestedName = '') => {
+    const safeBase = (suggestedName || generatedBook?.nativeName || 'kundali-book')
+      .replace(/[^a-z0-9-_\u0980-\u09FF\u0900-\u097F ]/gi, '_')
+      .trim();
+    if (typeof window !== 'undefined' && window.desktop?.saveHtmlAsPdf) {
+      setNotice(tr('PDF ফাইল তৈরি ও সংরক্ষণ করা হচ্ছে…'));
+      const res = await window.desktop.saveHtmlAsPdf(html, `${safeBase}.pdf`);
+      if (res?.saved) {
+        setNotice(`✅ ${tr('PDF সফলভাবে সংরক্ষিত হয়েছে')}: ${res.filePath || safeBase + '.pdf'}`);
+        return true;
+      }
+      if (res?.canceled) {
+        setNotice(tr('PDF সংরক্ষণ বাতিল করা হয়েছে।'));
+        return false;
+      }
+      setNotice(tr('PDF সরাসরি সংরক্ষণ করা যায়নি, প্রিন্ট উইন্ডো খোলা হচ্ছে…'));
+    }
     const w = window.open('', '_blank', 'width=960,height=1050');
     if (w) {
       w.document.open();
@@ -2218,7 +2376,7 @@ ${sections.closingContact ? `
         : `✅ ${tr('PDF বুক জেনারেট সম্পন্ন!')} (~${estPages} ${tr('পেজ')}) — ${tr('এখন "PDF ডাউনলোড / প্রিন্ট করুন" বাটনে ক্লিক করুন।')}`;
       finishPdfJob(bookMeta, doneMsg);
       if (autoDownload) {
-        openBookPrintWindow(html);
+        openBookPrintWindow(html, `${nativeLbl}-${bookLang}`);
       }
     } finally {
       const cur = getPdfJobState();
@@ -2327,7 +2485,7 @@ ${sections.closingContact ? `
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => openBookPrintWindow(generatedBook.html)}
+              onClick={() => openBookPrintWindow(generatedBook.html, `${generatedBook.nativeName || 'kundali'}-${generatedBook.bookLang || 'bn'}`)}
               className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
             >
               ⬇ {tr('PDF ডাউনলোড / প্রিন্ট করুন')}

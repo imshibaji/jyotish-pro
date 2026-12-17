@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   isDesktop: true,
   savePdf: (suggestedName) => ipcRenderer.invoke('save-pdf', suggestedName),
+  saveHtmlAsPdf: (html, suggestedName) => ipcRenderer.invoke('save-html-as-pdf', html, suggestedName),
   loadProfiles: () => ipcRenderer.invoke('load-profiles'),
   saveProfiles: (profiles) => ipcRenderer.invoke('save-profiles', profiles),
   loadSettings: () => ipcRenderer.invoke('load-settings'),

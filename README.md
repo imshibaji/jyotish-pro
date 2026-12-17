@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.34`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.38`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,14 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.34`)
+## 6. Version Highlights (`v1.0.83 – v1.1.38`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.38`** | Token-optimized `aiScriptGate.js` & `aiProviders.js`: compact 1-line `[LANG:bn/hi]` directive, zero-token local glossary pre-pass, and paragraph-level selective rewriting (`<<<P_n>>>` markers) plus optional `rewriteModel` support. |
+| **`v1.1.37`** | Added global `src/utils/aiScriptGate.js` Script Gate & Editor Rewriter pipeline inside `sendAiChatRequest` (`aiProviders.js`) so ALL AI chats, Vedic/KP Q&A, and PDF books strictly enforce pure Bengali/Hindi script and auto-rewrite mixed-script leaks. |
+| **`v1.1.36`** | Fully localized remaining English words/phrases inside Bengali PDF rule-based cards, summaries, remedies (`মন্ত্র`, `দান`, `অনুশীলন`), and nakshatra badges, and fixed `["house", "জমি"]` → `["house", "ভাব"]` in `server/locales/bn.js`. |
+| **`v1.1.35`** | Fixed Electron Desktop PDF popup blocker (`setWindowOpenHandler` + direct `save-html-as-pdf` IPC saver), stripped leaked English LLM `<think>`/reasoning blocks & stray foreign scripts in `sanitizeAiProse`, and fixed Bengali `<mark>` highlight suffix splitting (`রাজযোগের`, `মহাদশার`). |
 | **`v1.1.34`** | Added reusable `AiAnswerCard` & `AiStatusPill` UI to Vedic (`AskTab`) and KP (`KpPredictTab`) Q&A when an LLM provider is active, plus fixed blank `MarkdownView` (`content` vs `text`) bug in `AskTab.jsx`. |
 | **`v1.1.33`** | Made CI lockfile cleanup Windows PowerShell compatible (`fs.rmSync`), fixed macOS `CSC_LINK: ""` signing failure in `.github/workflows/release.yml`, and guarded `verifyPassword()` byte-length check in `server/tutorialDb.js`. |
 | **`v1.1.32`** | Fixed `@hapi/tlds@1.1.13` HTTP 404 via `"overrides": { "@hapi/tlds": "1.1.6" }`, updated `package-lock.json` integrity, and updated CI to regenerate lockfile cleanly (`rm -f package-lock.json && npm install --no-audit --no-fund`). |

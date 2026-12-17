@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.34`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.38`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.34',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.38',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.34",
+  "version": "1.1.38",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.34`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.38`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -438,6 +438,10 @@ To switch to PostgreSQL or MySQL:
 
 ### 12.5 Complete SPA URL Routing & CI/Auth Fixes (`v1.1.30 – v1.1.33`)
 - **`v1.1.30`**: Added full `ROUTE_MAP` (24 frontend routes) and `ADMIN_ROUTE_MAP` (12 admin routes) in `src/utils/routes.js` with `pushState`/`popstate` sync in `AdminDashboard.jsx`.
+- **`v1.1.38`**: Optimized `src/utils/aiScriptGate.js` & `src/utils/aiProviders.js` with compact `[LANG:bn/hi]` system directives, zero-token local glossary replacements (`LOCAL_GLOSSARY_BN`/`LOCAL_GLOSSARY_HI`), paragraph-level selective rewriting (`extractImpureParagraphs` / `buildSelectiveRewriteMessages` / `mergeRewrittenParagraphs`), calibrated `0.88` threshold, and optional `rewriteModel`/`rewriteProvider` routing.
+- **`v1.1.37`**: Added app-wide `src/utils/aiScriptGate.js` (`detectTargetLang`, `injectStrictScriptDirective`, `stripThinkingAndLeakage`, `evaluateScriptPurity`, `buildRewriteMessages`) wired into `sendAiChatRequest` in `src/utils/aiProviders.js` to enforce strict Bengali/Hindi script purity with automatic single-pass Editor Rewriting across Astro-GPT Chat, Vedic AskTab, KP PredictTab, and PDF Book Maker.
+- **`v1.1.36`**: Added `cleanBengaliRuleText` in `PdfBookMaker.jsx`, localized remedy card labels (`মন্ত্র`, `দান`, `অনুশীলন`) and nakshatra purushartha/syllable badges, and fixed `["house", "জমি"]` → `["house", "ভাব"]` in `server/locales/bn.js`.
+- **`v1.1.35`**: Allowed internal `about:blank`/`blob:` popups in `main.js` `setWindowOpenHandler`, added direct `save-html-as-pdf` IPC handler in `main.js` + `preload.js` (bypassing popup blockers for Desktop PDF book downloads), upgraded `sanitizeAiProse` to strip `<think>`/English reasoning scratchpads & stray foreign scripts, and fixed Bengali `<mark>` suffix shaping in `PdfBookMaker.jsx`.
 - **`v1.1.34`**: Added reusable `src/components/ai/AiAnswerCard.jsx` (`AiAnswerCard`, `AiStatusPill`, `useActiveAiProvider`) wired into both `AskTab.jsx` and `KpPredictTab.jsx` for structured, chart-grounded AI answers when an LLM provider is active, and fixed blank `MarkdownView` (`text` → `content`) prop bug.
 - **`v1.1.33`**: Switched CI lockfile cleanup to cross-platform `node -e "require('fs').rmSync(...)"`, fixed macOS `not a file` code-signing error caused by empty `CSC_LINK`, and guarded `crypto.timingSafeEqual` byte lengths in `server/tutorialDb.js` `verifyPassword()`.
 - **`v1.1.32`**: Fixed `@hapi/tlds@1.1.13` HTTP 404 via `"overrides": { "@hapi/tlds": "1.1.6" }` (and verified `sha512` in `package-lock.json`), and updated `.github/workflows/release.yml` to run `rm -f package-lock.json && npm install --no-audit --no-fund` so CI never fails on stale lockfile entries.

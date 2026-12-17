@@ -1,3 +1,12 @@
+import {
+  detectTargetLang,
+  injectStrictScriptDirective,
+  stripThinkingAndLeakage,
+  evaluateScriptPurity,
+  extractImpureParagraphs,
+  buildSelectiveRewriteMessages,
+  mergeRewrittenParagraphs,
+} from './aiScriptGate';
 import { trackUsage } from './deviceTracker';
 export const AI_CONFIG_KEY = 'jyotish.aiConfig.v2';
 export const AI_CHATS_BY_KUNDALI_KEY = 'jyotish.aiChatsByKundali.v1';
@@ -282,8 +291,13 @@ export function estimateTokenCost(provider, model, promptTokens, completionToken
 
 export async function sendAiChatRequest(provider, apiMessages, meta = {}) {
   const startedAt = Date.now();
-  const promptText = Array.isArray(apiMessages)
-    ? apiMessages.map((m) => String(m?.content || '')).join('\n')
+  const skipGate = Boolean(meta?.skipScriptGate || meta?._isScriptRewritePass || meta?.feature === 'self-scanner');
+  const targetLang = skipGate ? 'en' : detectTargetLang(apiMessages, meta);
+  const preparedMessages = !skipGate && (targetLang === 'bn' || targetLang === 'hi')
+    ? injectStrictScriptDirective(apiMessages, targetLang)
+    : apiMessages;
+  const promptText = Array.isArray(preparedMessages)
+    ? preparedMessages.map((m) => String(m?.content || '')).join('\n')
     : '';
   let result;
   if (typeof window !== 'undefined' && window.desktop && window.desktop.aiChat) {
@@ -292,7 +306,7 @@ export async function sendAiChatRequest(provider, apiMessages, meta = {}) {
       apiKey: provider.apiKey,
       model: provider.model,
       preset: provider.preset,
-      messages: apiMessages,
+      messages: preparedMessages,
     });
   } else {
     try {
@@ -305,7 +319,7 @@ export async function sendAiChatRequest(provider, apiMessages, meta = {}) {
           apiKey: String(provider.apiKey || '').trim(),
           model: String(provider.model || '').trim(),
           preset: provider.preset,
-          messages: apiMessages,
+          messages: preparedMessages,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -355,6 +369,57 @@ export async function sendAiChatRequest(provider, apiMessages, meta = {}) {
       },
     });
   } catch {}
+
+  // Token-Optimized Global Script Gate & Paragraph-Level Selective Rewriter
+  if (!skipGate && result && result.ok && typeof result.content === 'string' && result.content.trim()) {
+    const minRatio = typeof meta?.minScriptRatio === 'number' ? meta.minScriptRatio : 0.88;
+    let cleaned = stripThinkingAndLeakage(result.content, targetLang);
+    let check = evaluateScriptPurity(cleaned, targetLang, minRatio);
+    let rewritten = false;
+    let rewrittenParas = 0;
+
+    if (!check.ok && (targetLang === 'bn' || targetLang === 'hi') && cleaned.length >= 25 && !meta?.signal?.aborted) {
+      const { paragraphs, impure } = extractImpureParagraphs(cleaned, targetLang, minRatio);
+      if (impure.length > 0) {
+        const rwProvider = meta?.rewriteProvider
+          || (provider?.rewriteModel ? { ...provider, model: provider.rewriteModel } : provider);
+        try {
+          const rwRes = await sendAiChatRequest(
+            rwProvider,
+            buildSelectiveRewriteMessages(impure, targetLang),
+            {
+              ...meta,
+              feature: `${meta?.feature || 'ai-chat'}:script-rewrite`,
+              label: `Selective rewrite (${impure.length}/${paragraphs.length}p · ${targetLang})`,
+              targetLang,
+              _isScriptRewritePass: true,
+            }
+          );
+          if (rwRes && rwRes.ok && typeof rwRes.content === 'string' && rwRes.content.trim()) {
+            const merged = mergeRewrittenParagraphs(paragraphs, impure, rwRes.content, targetLang, minRatio);
+            if (merged.replaced > 0) {
+              cleaned = merged.text;
+              check = evaluateScriptPurity(cleaned, targetLang, minRatio);
+              rewritten = true;
+              rewrittenParas = merged.replaced;
+            }
+          }
+        } catch {
+          // Keep locally cleaned response if selective rewrite sub-call fails
+        }
+      }
+    }
+
+    result.content = cleaned;
+    result.scriptGate = {
+      targetLang,
+      ratio: check.ratio,
+      foreignCount: check.foreignCount,
+      passed: check.ok,
+      rewritten,
+      rewrittenParas,
+    };
+  }
 
   if (result && typeof result === 'object') {
     result.usageSummary = {

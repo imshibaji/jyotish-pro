@@ -78,9 +78,28 @@ async function createWindow() {
     },
   });
 
-  // Open external links in the default browser; never load external sites inside the app
+  // Allow internal print/PDF popups (about:blank / empty / blob); open external links in default browser
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    const u = String(url || '').trim();
+    if (!u || u === 'about:blank' || u.startsWith('blob:') || u.startsWith('data:text/html')) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 960,
+          height: 1050,
+          autoHideMenuBar: true,
+          backgroundColor: '#ffffff',
+          webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+          },
+        },
+      };
+    }
+    if (/^https?:/i.test(u) || /^mailto:/i.test(u)) {
+      shell.openExternal(u);
+    }
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
@@ -479,6 +498,57 @@ ipcMain.handle('save-pdf', async (event, suggestedName) => {
   });
   fs.writeFileSync(filePath, data);
   return { saved: true, filePath };
+});
+
+// Direct HTML-to-PDF saver (bypasses popup blockers for large multi-page PDF books)
+ipcMain.handle('save-html-as-pdf', async (event, html, suggestedName) => {
+  const parentWin = BrowserWindow.fromWebContents(event.sender);
+  const safeName = String(suggestedName || 'jyotish-book.pdf')
+    .replace(/[<>:"/\\|?*]+/g, '_')
+    .trim();
+  const finalName = safeName.toLowerCase().endsWith('.pdf') ? safeName : `${safeName}.pdf`;
+  const { canceled, filePath } = await dialog.showSaveDialog(parentWin, {
+    title: 'Save PDF Book',
+    defaultPath: path.join(app.getPath('documents'), finalName),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (canceled || !filePath) return { saved: false, canceled: true };
+
+  const tmpFile = path.join(os.tmpdir(), `jyotish-book-${Date.now()}-${Math.random().toString(36).slice(2)}.html`);
+  let pdfWin = null;
+  try {
+    fs.writeFileSync(tmpFile, String(html || ''), 'utf8');
+    pdfWin = new BrowserWindow({
+      show: false,
+      width: 960,
+      height: 1200,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    await pdfWin.loadFile(tmpFile);
+    await pdfWin.webContents.executeJavaScript(
+      `Promise.race([document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 4000))])`
+    ).catch(() => {});
+    const pdfBuffer = await pdfWin.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      margins: { marginType: 'default' },
+    });
+    fs.writeFileSync(filePath, pdfBuffer);
+    return { saved: true, filePath };
+  } catch (err) {
+    return { saved: false, error: String((err && err.message) || err) };
+  } finally {
+    if (pdfWin && !pdfWin.isDestroyed()) {
+      pdfWin.destroy();
+    }
+    try {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    } catch {}
+  }
 });
 
 
