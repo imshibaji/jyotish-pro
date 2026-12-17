@@ -159,18 +159,6 @@ export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpen
                   👤 {appUser ? `@${appUser.username}` : labelOf(item, tr('অ্যাকাউন্ট'))}
                 </button>
               );
-            case 'dev':
-              return (
-                <button
-                  key="dev"
-                  id={mobile ? 'btn-dev-opts-mobile' : 'btn-dev-opts'}
-                  type="button"
-                  onClick={runAndClose(onOpenDev)}
-                  className={`btn-ghost py-1.5 text-xs font-semibold ${mobile ? 'w-full justify-center' : 'py-1'}`}
-                >
-                  {labelOf(item, tr('ডেভেলপার'))}
-                </button>
-              );
             case 'lang':
               return (
                 <select

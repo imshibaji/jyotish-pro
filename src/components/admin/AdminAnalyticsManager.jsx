@@ -3,11 +3,16 @@ import { useI18n } from '../../context/I18nContext';
 import { MUTED } from '../../utils/constants';
 import PasswordResetModal from '../modals/PasswordResetModal';
 
-export default function AdminAnalyticsManager({ adminToken }) {
+export default function AdminAnalyticsManager({ adminToken, initialSubTab = 'users' }) {
   const { tr } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [subTab, setSubTab] = useState('users'); // 'users' | 'activities' | 'devices' | 'profiles'
+  const [subTab, setSubTab] = useState(initialSubTab || 'users'); // 'users' | 'activities' | 'chats' | 'devices' | 'profiles'
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab]);
+  const [expandedChatId, setExpandedChatId] = useState(null);
+  const [chatTopicFilter, setChatTopicFilter] = useState('all');
   const [activityFilter, setActivityFilter] = useState('all'); // 'all' | 'frontend' | 'admin' | 'guest'
   const [search, setSearch] = useState('');
   const [selectedDeviceHistory, setSelectedDeviceHistory] = useState(null);
@@ -102,6 +107,27 @@ export default function AdminAnalyticsManager({ adminToken }) {
   const adminSubUsers = (data && data.adminSubUsers) || [];
   const recentEvents = ((data && data.recentEvents) || []).slice(0, 100);
   const featureBreakdown = (data && data.featureBreakdown) || [];
+  const topPages = (data && data.topPages) || [];
+  const topTopics = (data && data.topTopics) || [];
+  const chatSummary = (data && data.chatSummary) || {
+    totalChats: 0,
+    uniqueUsers: 0,
+    webGroundedCount: 0,
+    externalAiCount: 0,
+    topChatTopics: [],
+  };
+  const chatLogs = (data && data.chatLogs) || [];
+  const aiUsage = (data && data.aiUsageSummary) || {
+    totalCalls: 0,
+    totalPromptTokens: 0,
+    totalCompletionTokens: 0,
+    totalTokens: 0,
+    estimatedCostUsd: 0,
+    estimatedCostInr: 0,
+    byProviderModel: [],
+    byFeature: [],
+    recentCalls: [],
+  };
 
   const q = search.trim().toLowerCase();
   const filteredDevices = devices.filter(
@@ -151,7 +177,25 @@ export default function AdminAnalyticsManager({ adminToken }) {
     return true;
   });
 
+  const filteredChats = chatLogs.filter((c) => {
+    if (chatTopicFilter !== 'all') {
+      const hasTopic = (c.intents || []).includes(chatTopicFilter) || c.topic === chatTopicFilter;
+      if (!hasTopic) return false;
+    }
+    if (!q) return true;
+    return (
+      String(c.question || '').toLowerCase().includes(q) ||
+      String(c.username || '').toLowerCase().includes(q) ||
+      String(c.profileName || '').toLowerCase().includes(q) ||
+      String(c.topic || '').toLowerCase().includes(q) ||
+      String(c.fullAnswer || '').toLowerCase().includes(q) ||
+      String(c.deviceId || '').toLowerCase().includes(q)
+    );
+  });
+
   const maxFeatureCount = Math.max(1, ...(featureBreakdown.map((f) => f.count) || [1]));
+  const maxPageHits = Math.max(1, ...(topPages.map((p) => p.hits) || [1]));
+  const maxTopicCount = Math.max(1, ...(topTopics.map((t) => t.count) || [1]));
 
   return (
     <main className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-[#d9bd78] bg-[#fbf5e6]/80 p-4 shadow-sm backdrop-blur-xl sm:p-6 dark:border-amber-700/45 dark:bg-[#211907]/85">
@@ -181,7 +225,7 @@ export default function AdminAnalyticsManager({ adminToken }) {
       )}
 
       {/* KPI SUMMARY */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-2xl border border-[#d9bd78] bg-white/75 p-3.5 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
           <div className={`text-[11px] font-semibold ${MUTED}`}>{tr('রেজিস্টার্ড ইউজার')}</div>
           <div className="mt-1 text-2xl font-extrabold text-[#2b1c04] dark:text-amber-200">{summary.totalUsers}</div>
@@ -200,29 +244,97 @@ export default function AdminAnalyticsManager({ adminToken }) {
           <div className={`text-[11px] font-semibold ${MUTED}`}>{tr('মোট অ্যাপ ইউজেস অ্যাকশন')}</div>
           <div className="mt-1 text-2xl font-extrabold text-[#2b1c04] dark:text-amber-200">{summary.totalEvents}</div>
         </div>
+        <div
+          onClick={() => setSubTab('chats')}
+          className="cursor-pointer rounded-2xl border border-[#d9bd78] bg-white/75 p-3.5 transition hover:shadow-md dark:border-amber-800/50 dark:bg-[#2a200a]/75"
+        >
+          <div className={`text-[11px] font-semibold ${MUTED}`}>💬 {tr('Astro-GPT চ্যাট')}</div>
+          <div className="mt-1 text-2xl font-extrabold text-saffron-700 dark:text-amber-300">{chatSummary.totalChats}</div>
+        </div>
       </div>
 
-      {/* FEATURE USAGE BREAKDOWN */}
-      {featureBreakdown.length > 0 && (
-        <div className="rounded-2xl border border-[#d9bd78] bg-white/70 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/70">
-          <h3 className="mb-2.5 text-xs font-bold text-[#2b1c04] dark:text-amber-100">
-            🔥 {tr('অ্যাপের কোন ফিচার সবচেয়ে বেশি ব্যবহৃত হচ্ছে')}
-          </h3>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {featureBreakdown.slice(0, 9).map((f) => (
-              <div key={f.feature} className="space-y-1">
-                <div className="flex justify-between text-[11px] font-semibold">
-                  <span className="truncate text-[#2b1c04] dark:text-amber-100">{f.feature}</span>
-                  <span className={MUTED}>{f.count}</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/60">
-                  <div
-                    className="h-full rounded-full bg-amber-600 dark:bg-amber-400"
-                    style={{ width: `${Math.round((f.count / maxFeatureCount) * 100)}%` }}
-                  />
-                </div>
+      {/* TOP HIT LIST, PAGE VISITS & OBSERVED TOPICS */}
+      {(topPages.length > 0 || topTopics.length > 0 || featureBreakdown.length > 0) && (
+        <div className="grid gap-3 lg:grid-cols-3">
+          {/* Top Frontend Pages */}
+          <div className="rounded-2xl border border-[#d9bd78] bg-white/70 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/70">
+            <h3 className="mb-2.5 text-xs font-bold text-[#2b1c04] dark:text-amber-100">
+              🏆 {tr('টপ হিট ও ফ্রন্টএন্ড পেজ ভিজিট')}
+            </h3>
+            {topPages.length === 0 ? (
+              <p className={`text-[11px] ${MUTED}`}>{tr('এখনো কোনো পেজ ভিজিট রেকর্ড হয়নি।')}</p>
+            ) : (
+              <div className="space-y-2">
+                {topPages.slice(0, 6).map((p) => (
+                  <div key={p.page} className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span className="truncate text-[#2b1c04] dark:text-amber-100">{p.page}</span>
+                      <span className={MUTED}>{p.hits} {tr('হিট')} · {p.uniqueDevices} {tr('ডিভাইস')}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/60">
+                      <div
+                        className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400"
+                        style={{ width: `${Math.round((p.hits / maxPageHits) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
+          </div>
+
+          {/* Top Observed Topics */}
+          <div className="rounded-2xl border border-[#d9bd78] bg-white/70 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/70">
+            <h3 className="mb-2.5 text-xs font-bold text-[#2b1c04] dark:text-amber-100">
+              🎯 {tr('সর্বাধিক আলোচিত বিষয় (Top Topics)')}
+            </h3>
+            {topTopics.length === 0 ? (
+              <p className={`text-[11px] ${MUTED}`}>{tr('এখনো কোনো বিষয় রেকর্ড হয়নি।')}</p>
+            ) : (
+              <div className="space-y-2">
+                {topTopics.slice(0, 6).map((t) => (
+                  <div key={t.topic} className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span className="truncate text-[#2b1c04] dark:text-amber-100">{t.topic}</span>
+                      <span className={MUTED}>{t.count}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/60">
+                      <div
+                        className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
+                        style={{ width: `${Math.round((t.count / maxTopicCount) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Feature Usage Breakdown */}
+          <div className="rounded-2xl border border-[#d9bd78] bg-white/70 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/70">
+            <h3 className="mb-2.5 text-xs font-bold text-[#2b1c04] dark:text-amber-100">
+              🔥 {tr('অ্যাপের কোন ফিচার সবচেয়ে বেশি ব্যবহৃত')}
+            </h3>
+            {featureBreakdown.length === 0 ? (
+              <p className={`text-[11px] ${MUTED}`}>{tr('কোনো ফিচার ডেটা নেই।')}</p>
+            ) : (
+              <div className="space-y-2">
+                {featureBreakdown.slice(0, 6).map((f) => (
+                  <div key={f.feature} className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span className="truncate text-[#2b1c04] dark:text-amber-100">{f.feature}</span>
+                      <span className={MUTED}>{f.count}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/60">
+                      <div
+                        className="h-full rounded-full bg-amber-600 dark:bg-amber-400"
+                        style={{ width: `${Math.round((f.count / maxFeatureCount) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -243,6 +355,20 @@ export default function AdminAnalyticsManager({ adminToken }) {
             className={`tab px-3 py-1.5 text-xs font-bold ${subTab === 'activities' ? 'tab-active' : ''}`}
           >
             📋 {tr('অ্যাক্টিভিটি রিপোর্ট (সর্বোচ্চ ১০০)')} ({recentEvents.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('chats')}
+            className={`tab px-3 py-1.5 text-xs font-bold ${subTab === 'chats' ? 'tab-active' : ''}`}
+          >
+            💬 {tr('চ্যাট মনিটর (Astro-GPT)')} ({chatLogs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('ai_usage')}
+            className={`tab px-3 py-1.5 text-xs font-bold ${subTab === 'ai_usage' ? 'tab-active' : ''}`}
+          >
+            🧠 {tr('AI টোকেন ও কস্ট')} ({aiUsage.totalCalls})
           </button>
           <button
             type="button"
@@ -330,6 +456,279 @@ export default function AdminAnalyticsManager({ adminToken }) {
                       </tr>
                     );
                   })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : subTab === 'chats' ? (
+        <div className="space-y-3">
+          {/* Chat Summary KPIs */}
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-[#d9bd78] bg-white/75 p-3 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
+              <div className={`text-[10px] font-semibold ${MUTED}`}>{tr('মোট চ্যাট প্রশ্নোত্তর')}</div>
+              <div className="mt-0.5 text-lg font-extrabold text-[#2b1c04] dark:text-amber-200">{chatSummary.totalChats}</div>
+            </div>
+            <div className="rounded-xl border border-[#d9bd78] bg-white/75 p-3 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
+              <div className={`text-[10px] font-semibold ${MUTED}`}>{tr('সক্রিয় ইউজার / ডিভাইস')}</div>
+              <div className="mt-0.5 text-lg font-extrabold text-[#2b1c04] dark:text-amber-200">{chatSummary.uniqueUsers}</div>
+            </div>
+            <div className="rounded-xl border border-[#d9bd78] bg-white/75 p-3 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
+              <div className={`text-[10px] font-semibold ${MUTED}`}>{tr('ওয়েব স্যান্ডবক্স গ্রাউন্ডেড')}</div>
+              <div className="mt-0.5 text-lg font-extrabold text-sky-700 dark:text-sky-300">{chatSummary.webGroundedCount}</div>
+            </div>
+            <div className="rounded-xl border border-[#d9bd78] bg-white/75 p-3 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
+              <div className={`text-[10px] font-semibold ${MUTED}`}>{tr('এক্সটার্নাল AI উত্তর')}</div>
+              <div className="mt-0.5 text-lg font-extrabold text-emerald-700 dark:text-emerald-300">{chatSummary.externalAiCount}</div>
+            </div>
+          </div>
+
+          {/* Topic Filter Pills */}
+          {chatSummary.topChatTopics?.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setChatTopicFilter('all')}
+                className={`tab px-2.5 py-1 text-[11px] font-bold ${chatTopicFilter === 'all' ? 'tab-active' : ''}`}
+              >
+                {tr('সব বিষয়')} ({chatLogs.length})
+              </button>
+              {chatSummary.topChatTopics.slice(0, 8).map((tp) => (
+                <button
+                  key={tp.topic}
+                  type="button"
+                  onClick={() => setChatTopicFilter(tp.topic)}
+                  className={`tab px-2.5 py-1 text-[11px] font-bold ${chatTopicFilter === tp.topic ? 'tab-active' : ''}`}
+                >
+                  {tp.topic} ({tp.count})
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Chat Conversations List */}
+          {filteredChats.length === 0 ? (
+            <div className={`rounded-2xl border border-[#d9bd78] bg-white/75 p-6 text-center text-xs ${MUTED} dark:border-amber-800/50 dark:bg-[#2a200a]/75`}>
+              {tr('এখনো কোনো Astro-GPT চ্যাট রেকর্ড হয়নি।')}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredChats.map((c) => {
+                const isExpanded = expandedChatId === c.id;
+                return (
+                  <div
+                    key={c.id}
+                    className="rounded-2xl border border-[#d9bd78] bg-white/80 p-3.5 text-xs shadow-xs dark:border-amber-800/50 dark:bg-[#2a200a]/80"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-[#2b1c04] dark:text-amber-100">
+                            {c.username ? `@${c.username}` : tr('অতিথি (Guest)')}
+                          </span>
+                          {c.profileName && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                              👤 {c.profileName}
+                            </span>
+                          )}
+                          <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-900 dark:bg-sky-900/50 dark:text-sky-200">
+                            🎯 {c.topic}
+                          </span>
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 dark:bg-slate-800 dark:text-slate-300">
+                            🤖 {c.provider} · {c.model}
+                          </span>
+                          {c.usedWeb && (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+                              🌐 Web ({c.sourcesCount})
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-bold text-[#2b1c04] dark:text-amber-100">
+                          ❓ {c.question || '—'}
+                        </div>
+                        <p className={`line-clamp-2 text-[11px] ${MUTED}`}>
+                          {c.answerPreview || '—'}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className={`text-[10px] ${MUTED}`}>
+                          {c.createdAt ? new Date(c.createdAt).toLocaleString() : '—'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedChatId(isExpanded ? null : c.id)}
+                          className="btn-ghost px-2.5 py-1 text-[11px] font-bold"
+                        >
+                          {isExpanded ? tr('সংক্ষিপ্ত করুন ▴') : tr('সম্পূর্ণ উত্তর দেখুন ▾')}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-3 space-y-2 rounded-xl border border-[#d9bd78]/60 bg-[#fbf5e6]/80 p-3 text-[11px] dark:border-amber-800/40 dark:bg-[#1a1305]/80">
+                        <div className="flex flex-wrap gap-2 text-[10px] font-semibold">
+                          <span>📱 Device: <code className="font-mono">{c.deviceId}</code></span>
+                          <span>🌐 Lang: {String(c.lang || 'bn').toUpperCase()}</span>
+                        </div>
+                        <div className="whitespace-pre-wrap break-words leading-relaxed text-[#2b1c04] dark:text-amber-100">
+                          {c.fullAnswer}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : subTab === 'ai_usage' ? (
+        <div className="space-y-4">
+          {/* KPI CARDS */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#d9bd78] bg-white/80 p-3.5 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+              <div className={`text-[11px] font-semibold ${MUTED}`}>{tr('মোট AI API কল')}</div>
+              <div className="mt-1 text-2xl font-extrabold text-[#2b1c04] dark:text-amber-200">{aiUsage.totalCalls}</div>
+            </div>
+            <div className="rounded-2xl border border-[#d9bd78] bg-white/80 p-3.5 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+              <div className={`text-[11px] font-semibold ${MUTED}`}>{tr('মোট ব্যবহৃত টোকেন')}</div>
+              <div className="mt-1 text-2xl font-extrabold text-sky-700 dark:text-sky-300">
+                {Number(aiUsage.totalTokens || 0).toLocaleString()}
+              </div>
+              <div className={`mt-0.5 text-[10px] ${MUTED}`}>
+                Prompt: {Number(aiUsage.totalPromptTokens || 0).toLocaleString()} · Completion: {Number(aiUsage.totalCompletionTokens || 0).toLocaleString()}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#d9bd78] bg-white/80 p-3.5 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+              <div className={`text-[11px] font-semibold ${MUTED}`}>{tr('আনুমানিক খরচ (USD)')}</div>
+              <div className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
+                ${Number(aiUsage.estimatedCostUsd || 0).toFixed(4)}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#d9bd78] bg-white/80 p-3.5 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+              <div className={`text-[11px] font-semibold ${MUTED}`}>{tr('আনুমানিক খরচ (INR)')}</div>
+              <div className="mt-1 text-2xl font-extrabold text-amber-700 dark:text-amber-300">
+                ₹{Number(aiUsage.estimatedCostInr || 0).toFixed(2)}
+              </div>
+            </div>
+          </div>
+
+          {/* MODEL & FEATURE BREAKDOWN */}
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="overflow-x-auto rounded-2xl border border-[#d9bd78] bg-white/80 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+              <h3 className="mb-2.5 text-xs font-extrabold text-[#2b1c04] dark:text-amber-100">
+                🤖 {tr('প্রোভাইডার ও মডেল অনুযায়ী টোকেন ও খরচ')}
+              </h3>
+              {aiUsage.byProviderModel.length === 0 ? (
+                <p className={`text-xs ${MUTED}`}>{tr('এখনো কোনো AI API কল রেকর্ড হয়নি।')}</p>
+              ) : (
+                <table className="min-w-full divide-y divide-[#d9bd78]/40 text-xs dark:divide-amber-800/40">
+                  <thead>
+                    <tr>
+                      <th className="py-1.5 pr-2 text-left text-[11px] font-bold">{tr('প্রোভাইডার / মডেল')}</th>
+                      <th className="py-1.5 pr-2 text-right text-[11px] font-bold">{tr('কল')}</th>
+                      <th className="py-1.5 pr-2 text-right text-[11px] font-bold">{tr('টোকেন')}</th>
+                      <th className="py-1.5 text-right text-[11px] font-bold">{tr('আনুমানিক খরচ')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#d9bd78]/25 dark:divide-amber-800/25">
+                    {aiUsage.byProviderModel.map((m) => (
+                      <tr key={`${m.provider}-${m.model}`}>
+                        <td className="py-1.5 pr-2 font-bold">
+                          <div>{m.provider}</div>
+                          <div className={`text-[10px] font-normal ${MUTED}`}>{m.model}</div>
+                        </td>
+                        <td className="py-1.5 pr-2 text-right font-semibold">{m.calls}</td>
+                        <td className="py-1.5 pr-2 text-right font-mono text-[11px]">{m.totalTokens.toLocaleString()}</td>
+                        <td className="py-1.5 text-right font-bold text-emerald-700 dark:text-emerald-300">
+                          {m.isFreeLocal ? tr('ফ্রি (লোকাল)') : `$${m.costUsd.toFixed(4)} (₹${m.costInr.toFixed(2)})`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[#d9bd78] bg-white/80 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+              <h3 className="mb-2.5 text-xs font-extrabold text-[#2b1c04] dark:text-amber-100">
+                📊 {tr('কোন মডিউলে কত টোকেন ব্যবহৃত হয়েছে')}
+              </h3>
+              {aiUsage.byFeature.length === 0 ? (
+                <p className={`text-xs ${MUTED}`}>{tr('কোনো মডিউল ডেটা নেই।')}</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {aiUsage.byFeature.map((ft) => {
+                    const maxFt = Math.max(1, ...aiUsage.byFeature.map((x) => x.totalTokens));
+                    return (
+                      <div key={ft.feature} className="space-y-1">
+                        <div className="flex justify-between text-[11px] font-semibold">
+                          <span>{ft.feature} ({ft.calls} {tr('কল')})</span>
+                          <span className={MUTED}>{ft.totalTokens.toLocaleString()} tok · ${ft.costUsd.toFixed(4)}</span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/60">
+                          <div
+                            className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
+                            style={{ width: `${Math.round((ft.totalTokens / maxFt) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* HISTORICAL API CALL LOG */}
+          <div className="overflow-x-auto rounded-2xl border border-[#d9bd78] bg-white/80 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
+            <div className="border-b border-[#d9bd78]/50 px-4 py-2.5 text-xs font-extrabold text-[#2b1c04] dark:border-amber-800/40 dark:text-amber-100">
+              🕒 {tr('হিস্টোরিক্যাল AI API কল লগ')} ({aiUsage.recentCalls.length})
+            </div>
+            <table className="min-w-full divide-y divide-[#d9bd78]/40 text-xs dark:divide-amber-800/40">
+              <thead>
+                <tr>
+                  <th className="th">{tr('সময়')}</th>
+                  <th className="th">{tr('মডিউল')}</th>
+                  <th className="th">{tr('প্রোভাইডার / মডেল')}</th>
+                  <th className="th text-right">{tr('টোকেন (In/Out)')}</th>
+                  <th className="th text-right">{tr('খরচ (USD/INR)')}</th>
+                  <th className="th text-right">{tr('সময়কাল')}</th>
+                  <th className="th text-right">{tr('স্ট্যাটাস')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#d9bd78]/25 dark:divide-amber-800/25">
+                {aiUsage.recentCalls.length === 0 ? (
+                  <tr><td colSpan={7} className="td text-center">{tr('এখনো কোনো AI API কল রেকর্ড হয়নি।')}</td></tr>
+                ) : (
+                  aiUsage.recentCalls.map((c) => (
+                    <tr key={c.id}>
+                      <td className="td text-[11px]">{c.createdAt ? new Date(c.createdAt).toLocaleString() : '—'}</td>
+                      <td className="td">
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                          {c.feature}
+                        </span>
+                        {c.label && <div className={`mt-0.5 max-w-[180px] truncate text-[10px] ${MUTED}`}>{c.label}</div>}
+                      </td>
+                      <td className="td">
+                        <div className="font-bold">{c.provider}</div>
+                        <div className={`text-[10px] ${MUTED}`}>{c.model}</div>
+                      </td>
+                      <td className="td text-right font-mono text-[11px]">
+                        {c.totalTokens.toLocaleString()}
+                        <div className={`text-[10px] ${MUTED}`}>({c.promptTokens}/{c.completionTokens})</div>
+                      </td>
+                      <td className="td text-right font-semibold text-emerald-700 dark:text-emerald-300">
+                        {c.isFreeLocal ? tr('ফ্রি') : `$${c.estimatedCostUsd.toFixed(4)}`}
+                        {!c.isFreeLocal && <div className={`text-[10px] ${MUTED}`}>₹{c.estimatedCostInr.toFixed(2)}</div>}
+                      </td>
+                      <td className="td text-right text-[11px]">{c.durationMs ? `${(c.durationMs / 1000).toFixed(1)}s` : '—'}</td>
+                      <td className="td text-right">
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${c.status === 'ok' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' : 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200'}`}>
+                          {c.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>

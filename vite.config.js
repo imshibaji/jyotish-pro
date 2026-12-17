@@ -31,6 +31,17 @@ export default defineConfig({
           }
           if (id.includes('/src/locales/en')) return 'locale-en';
           if (id.includes('/src/locales/hi')) return 'locale-hi';
+          if (id.includes('/src/components/admin/PdfBookMaker')) return 'admin-pdf';
+          if (id.includes('/src/components/admin/')) return 'admin';
+          if (id.includes('/src/components/ai/')) return 'ai-chat';
+          if (
+            id.includes('/src/components/kp/') ||
+            id.includes('/src/components/numerology/') ||
+            id.includes('/src/components/matchmaking/')
+          ) {
+            return 'astro-modes';
+          }
+          if (id.includes('/node_modules/')) return 'vendor-deps';
         },
       },
     },

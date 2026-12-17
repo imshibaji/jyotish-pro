@@ -1,3 +1,4 @@
+import AiThinkingPanel from './AiThinkingPanel';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { postJSON } from '../../api/client';
 import { useApp } from '../../context/AppContext';
@@ -16,6 +17,7 @@ import MarkdownView from '../common/MarkdownView';
 import NorthChart from '../common/NorthChart';
 import { Grid3x3 } from '../numerology/NumeroMainTab';
 import { buildVargaData, VARGAS } from '../../utils/varga';
+import { trackUsage } from '../../utils/deviceTracker';
 
 const QUICK_PROMPTS = [
   'আমি চাকরি করব না ব্যবসা? কোন ব্যবসাগুলো আমার জন্য শুভ?',
@@ -34,7 +36,7 @@ function createEmptyChat(title = 'নতুন চ্যাট') {
   };
 }
 
-export default function AiChatView({ onExit, onOpenDev }) {
+export default function AiChatView({ onExit }) {
   const { life, pred, kp, kpLoading, ensureKp, numero, numeroLoading, ensureNumero, params, profileSnapshot, maskName } = useApp();
   const { tr, bn, lang, pick } = useI18n();
 
@@ -58,9 +60,31 @@ export default function AiChatView({ onExit, onOpenDev }) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [processSteps, setProcessSteps] = useState([]);
+  const [thinkingSteps, setThinkingSteps] = useState([]);
+  const [thinkingStartedAt, setThinkingStartedAt] = useState(null);
   const [error, setError] = useState('');
   const [refreshingModels, setRefreshingModels] = useState(false);
-  const [showInspector, setShowInspector] = useState(true);
+  const [showInspector, setShowInspector] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem('jyotish.chat.leftSidebarOpen');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const toggleLeftSidebar = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setShowHistoryDrawer((v) => !v);
+    } else {
+      setDesktopSidebarOpen((v) => {
+        const next = !v;
+        try { localStorage.setItem('jyotish.chat.leftSidebarOpen', String(next)); } catch {}
+        return next;
+      });
+    }
+  };
   const [miniVarga, setMiniVarga] = useState('D1');
   const [analysisSummary, setAnalysisSummary] = useState(null);
   const [kpInspectorTab, setKpInspectorTab] = useState('promise');
@@ -334,11 +358,52 @@ export default function AiChatView({ onExit, onOpenDev }) {
     const wsCfg = cfg.webSearch || { enabled: true, provider: 'sandbox', region: 'India' };
     const useWeb = wsCfg.enabled !== false;
 
-    setProcessSteps([
-      tr('কুণ্ডলী, নক্ষত্র পদ ও দশার ডেটা বিশ্লেষণ করা হচ্ছে…'),
-      ...(useWeb ? [tr('লাইভ মার্কেট ট্রেন্ড ও বাস্তব উদাহরণ খোঁজা হচ্ছে…')] : []),
-      hasExternalAi ? `${tr('সংযোগ হচ্ছে:')} ${prov.name} (${prov.model})…` : tr('বিল্ট-ইন জ্যোতিষ নলেজ ইঞ্জিন থেকে উত্তর তৈরি হচ্ছে…'),
-    ]);
+    const startTs = Date.now();
+    setThinkingStartedAt(startTs);
+    const initialSteps = [
+      {
+        id: 'intent',
+        title: tr('প্রশ্নের উদ্দেশ্য ও ভাষা শনাক্তকরণ'),
+        detail: text.slice(0, 90) + (text.length > 90 ? '…' : ''),
+        module: 'Intent',
+        status: 'active',
+      },
+      {
+        id: 'chart',
+        title: tr('কুণ্ডলী, নক্ষত্র পদ, দশা ও KP বিশ্লেষণ'),
+        detail: tr('জন্মছকের গ্রহ অবস্থান, রাশি ও সক্রিয় দশা মিলিয়ে দেখা হচ্ছে…'),
+        module: 'Vedic + KP',
+        status: 'active',
+      },
+      ...(useWeb
+        ? [{
+            id: 'web',
+            title: tr('লাইভ ওয়েব ও মার্কেট ট্রেন্ড অনুসন্ধান'),
+            detail: tr('বাস্তব উদাহরণ ও সাম্প্রতিক তথ্য সংগ্রহ করা হচ্ছে…'),
+            module: 'Web Search',
+            status: 'active',
+          }]
+        : []),
+      {
+        id: 'llm',
+        title: hasExternalAi
+          ? `${tr('AI উত্তর সংশ্লেষণ')}: ${prov.name}`
+          : tr('জ্যোতিষ নলেজ ইঞ্জিন উত্তর তৈরি'),
+        detail: hasExternalAi
+          ? `${tr('মডেল')}: ${prov.model}`
+          : tr('নিয়ম ও চার্টের ভিত্তিতে সরাসরি উত্তর প্রস্তুত হবে'),
+        module: hasExternalAi ? (prov.model || 'LLM') : 'Astro-GPT KB',
+        status: 'pending',
+      },
+    ];
+    setThinkingSteps(initialSteps);
+    setProcessSteps(initialSteps.map((s) => s.title));
+    const liveTrace = initialSteps.map((s) => ({ ...s }));
+    const patchStep = (id, patch) => {
+      const idx = liveTrace.findIndex((s) => s.id === id);
+      if (idx !== -1) liveTrace[idx] = { ...liveTrace[idx], ...patch };
+      setThinkingSteps(liveTrace.map((s) => ({ ...s })));
+    };
 
     try {
       const kbPromise = postJSON('astro-gpt', {
@@ -368,6 +433,30 @@ export default function AiChatView({ onExit, onOpenDev }) {
 
       const [kbRes, webRes] = await Promise.all([kbPromise, webPromise]);
       const kbContent = kbRes && kbRes.success ? kbRes.answerMarkdown : '';
+      const kbIntents = Array.isArray(kbRes?.analysisSummary?.intents) ? kbRes.analysisSummary.intents : [];
+      patchStep('intent', {
+        status: 'done',
+        detail: kbIntents.length
+          ? `${tr('শনাক্ত টপিক')}: ${kbIntents.join(', ')}`
+          : tr('সাধারণ জ্যোতিষ প্রশ্ন হিসেবে শনাক্ত'),
+      });
+      patchStep('chart', {
+        status: 'done',
+        detail: life?.meta?.lagna
+          ? `${tr('লগ্ন')}: ${life.meta.lagna}${life.meta.moonRashi ? ` · ${tr('রাশি')}: ${life.meta.moonRashi}` : ''}`
+          : tr('জন্মছক ও দশার তথ্য যুক্ত করা হয়েছে'),
+      });
+      if (useWeb) {
+        const wCount = webRes && webRes.ok && Array.isArray(webRes.results) ? webRes.results.length : 0;
+        patchStep('web', {
+          status: wCount > 0 ? 'done' : 'error',
+          meta: `${wCount} src`,
+          detail: wCount > 0
+            ? `${wCount}${tr('টি লাইভ তথ্যসূত্র পাওয়া গেছে')}`
+            : tr('কোনো অতিরিক্ত ওয়েব ফলাফল পাওয়া যায়নি'),
+        });
+      }
+      patchStep('llm', { status: 'active' });
       if (kbRes && kbRes.success && kbRes.analysisSummary) {
         setAnalysisSummary(kbRes.analysisSummary);
         if (kbRes.analysisSummary.recommendedVarga) {
@@ -420,7 +509,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
           { role: 'system', content: sysPrompt },
           ...updatedMessages.slice(-14).map((m) => ({ role: m.role, content: m.content })),
         ];
-        const result = await sendAiChatRequest(prov, apiMessages);
+        const result = await sendAiChatRequest(prov, apiMessages, { feature: 'ai-chat', label: text.slice(0, 80) });
         if (result && result.ok && result.content) {
           finalContent = result.content;
           finalReasoning = result.reasoning || '';
@@ -440,10 +529,19 @@ export default function AiChatView({ onExit, onOpenDev }) {
       if (!finalContent) {
         setError(tr('উত্তর তৈরি করা যায়নি।'));
       } else {
+        patchStep('llm', {
+          status: 'done',
+          meta: `${((Date.now() - startTs) / 1000).toFixed(1)}s`,
+          detail: hasExternalAi
+            ? `${finalMeta.provider} (${finalMeta.model}) · ${tr('উত্তর সম্পন্ন')}`
+            : tr('নলেজ ইঞ্জিন থেকে উত্তর সম্পন্ন'),
+        });
         const assistantMsg = {
           role: 'assistant',
           content: finalContent,
           reasoning: finalReasoning,
+          thinkingSteps: liveTrace.map((s) => ({ ...s })),
+          thinkingDurationMs: Date.now() - startTs,
           meta: finalMeta,
           sources: webResults,
           broadDetails: webRes?.broadDetails || '',
@@ -458,6 +556,33 @@ export default function AiChatView({ onExit, onOpenDev }) {
               : c
           )
         );
+        const detectedIntents = Array.isArray(kbRes?.analysisSummary?.intents)
+          ? kbRes.analysisSummary.intents
+          : [];
+        const answerPreview = finalContent
+          .replace(/[#>*_`]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 240);
+        trackUsage({
+          eventType: 'astro_gpt_chat',
+          feature: detectedIntents[0] || 'astro-gpt',
+          tabId: 'ai-chat',
+          profileName: params?.name || life?.meta?.name || '',
+          details: {
+            question: text.slice(0, 500),
+            intents: detectedIntents,
+            topic: detectedIntents.join(', ') || 'General Astrology',
+            lang: qLang,
+            provider: finalMeta.provider,
+            model: finalMeta.model,
+            usedWeb: Boolean(finalMeta.usedWeb || webResults.length > 0),
+            sourcesCount: webResults.length,
+            profileName: params?.name || life?.meta?.name || '',
+            answerPreview,
+            fullAnswer: finalContent.slice(0, 4000),
+          },
+        });
       }
     } catch (e) {
       setError(e.message);
@@ -468,9 +593,20 @@ export default function AiChatView({ onExit, onOpenDev }) {
   };
 
   return (
-    <div className="no-print flex h-[calc(100vh-65px)] w-full overflow-hidden bg-stone-100 dark:bg-slate-950">
+    <div className="no-print relative flex h-[calc(100dvh-60px)] w-full overflow-hidden bg-stone-100 dark:bg-slate-950 sm:h-[calc(100vh-65px)]">
+      {/* Mobile backdrop for left chat history drawer */}
+      {showHistoryDrawer && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px] md:hidden"
+          onClick={() => setShowHistoryDrawer(false)}
+        />
+      )}
       {/* LEFT SIDEBAR: KUNDALI-SCOPED MULTIPLE CHAT HISTORY */}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(84vw,270px)] shrink-0 flex-col border-r border-stone-200 bg-white shadow-2xl transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 md:static md:z-auto md:translate-x-0 md:shadow-none ${
+          showHistoryDrawer ? 'translate-x-0' : '-translate-x-full'
+        } ${desktopSidebarOpen ? 'md:flex md:w-64' : 'md:hidden'}`}
+      >
         <div className="border-b border-stone-200 p-3 dark:border-slate-800">
           <div className="mb-2 rounded-lg bg-saffron-50 px-2.5 py-1.5 text-xs dark:bg-saffron-950/40">
             <div className="truncate font-bold text-saffron-900 dark:text-saffron-300">
@@ -492,9 +628,19 @@ export default function AiChatView({ onExit, onOpenDev }) {
               ))}
             </div>
           </div>
-          <button type="button" onClick={handleNewChat} className="btn-primary w-full py-2 text-xs">
-            + {tr('নতুন চ্যাট')}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={handleNewChat} className="btn-primary flex-1 py-2 text-xs">
+              + {tr('নতুন চ্যাট')}
+            </button>
+            <button
+              type="button"
+              onClick={toggleLeftSidebar}
+              className="btn-ghost shrink-0 px-2.5 py-2 text-xs"
+              title={tr('চ্যাট প্যানেল লুকান')}
+            >
+              ⟨
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 space-y-1 overflow-y-auto p-2">
@@ -512,6 +658,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                 onClick={() => {
                   setActiveChatId(c.id);
                   setError('');
+                  setShowHistoryDrawer(false);
                 }}
                 className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition ${
                   isSel
@@ -548,12 +695,21 @@ export default function AiChatView({ onExit, onOpenDev }) {
       {/* MAIN FULL-SCREEN CHAT AREA */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-5 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-3">
-            <h2 className="text-base font-bold text-stone-900 dark:text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-2 sm:px-5 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleLeftSidebar}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-stone-50 text-sm font-bold text-stone-800 transition hover:bg-amber-50 dark:border-amber-700/50 dark:bg-[#2a200a] dark:text-amber-100 dark:hover:bg-amber-900/50"
+              title={desktopSidebarOpen ? tr('চ্যাট প্যানেল লুকান') : tr('চ্যাট প্যানেল দেখুন')}
+              aria-label="Toggle chat history"
+            >
+              {desktopSidebarOpen ? '◧' : '☰'}
+            </button>
+            <h2 className="truncate text-sm font-bold text-stone-900 sm:text-base dark:text-white">
               {tr('AI জ্যোতিষ চ্যাটবট')}
             </h2>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+            <span className="hidden truncate rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 sm:inline-flex dark:bg-emerald-900/40 dark:text-emerald-300">
               ✓ {nativeName} · {meta.birthLocal}
             </span>
           </div>
@@ -575,7 +731,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
               <div className="flex items-center gap-1">
                 <select
                   aria-label="AI Model"
-                  className="input w-auto max-w-[210px] py-1 text-xs font-semibold"
+                  className="input w-auto max-w-[130px] py-1 text-xs font-semibold sm:max-w-[210px]"
                   value={activeProvider.model || ''}
                   onChange={(e) => handleSelectModel(e.target.value)}
                 >
@@ -612,14 +768,11 @@ export default function AiChatView({ onExit, onOpenDev }) {
             >
               📊 {tr('চার্ট ও সামারি')}
             </button>
-            <button type="button" onClick={onOpenDev} className="btn-ghost px-3 py-1 text-xs">
-              {tr('AI সেটিংস (ডেভেলপার)')}
-            </button>
           </div>
         </div>
 
         {/* Messages */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="flex-1 space-y-3 overflow-y-auto p-3 sm:space-y-4 sm:p-5">
           {activeChat && activeChat.messages.length === 0 && !loading && (
             <div className="mx-auto max-w-2xl space-y-4 py-12 text-center">
               <div className="text-2xl font-bold text-stone-900 dark:text-white">
@@ -650,33 +803,48 @@ export default function AiChatView({ onExit, onOpenDev }) {
                 className={`mx-auto flex max-w-4xl ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {m.role === 'user' ? (
-                  <div className="max-w-[78%] whitespace-pre-wrap rounded-2xl bg-saffron-600 px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm">
+                  <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl bg-gradient-to-r from-[#b87e0c] to-[#946104] px-3.5 py-2 text-sm leading-relaxed text-white shadow-sm sm:max-w-[78%] sm:px-4 sm:py-2.5 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950">
                     {m.content}
                   </div>
                 ) : (
-                  <div className="w-full max-w-[90%] space-y-2 rounded-2xl border border-stone-200 bg-white p-4 text-stone-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-                    {/* Collapsible Thinking & Background Process block */}
-                    <details className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/60">
-                      <summary className="cursor-pointer font-semibold text-stone-600 dark:text-slate-300">
-                        {tr('ব্যাকগ্রাউন্ড প্রসেস ও থিঙ্কিং')}
-                        {m.meta && ` · ${m.meta.provider} (${m.meta.model})`}
-                      </summary>
-                      <div className={`mt-2 space-y-1.5 border-t border-stone-200 pt-2 dark:border-slate-700 ${MUTED}`}>
-                        <div>
-                          • {tr('ব্যবহৃত প্রোভাইডার:')}{' '}
-                          <span className="font-semibold">{m.meta?.provider}</span> ({m.meta?.model})
+                  <div className="w-full max-w-[96%] space-y-2 rounded-2xl border border-stone-200 bg-white p-3 text-stone-800 shadow-sm sm:max-w-[90%] sm:p-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                    {/* Collapsible Gemini-style Thinking & Module Trace */}
+                    <AiThinkingPanel
+                      active={false}
+                      defaultOpen={false}
+                      title={`${tr('থিঙ্কিং প্রসেস ও ব্যবহৃত মডিউল')}${m.thinkingDurationMs ? ` (${(m.thinkingDurationMs / 1000).toFixed(1)}s)` : ''}`}
+                      subtitle={m.meta ? `${m.meta.provider} · ${m.meta.model}` : ''}
+                      steps={
+                        Array.isArray(m.thinkingSteps) && m.thinkingSteps.length
+                          ? m.thinkingSteps
+                          : [
+                              {
+                                id: 'ctx',
+                                title: tr('কুণ্ডলী কনটেক্সট ও দশা বিশ্লেষণ'),
+                                detail: tr('জন্মছক ও সক্রিয় দশা যুক্ত করা হয়েছিল'),
+                                module: 'Vedic + KP',
+                                status: 'done',
+                              },
+                              {
+                                id: 'prov',
+                                title: `${tr('ব্যবহৃত প্রোভাইডার:')} ${m.meta?.provider || 'Astro-GPT'}`,
+                                detail: m.meta?.model || '',
+                                module: m.meta?.model || 'AI',
+                                status: 'done',
+                              },
+                            ]
+                      }
+                    />
+                    {m.reasoning && (
+                      <details className="rounded-lg border border-stone-200/80 bg-stone-50/70 px-3 py-1.5 text-[11px] dark:border-slate-700/80 dark:bg-slate-800/40">
+                        <summary className="cursor-pointer font-semibold text-stone-600 dark:text-slate-300">
+                          💭 {tr('মডেলের রিজনিং নোট')}
+                        </summary>
+                        <div className="mt-1.5 whitespace-pre-wrap rounded bg-white p-2 font-mono text-[10.5px] text-stone-700 dark:bg-slate-950 dark:text-slate-300">
+                          {m.reasoning}
                         </div>
-                        <div>
-                          • {tr('কুণ্ডলী কনটেক্সট:')}{' '}
-                          {tr('হ্যাঁ (জন্মছক ও দশা যুক্ত)')}
-                        </div>
-                        {m.reasoning && (
-                          <div className="mt-1 whitespace-pre-wrap rounded bg-white p-2 font-mono text-[11px] text-stone-700 dark:bg-slate-950 dark:text-slate-300">
-                            {m.reasoning}
-                          </div>
-                        )}
-                      </div>
-                    </details>
+                      </details>
+                    )}
 
                     {/* Rendered Markdown -> HTML */}
                     <MarkdownView content={m.content} />
@@ -720,26 +888,19 @@ export default function AiChatView({ onExit, onOpenDev }) {
               </div>
             ))}
 
-          {/* Live Thinking / Background Process Indicator */}
+          {/* Live Gemini-style Thinking / Background Process Indicator */}
           {loading && (
             <div className="mx-auto max-w-4xl">
-              <details
-                open
-                className="max-w-[80%] rounded-2xl border border-saffron-300 bg-saffron-50/70 p-3 text-xs dark:border-saffron-700/60 dark:bg-saffron-950/30"
-              >
-                <summary className="flex cursor-pointer items-center gap-2 font-bold text-saffron-800 dark:text-saffron-300">
-                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
-                    <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-                  </svg>
-                  <span>{tr('থিঙ্কিং ও ব্যাকগ্রাউন্ড প্রসেস চলছে…')}</span>
-                </summary>
-                <ul className="mt-2 space-y-1 pl-6 text-stone-700 dark:text-slate-300">
-                  {processSteps.map((st, sidx) => (
-                    <li key={sidx}>• {st}</li>
-                  ))}
-                </ul>
-              </details>
+              <div className="max-w-[92%] sm:max-w-[82%]">
+                <AiThinkingPanel
+                  active={true}
+                  defaultOpen={true}
+                  startedAt={thinkingStartedAt}
+                  title={tr('থিঙ্কিং ও ব্যাকগ্রাউন্ড প্রসেস চলছে…')}
+                  subtitle={tr('প্রতিটি মডিউল থেকে ডেটা নিয়ে বিশ্লেষণ করা হচ্ছে')}
+                  steps={thinkingSteps}
+                />
+              </div>
             </div>
           )}
 
@@ -752,7 +913,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
         </div>
 
         {/* Input */}
-        <div className="border-t border-stone-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-t border-stone-200 bg-white px-3 py-2.5 sm:px-4 sm:py-3 dark:border-slate-800 dark:bg-slate-900">
           <div className="mx-auto mb-2 flex max-w-4xl flex-wrap items-center justify-between gap-2 text-[11px]">
             <button
               type="button"
@@ -800,7 +961,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
               type="button"
               disabled={loading || !input.trim()}
               onClick={() => sendMessage()}
-              className="btn-primary px-6"
+              className="btn-primary shrink-0 px-4 text-xs sm:px-6 sm:text-sm"
             >
               {tr('পাঠান')}
             </button>
@@ -810,7 +971,12 @@ export default function AiChatView({ onExit, onOpenDev }) {
       {/* Right-Side Live Chart & Beginner Analysis Inspector */}
       {/* RIGHT SIDEBAR: LIVE GRAPHICAL CHARTS, 16+ VARGAS, TRANSIT, KP & NUMEROLOGY INSPECTOR */}
       {showInspector && (
-        <aside className="fixed inset-y-0 right-0 z-40 flex w-[340px] flex-col overflow-y-auto border-l border-stone-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900 md:static md:z-auto md:w-[370px] lg:w-[400px] md:shrink-0 md:shadow-none">
+        <>
+          <div
+            className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px] lg:hidden"
+            onClick={() => setShowInspector(false)}
+          />
+          <aside className="fixed inset-y-0 right-0 z-40 flex w-[min(92vw,360px)] flex-col overflow-y-auto border-l border-stone-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900 lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:shadow-none xl:w-[400px]">
           <div className="mb-2 flex items-center justify-between border-b border-stone-200 pb-2 dark:border-slate-800">
             <div>
               <div className="text-xs font-extrabold uppercase tracking-wider text-saffron-700 dark:text-amber-300">
@@ -864,7 +1030,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                 onClick={() => setInspectorTab(tb.id)}
                 className={`flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-bold transition ${
                   inspectorTab === tb.id
-                    ? 'bg-saffron-600 text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#b87e0c] to-[#946104] text-white shadow-sm dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950'
                     : 'text-stone-700 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -899,7 +1065,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                       title={`${v.name} — ${v.area}`}
                       className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
                         miniVarga === v.id
-                          ? 'bg-saffron-600 text-white shadow-sm'
+                          ? 'bg-gradient-to-r from-[#b87e0c] to-[#946104] text-white shadow-sm dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950'
                           : 'bg-white text-stone-700 hover:bg-amber-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -924,7 +1090,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                               `আমার ${vInfo.name} (${vInfo.area}) বর্গ চার্টটি (${activeVargaData?.summary || ''}) বিস্তারিত বিশ্লেষণ করে ভালো-মন্দ ফল, শক্তিশালী-দুর্বল গ্রহ এবং প্রতিকার বলুন।`
                             )
                           }
-                          className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                          className="shrink-0 rounded-full bg-gradient-to-r from-[#b87e0c] to-[#946104] px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950"
                         >
                           ❓ {tr('জিজ্ঞাসা')}
                         </button>
@@ -984,7 +1150,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                             `বর্তমান গোচর (${life.transits.asOf}) আমার জন্মলগ্ন (${meta.lagna}) ও চন্দ্ররাশি (${meta.moonRashi})-তে কী কী শুভ-অশুভ প্রভাব ফেলছে এবং কী প্রতিকার করা উচিত তা বিস্তারিত বলুন।`
                           )
                         }
-                        className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                        className="shrink-0 rounded-full bg-gradient-to-r from-[#b87e0c] to-[#946104] px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950"
                       >
                         ❓ {tr('পুরো গোচর')}
                       </button>
@@ -1068,7 +1234,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                                   `বর্তমানে ${activeKey} গ্রহ ${pos.rashi} রাশিতে গোচর করছে (লগ্ন থেকে ${pos.houseFromLagna}ম, চন্দ্র থেকে ${pos.houseFromMoon}ম)। আমার কুণ্ডলীতে এর প্রভাব কী হবে?`
                                 )
                               }
-                              className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                              className="shrink-0 rounded-full bg-gradient-to-r from-[#b87e0c] to-[#946104] px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950"
                             >
                               ❓ {tr('জিজ্ঞাসা')}
                             </button>
@@ -1188,7 +1354,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                                 `কেপি (KP) পদ্ধতিতে আমার ${activeKp.label} (${activeKp.cusp}ম কাস্প, CSL: ${activeKp.csl}, Star: ${activeKp.cslStar}, সূচিত ভাব: ${(activeKp.signifies || []).join(', ')}) নিয়ে ভালো-মন্দ ফল ও সময় বিস্তারিত বলুন।`
                               )
                             }
-                            className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                            className="shrink-0 rounded-full bg-gradient-to-r from-[#b87e0c] to-[#946104] px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950"
                           >
                             ❓ {tr('জিজ্ঞাসা')}
                           </button>
@@ -1244,7 +1410,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                                 `কেপি কুণ্ডলীর ${c.cusp}ম কাস্প (${c.rashi} ${c.degree}, নক্ষত্রপতি: ${c.starLord}, সাব-লর্ড: ${c.subLord}) আমার জীবনে কী ফল দেবে তা বিস্তারিত বলুন।`
                               )
                             }
-                            className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                            className="shrink-0 rounded-full bg-gradient-to-r from-[#b87e0c] to-[#946104] px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950"
                           >
                             ❓ {tr('জিজ্ঞাসা')}
                           </button>
@@ -1315,7 +1481,7 @@ export default function AiChatView({ onExit, onOpenDev }) {
                                 `নিউমেরোলজি অনুযায়ী আমার ${activeItem.title} (${activeItem.info?.planet || ''}), মূলাঙ্ক ${numero.mulank}, ভাগ্যাঙ্ক ${numero.bhagyank} এবং পার্সোনাল ইয়ার ${numero.personalYear}-এর ভালো-মন্দ প্রভাব ও প্রতিকার বিস্তারিত বলুন।`
                               )
                             }
-                            className="shrink-0 rounded-full bg-saffron-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-saffron-700"
+                            className="shrink-0 rounded-full bg-gradient-to-r from-[#b87e0c] to-[#946104] px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90 dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950"
                           >
                             ❓ {tr('জিজ্ঞাসা')}
                           </button>
@@ -1369,7 +1535,8 @@ export default function AiChatView({ onExit, onOpenDev }) {
               )}
             </div>
           )}
-        </aside>
+          </aside>
+        </>
       )}
     </div>
   );

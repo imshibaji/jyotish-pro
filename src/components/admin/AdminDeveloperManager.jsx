@@ -338,7 +338,7 @@ export default function AdminDeveloperManager() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 w-full max-w-full flex-1 space-y-4 overflow-hidden">
       {/* Header */}
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -374,7 +374,7 @@ export default function AdminDeveloperManager() {
       {/* SECTION 1: AI PROVIDERS & LIVE WEB SANDBOX */}
       {section === 'ai' && (
         <div className="space-y-4">
-          <div className="card space-y-3">
+          <div className="card min-w-0 w-full max-w-full space-y-3 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="card-title mb-0!">{tr('সংরক্ষিত AI প্রোভাইডার তালিকা')}</h3>
               <div className="flex flex-wrap gap-1.5">
@@ -615,7 +615,7 @@ export default function AdminDeveloperManager() {
       {section === 'apis' && (
         <div className="space-y-4">
           {/* Third-Party APIs Registry */}
-          <div className="card space-y-3">
+          <div className="card min-w-0 w-full max-w-full space-y-3 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="card-title mb-0!">🔑 {tr('থার্ড-পার্টি ও কাস্টম API কী ম্যানেজার')}</h3>
@@ -678,7 +678,7 @@ export default function AdminDeveloperManager() {
                       />
                     </div>
                     {apiTestResult[api.id] && (
-                      <div className="mt-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      <div className="mt-1.5 max-w-full break-all text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                         {apiTestResult[api.id]}
                       </div>
                     )}
@@ -689,7 +689,7 @@ export default function AdminDeveloperManager() {
           </div>
 
           {/* Built-in API Server & Endpoints */}
-          <div className="card space-y-3">
+          <div className="card min-w-0 w-full max-w-full space-y-3 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-sm font-bold">{tr('বিল্ট-ইন জ্যোতিষ API ও MCP HTTP সার্ভার')}</span>
@@ -752,12 +752,12 @@ export default function AdminDeveloperManager() {
             </div>
 
             {previewJson && (
-              <div>
+              <div className="min-w-0 w-full max-w-full overflow-hidden">
                 <div className="mb-1 flex items-center justify-between">
                   <h4 className="text-xs font-bold">{tr('লাইভ API আউটপুট প্রিভিউ')}</h4>
                   <button type="button" onClick={() => setPreviewJson('')} className="text-xs underline">{tr('বন্ধ করুন')}</button>
                 </div>
-                <pre className="max-h-60 overflow-auto rounded-xl bg-slate-950 p-3 text-[11px] text-emerald-300">{previewJson}</pre>
+                <pre className="max-h-60 w-full max-w-full overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-3 text-[11px] text-emerald-300">{previewJson}</pre>
               </div>
             )}
           </div>
@@ -768,7 +768,7 @@ export default function AdminDeveloperManager() {
       {section === 'mcp' && (
         <div className="space-y-4">
           {/* Third-Party MCP Tools */}
-          <div className="card space-y-3">
+          <div className="card min-w-0 w-full max-w-full space-y-3 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="card-title mb-0!">🔌 {tr('থার্ড-পার্টি MCP সার্ভার ও কাস্টম টুলস ইন্টিগ্রেশন')}</h3>
@@ -834,7 +834,7 @@ export default function AdminDeveloperManager() {
           </div>
 
           {/* Plugins Integration */}
-          <div className="card space-y-3">
+          <div className="card min-w-0 w-full max-w-full space-y-3 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="card-title mb-0!">🧩 {tr('প্লাগিনস ও এক্সটেনশন ইন্টিগ্রেশন')}</h3>
@@ -891,14 +891,14 @@ export default function AdminDeveloperManager() {
                 {copied === 'mcp-cfg' ? tr('কপি হয়েছে ✓') : tr('MCP কনফিগ কপি করুন')}
               </button>
             </div>
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-[11px] text-slate-200">{mcpConfigJson}</pre>
+            <pre className="mt-2 w-full max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-slate-950 p-3 text-[11px] text-slate-200">{mcpConfigJson}</pre>
           </div>
         </div>
       )}
 
       {/* SECTION 4: APP UPDATES */}
       {section === 'updates' && (
-        <div className="card space-y-3">
+        <div className="card min-w-0 w-full max-w-full space-y-3 overflow-hidden">
           <h3 className="card-title mb-0!">🔄 {tr('অ্যাপ ভার্সন ও আপডেট')}</h3>
           <p className="text-xs">
             {tr('বর্তমান ভার্সন')}: <strong>v{appVerInfo.version || APP_META.version}</strong>

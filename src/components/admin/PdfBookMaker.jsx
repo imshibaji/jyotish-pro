@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import AiThinkingPanel from '../ai/AiThinkingPanel';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { cleanParams } from '../../api/client';
 import { translateText, localizeName } from '../../utils/i18n';
 import { useApp } from '../../context/AppContext';
@@ -6,6 +7,21 @@ import { useI18n } from '../../context/I18nContext';
 import { MUTED, RASHI_EN, RASHI_BN } from '../../utils/constants';
 import { VARGAS, buildVargaData } from '../../utils/varga';
 import { trackUsage } from '../../utils/deviceTracker';
+import { loadAiConfig, sendAiChatRequest } from '../../utils/aiProviders';
+import {
+  clearGeneratedPdfBook,
+  finishPdfJob,
+  getPdfJobSignal,
+  getPdfJobState,
+  isPdfJobCancelled,
+  pausePdfJob,
+  resumePdfJob,
+  startPdfJobSession,
+  stopPdfJob,
+  subscribePdfJob,
+  updatePdfJob,
+  waitIfPdfJobPausedOrStopped,
+} from '../../utils/pdfJobStore';
 
 const STORAGE_KEY = 'jyotish.pdfBookSettings.v1';
 
@@ -226,14 +242,21 @@ const BOOK_TEXT = {
   },
 };
 
+const PDF_AI_CACHE_KEY = 'jyotish.pdfAiCache.v1';
+const PDF_AI_SELECTION_KEY = 'jyotish.pdfAiSelection.v1';
+const PDF_HISTORY_KEY = 'jyotish.pdfBookHistory.v1';
+
 const DEFAULT_SECTIONS = {
   introCover: true,
   toc: true,
   profile: true,
   charts: true,
+  rashis12: true,
   housesPlanets: true,
+  planetsInHouses: true,
   yogasRemedies: true,
   nakshatra: true,
+  nakshatraPada: true,
   dasha: true,
   askTopics: true,
   kp: true,
@@ -241,6 +264,146 @@ const DEFAULT_SECTIONS = {
   transit: true,
   closingContact: true,
 };
+
+const BOOK_TEMPLATES = [
+  {
+    id: 'full_life',
+    icon: '📖',
+    title: {
+      bn: 'সম্পূর্ণ জীবন ও কুণ্ডলী মহাগ্রন্থ',
+      hi: 'संपूर्ण जीवन एवं कुंडली महाग्रंथ',
+      en: 'Complete Life & Kundali Encyclopedia',
+    },
+    desc: {
+      bn: 'সকল মডিউলসহ জন্ম থেকে ভবিষ্যৎ পূর্ণাঙ্গ জীবন বিচার।',
+      hi: 'सभी मॉड्यूल के साथ जन्म से भविष्य तक संपूर्ण विश्लेषण।',
+      en: 'All modules included for full life analysis.',
+    },
+    focusPrompt: 'Cover the complete life journey across personality, family, education, career, wealth, marriage, health, timing windows, and remedies.',
+    sections: { ...DEFAULT_SECTIONS },
+  },
+  {
+    id: 'business',
+    icon: '💼',
+    title: {
+      bn: 'ব্যবসা, ক্যারিয়ার ও ধনযোগ গাইড',
+      hi: 'व्यापार, करियर एवं धनयोग गाइड',
+      en: 'Business, Career & Wealth Guide',
+    },
+    desc: {
+      bn: 'ব্যবসার ধরন, অংশীদারিত্ব, লাভ-ক্ষতির সময় ও অর্থনৈতিক উন্নতি।',
+      hi: 'व्यापार का प्रकार, साझेदारी, लाभ-हानि का समय और आर्थिक उन्नति।',
+      en: 'Business niches, partnerships, profit/loss timing & financial growth.',
+    },
+    focusPrompt: 'Focus deeply on business suitability, job vs entrepreneurship, partnerships, cash flow, investment risk, career peaks, financial setbacks, and practical business/wealth remedies.',
+    sections: {
+      introCover: true, toc: true, profile: true, charts: true,
+      rashis12: false, housesPlanets: true, planetsInHouses: true, yogasRemedies: true,
+      nakshatra: false, nakshatraPada: false, dasha: true, askTopics: true,
+      kp: true, numerology: true, transit: true, closingContact: true,
+    },
+  },
+  {
+    id: 'marriage',
+    icon: '💍',
+    title: {
+      bn: 'বিবাহ, সম্পর্ক ও ম্যাচমেকিং গাইড',
+      hi: 'विवाह, संबंध एवं मैचमेकिंग गाइड',
+      en: 'Marriage, Love & Compatibility Guide',
+    },
+    desc: {
+      bn: 'বিবাহের সময়, জীবনসঙ্গীর প্রকৃতি, দাম্পত্য শান্তি ও প্রতিকার।',
+      hi: 'विवाह का समय, जीवनसाथी का स्वभाव, दांपत्य सुख एवं उपाय।',
+      en: 'Marriage timing, spouse traits, relationship harmony & remedies.',
+    },
+    focusPrompt: 'Focus deeply on marriage timing, arranged vs love marriage, spouse nature, 7th house/Venus/Jupiter/KP significators, emotional compatibility, family harmony, and relationship remedies.',
+    sections: {
+      introCover: true, toc: true, profile: true, charts: true,
+      rashis12: true, housesPlanets: false, planetsInHouses: true, yogasRemedies: true,
+      nakshatra: true, nakshatraPada: true, dasha: true, askTopics: true,
+      kp: true, numerology: false, transit: true, closingContact: true,
+    },
+  },
+  {
+    id: 'yearly',
+    icon: '📅',
+    title: {
+      bn: '১ বছরের বিস্তারিত ভবিষ্যৎবাণী',
+      hi: '1 वर्ष का विस्तृत वार्षिक भविष्यफल',
+      en: '1-Year Detailed Annual Forecast',
+    },
+    desc: {
+      bn: 'আগামী ১২ মাসের মাসভিত্তিক ভালো-মন্দ সময়, গোচর ও সতর্কতা।',
+      hi: 'आगामी 12 महीनों का माह-वार शुभ-अशुभ समय, गोचर और सावधानी।',
+      en: 'Month-by-month 12-month forecast, transits, dasha & cautions.',
+    },
+    focusPrompt: 'Focus strictly on the upcoming 12-month period with month-by-month opportunities, caution windows, major planetary transits, dasha shifts, finances, relationships, and timely action steps.',
+    sections: {
+      introCover: true, toc: true, profile: true, charts: true,
+      rashis12: false, housesPlanets: false, planetsInHouses: false, yogasRemedies: true,
+      nakshatra: false, nakshatraPada: false, dasha: true, askTopics: true,
+      kp: false, numerology: true, transit: true, closingContact: true,
+    },
+  },
+  {
+    id: 'education',
+    icon: '🎓',
+    title: {
+      bn: 'শিক্ষা, উচ্চশিক্ষা ও বিদ্যাযোগ গাইড',
+      hi: 'शिक्षा, उच्च शिक्षा एवं विद्यायोग गाइड',
+      en: 'Education, Exams & Skill Path Guide',
+    },
+    desc: {
+      bn: 'পড়াশোনার বিষয় নির্বাচন, প্রতিযোগিতামূলক পরীক্ষা ও বিদেশ যাত্রা।',
+      hi: 'विषय चयन, प्रतियोगी परीक्षाएं एवं विदेश अध्ययन योग।',
+      en: 'Best academic streams, competitive exams, focus & foreign study.',
+    },
+    focusPrompt: 'Focus deeply on academic strengths, suitable subjects/degrees, concentration habits, competitive exam timing, higher education/foreign study prospects, and student-friendly remedies.',
+    sections: {
+      introCover: true, toc: true, profile: true, charts: true,
+      rashis12: false, housesPlanets: true, planetsInHouses: true, yogasRemedies: true,
+      nakshatra: true, nakshatraPada: true, dasha: true, askTopics: false,
+      kp: false, numerology: true, transit: false, closingContact: true,
+    },
+  },
+  {
+    id: 'health_remedy',
+    icon: '🩺',
+    title: {
+      bn: 'স্বাস্থ্য, মানসিক শান্তি ও প্রতিকার গাইড',
+      hi: 'स्वास्थ्य, मानसिक शांति एवं उपाय गाइड',
+      en: 'Health, Wellbeing & Remedies Guide',
+    },
+    desc: {
+      bn: 'শারীরিক প্রবণতা, মানসিক চাপ নিয়ন্ত্রণ, সতর্ক সময় ও শাস্ত্রীয় প্রতিকার।',
+      hi: 'शारीरिक प्रवृत्ति, मानसिक संतुलन, सावधानी का समय एवं उपाय।',
+      en: 'Health tendencies, stress management, caution periods & remedies.',
+    },
+    focusPrompt: 'Focus on constitutional vitality, stress/mental peace, preventive wellness routines, sensitive dasha/transit phases, and safe classical remedies without making medical diagnoses.',
+    sections: {
+      introCover: true, toc: true, profile: true, charts: true,
+      rashis12: true, housesPlanets: false, planetsInHouses: true, yogasRemedies: true,
+      nakshatra: true, nakshatraPada: false, dasha: true, askTopics: false,
+      kp: false, numerology: false, transit: true, closingContact: true,
+    },
+  },
+  {
+    id: 'custom',
+    icon: '⚙️',
+    title: {
+      bn: 'কাস্টম বুক (নিজে নির্বাচন)',
+      hi: 'कस्टम बुक (स्वयं चुनें)',
+      en: 'Custom Book (Manual Selection)',
+    },
+    desc: {
+      bn: 'নিচের চেকবক্স থেকে নিজের মতো মডিউল বেছে নিন।',
+      hi: 'नीचे दिए गए चेकबॉक्स से अपने अनुसार मॉड्यूल चुनें।',
+      en: 'Pick any combination of modules below.',
+    },
+    focusPrompt: 'Adapt naturally to whichever astrology modules and chapters are selected for this customized book edition.',
+    sections: null,
+  },
+];
 
 const DEFAULT_BRANDING = {
   astrologerName: 'শিবাজী দেবনাথ',
@@ -408,6 +571,8 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
   const { life, pred, ask, kp, numero, params, profileSnapshot, kpSettings, maskName, profiles, compute } = useApp();
 
   const [bookLang, setBookLang] = useState(lang || 'bn');
+  const [bookType, setBookType] = useState('full_life');
+  const [tokenOptEnabled, setTokenOptEnabled] = useState(true);
   const [sections, setSections] = useState(DEFAULT_SECTIONS);
   const [branding, setBranding] = useState(() => {
     try {
@@ -419,12 +584,294 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
   });
   const [savingBrand, setSavingBrand] = useState(false);
   const [notice, setNotice] = useState('');
-  const [busyPdf, setBusyPdf] = useState(false);
+  const initialJob = getPdfJobState();
+  const [busyPdf, setBusyPdf] = useState(initialJob.status === 'running' || initialJob.status === 'paused');
+  const [pausedPdf, setPausedPdf] = useState(initialJob.status === 'paused');
+  const [generatedBook, setGeneratedBook] = useState(initialJob.generatedBook || null);
+  const pdfCancelRef = useRef(false);
+  const pdfAbortRef = useRef(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [activeView, setActiveView] = useState('builder'); // 'builder' | 'library'
+  const [librarySearch, setLibrarySearch] = useState('');
+  const [loadingLibrary, setLoadingLibrary] = useState(false);
+  const [previewBookModal, setPreviewBookModal] = useState(null); // { book, html }
+  const [loadingBookId, setLoadingBookId] = useState('');
   const [liveRules, setLiveRules] = useState([]);
   const [selectedProfileId, setSelectedProfileId] = useState('');
   const [profileQuery, setProfileQuery] = useState('');
   const [quickBirth, setQuickBirth] = useState({ name: '', date: '1995-03-14', time: '06:30:00', place: 'Kolkata', gender: 'male' });
+  const [aiRewriteEnabled, setAiRewriteEnabled] = useState(true);
+  const [aiCfgSnapshot, setAiCfgSnapshot] = useState(() => loadAiConfig());
+  const [selectedAiProviderId, setSelectedAiProviderId] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PDF_AI_SELECTION_KEY) || '{}');
+      const cfg0 = loadAiConfig();
+      if (saved.providerId && cfg0.providers.some((p) => p.id === saved.providerId)) {
+        return saved.providerId;
+      }
+      return cfg0.activeProviderId || cfg0.providers[0]?.id || '';
+    } catch {
+      const cfg0 = loadAiConfig();
+      return cfg0.activeProviderId || cfg0.providers[0]?.id || '';
+    }
+  });
+  const [selectedAiModel, setSelectedAiModel] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PDF_AI_SELECTION_KEY) || '{}');
+      const cfg0 = loadAiConfig();
+      const targetProv =
+        cfg0.providers.find((p) => p.id === (saved.providerId || cfg0.activeProviderId)) ||
+        cfg0.providers[0];
+      return saved.model || targetProv?.model || '';
+    } catch {
+      const cfg0 = loadAiConfig();
+      const targetProv = cfg0.providers.find((p) => p.id === cfg0.activeProviderId) || cfg0.providers[0];
+      return targetProv?.model || '';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        PDF_AI_SELECTION_KEY,
+        JSON.stringify({ providerId: selectedAiProviderId, model: selectedAiModel })
+      );
+    } catch {}
+  }, [selectedAiProviderId, selectedAiModel]);
+  const [aiDepth, setAiDepth] = useState('detailed'); // 'standard' | 'detailed' | 'encyclopedia'
+  const [aiProgress, setAiProgress] = useState('');
+  const [aiProgressPct, setAiProgressPct] = useState(initialJob.progressPct || 0);
+
+  useEffect(() => {
+    return subscribePdfJob((job) => {
+      setBusyPdf(job.status === 'running' || job.status === 'paused');
+      setPausedPdf(job.status === 'paused');
+      if (job.progressText !== undefined) setAiProgress(job.progressText);
+      if (typeof job.progressPct === 'number') setAiProgressPct(job.progressPct);
+      if (job.streamText !== undefined) setAiStreamText(job.streamText);
+      if (job.cacheStats) setAiCacheStats(job.cacheStats);
+      if (Array.isArray(job.thinkingSteps) && job.thinkingSteps.length) setPdfThinkingSteps(job.thinkingSteps);
+      if (job.thinkingStart) setPdfThinkingStart(job.thinkingStart);
+      if (job.generatedBook !== undefined) setGeneratedBook(job.generatedBook);
+      if (job.notice) setNotice(job.notice);
+    });
+  }, []);
+  const [aiStreamText, setAiStreamText] = useState('');
+  const [pdfThinkingSteps, setPdfThinkingSteps] = useState([]);
+  const [pdfThinkingStart, setPdfThinkingStart] = useState(null);
+  const [aiCacheStats, setAiCacheStats] = useState({ hits: 0, generated: 0, savedTokens: 0 });
+  const [aiChaptersCache, setAiChaptersCache] = useState(null);
+
+  const readPdfAiCache = () => {
+    try {
+      return JSON.parse(localStorage.getItem(PDF_AI_CACHE_KEY) || '{}') || {};
+    } catch {
+      return {};
+    }
+  };
+  const writePdfAiCache = (cacheObj) => {
+    try {
+      const keys = Object.keys(cacheObj);
+      if (keys.length > 250) {
+        keys
+          .sort((a, b) => (cacheObj[a]?.ts || 0) - (cacheObj[b]?.ts || 0))
+          .slice(0, keys.length - 250)
+          .forEach((k) => delete cacheObj[k]);
+      }
+      localStorage.setItem(PDF_AI_CACHE_KEY, JSON.stringify(cacheObj));
+    } catch {}
+  };
+  const clearPdfAiCache = () => {
+    try { localStorage.removeItem(PDF_AI_CACHE_KEY); } catch {}
+    setAiCacheStats({ hits: 0, generated: 0, savedTokens: 0 });
+    setAiStreamText('');
+    setNotice(tr('PDF AI ক্যাশ পরিষ্কার করা হয়েছে ✓'));
+  };
+
+  const [pdfHistory, setPdfHistory] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PDF_HISTORY_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const loadLibraryFromDb = async () => {
+    if (!adminToken) return;
+    setLoadingLibrary(true);
+    try {
+      const res = await fetch('/api/admin/pdf-books', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const j = await res.json();
+        if (j && j.success && Array.isArray(j.books)) {
+          setPdfHistory((prev) => {
+            const dbIds = new Set(j.books.map((b) => b.id));
+            const localOnly = (Array.isArray(prev) ? prev : []).filter((b) => !dbIds.has(b.id) && b.html);
+            const merged = [...j.books, ...localOnly];
+            try {
+              const pruned = merged.map((item, idx) => (idx < 3 ? item : { ...item, html: '' }));
+              localStorage.setItem(PDF_HISTORY_KEY, JSON.stringify(pruned));
+            } catch {}
+            return merged;
+          });
+        }
+      }
+    } catch {} finally {
+      setLoadingLibrary(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLibraryFromDb();
+  }, [adminToken]);
+
+  const resolveBookHtml = async (item) => {
+    if (item?.html) return item.html;
+    if (!adminToken || !item?.id) return '';
+    setLoadingBookId(item.id);
+    try {
+      const res = await fetch(`/api/admin/pdf-books/${encodeURIComponent(item.id)}`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const j = await res.json();
+        if (j && j.success && j.book?.html) {
+          return j.book.html;
+        }
+      }
+    } catch {} finally {
+      setLoadingBookId('');
+    }
+    return '';
+  };
+
+  const savePdfToHistory = (entry) => {
+    if (adminToken) {
+      fetch('/api/admin/pdf-books', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(entry),
+      })
+        .then((r) => r.json())
+        .then((j) => {
+          if (j && j.success && j.book) {
+            setPdfHistory((prev) => {
+              const list = Array.isArray(prev) ? prev : [];
+              const rest = list.filter((x) => x.id !== j.book.id);
+              return [{ ...j.book, html: entry.html }, ...rest];
+            });
+          }
+        })
+        .catch(() => {});
+    }
+    try {
+      setPdfHistory((prev) => {
+        const list = Array.isArray(prev) ? prev : [];
+        const next = [{ ...entry, hasHtml: Boolean(entry.html), sizeBytes: entry.html ? entry.html.length : 0 }, ...list.filter((x) => x.id !== entry.id)];
+        try {
+          const pruned = next.slice(0, 40).map((item, idx) => (idx < 3 ? item : { ...item, html: '' }));
+          localStorage.setItem(PDF_HISTORY_KEY, JSON.stringify(pruned));
+        } catch {}
+        return next;
+      });
+    } catch {}
+  };
+
+  const previewHistoryPdf = async (item) => {
+    const html = await resolveBookHtml(item);
+    if (!html) {
+      setNotice(tr('এই পুরোনো বইটির সম্পূর্ণ ফাইল খুঁজে পাওয়া যায়নি — অনুগ্রহ করে পুনরায় তৈরি করুন।'));
+      return;
+    }
+    setPreviewBookModal({ book: item, html });
+  };
+
+  const openHistoryPdf = async (item) => {
+    const html = await resolveBookHtml(item);
+    if (!html) {
+      setNotice(tr('এই পুরোনো বইটির সম্পূর্ণ ফাইল খুঁজে পাওয়া যায়নি — অনুগ্রহ করে পুনরায় তৈরি করুন।'));
+      return;
+    }
+    const w = window.open('', '_blank', 'width=960,height=1050');
+    if (w) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 400);
+    } else {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(item.nativeName || 'kundali').replace(/[^a-z0-9-_\u0980-\u09FF\u0900-\u097F]/gi, '_')}-${item.bookLang}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  };
+
+  const downloadHistoryHtmlFile = async (item) => {
+    const html = await resolveBookHtml(item);
+    if (!html) {
+      setNotice(tr('এই পুরোনো বইটির সম্পূর্ণ ফাইল খুঁজে পাওয়া যায়নি — অনুগ্রহ করে পুনরায় তৈরি করুন।'));
+      return;
+    }
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(item.nativeName || 'kundali').replace(/[^a-z0-9-_\u0980-\u09FF\u0900-\u097F]/gi, '_')}-${item.bookLang || 'bn'}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const shareHistoryPdf = async (item) => {
+    const summary = `${item.bookTitle} — ${item.nativeName} (${String(item.bookLang || 'bn').toUpperCase()}, ~${item.estimatedPages} ${tr('পেজ')}) · ${new Date(item.createdAt).toLocaleString()}`;
+    try {
+      const html = await resolveBookHtml(item);
+      if (html && navigator.canShare) {
+        const file = new File([html], `${(item.nativeName || 'kundali').replace(/\s+/g, '_')}-${item.bookLang}.html`, { type: 'text/html' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: item.bookTitle, text: summary, files: [file] });
+          return;
+        }
+      }
+      if (navigator.share) {
+        await navigator.share({ title: item.bookTitle, text: summary, url: window.location.href });
+        return;
+      }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(`${summary}\n${window.location.href}`);
+      setNotice(tr('বইয়ের বিবরণ ও লিংক কপি হয়েছে ✓'));
+    } catch {
+      setNotice(summary);
+    }
+  };
+
+  const deleteHistoryPdf = async (id) => {
+    if (adminToken) {
+      try {
+        await fetch(`/api/admin/pdf-books/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+      } catch {}
+    }
+    setPdfHistory((prev) => {
+      const next = (Array.isArray(prev) ? prev : []).filter((x) => x.id !== id);
+      try { localStorage.setItem(PDF_HISTORY_KEY, JSON.stringify(next.map((item, idx) => (idx < 3 ? item : { ...item, html: '' })))); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     fetch('/api/prediction-rules')
@@ -847,10 +1294,621 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       });
     }
 
+    if (sections.rashis12 && Array.isArray(lifeData.planets)) {
+      const rashiRows = (RASHI_EN || []).map((rEn, idx) => {
+        const rBn = (RASHI_BN && RASHI_BN[idx]) || rEn;
+        const occ = (lifeData.planets || []).filter((p) => String(p.rashi || '').toLowerCase() === rEn.toLowerCase());
+        const rRule = (rulesList || []).find((r) => r.category === 'rashi' && String(r.ruleKey || '').toLowerCase().includes(rEn.toLowerCase()));
+        const rText = rRule ? getRuleVal(rRule, 'good', targetLang) || getRuleVal(rRule, 'moderate', targetLang) || getRuleVal(rRule, 'summary', targetLang) : '';
+        return `<div class="sub-card"><strong>${idx + 1}. ${esc(tx(targetLang === 'en' ? rEn : rBn))}</strong>${occ.length ? ` <span style="font-size:10.5px;color:#7c5003;">(${esc(occ.map((p) => tx(p.planet)).join(', '))})</span>` : ''}${rText ? `<p>${esc(rText)}</p>` : `<p>${occ.length ? esc(occ.map((p) => `${tx(p.planet)} (H${p.house})`).join(' · ')) : esc(targetLang === 'bn' ? 'কোনো গ্রহ নেই (রাশি অধিপতির দ্বারা প্রভাবিত)' : targetLang === 'hi' ? 'कोई ग्रह स्थित नहीं (राशि स्वामी द्वारा प्रभावित)' : 'Unoccupied (governed by sign lord)')}</p>`}</div>`;
+      }).join('');
+      const rTitle = targetLang === 'bn' ? 'অধ্যায়: ১২টি রাশির অবস্থান ও ফলাফল' : targetLang === 'hi' ? 'अध्याय: 12 राशियों की स्थिति एवं फल' : 'Chapter: 12 Rashis (Zodiac Signs) Analysis';
+      chapters.push({ title: rTitle, html: rashiRows });
+    }
+
+    if (sections.planetsInHouses && Array.isArray(lifeData.planets)) {
+      const pTitle = targetLang === 'bn' ? 'অধ্যায়: ৯ গ্রহের ১২ ঘরের প্লেসমেন্ট ও বিস্তারিত বিচার' : targetLang === 'hi' ? 'अध्याय: 9 ग्रहों का 12 भावों में प्रभाव एवं विश्लेषण' : 'Chapter: 9 Planets Placed in 12 Houses';
+      const pHtml = lifeData.planets
+        .filter((p) => p.planet && p.planet !== 'Lagna')
+        .map((p) => {
+          const pRule = (rulesList || []).find((r) => r.category === 'planet_house' && String(r.ruleKey || '').toLowerCase().includes(String(p.planet).toLowerCase()) && String(r.ruleKey || '').includes(String(p.house)));
+          const good = pRule ? getRuleVal(pRule, 'good', targetLang) : '';
+          const bad = pRule ? getRuleVal(pRule, 'bad', targetLang) : '';
+          return `<div class="sub-card"><strong>${esc(tx(p.planet))} → ${esc(L.house)} ${p.house} (${esc(tx(p.rashi))}${p.nakshatra ? ` · ${esc(tx(p.nakshatra))}${p.pada ? ` P${p.pada}` : ''}` : ''})</strong>${good ? `<p><b>${esc(L.goodLabel)}:</b> ${esc(good)}</p>` : ''}${bad ? `<p><b>${esc(L.badLabel)}:</b> ${esc(bad)}</p>` : ''}</div>`;
+        }).join('');
+      if (pHtml) chapters.push({ title: pTitle, html: pHtml });
+    }
+
+    if (sections.nakshatraPada && Array.isArray(lifeData.planets)) {
+      const npTitle = targetLang === 'bn' ? 'অধ্যায়: নক্ষত্রের ৪ পাদ (Pada 1–4) বিস্তারিত ফল' : targetLang === 'hi' ? 'अध्याय: नक्षत्र के 4 पद (Pada 1–4) विस्तृत फल' : 'Chapter: Nakshatra 4-Pada (Quarter) Analysis';
+      const npHtml = lifeData.planets
+        .filter((p) => p.nakshatra)
+        .map((p) => {
+          const nRule = (rulesList || []).find((r) => r.category === 'nakshatra' && String(r.ruleKey || '').toLowerCase().includes(String(p.nakshatra).toLowerCase()));
+          const pKey = String(p.pada || '1');
+          const pd = nRule?.data?.padas?.[pKey] || null;
+          const pGood = pd ? ((targetLang !== 'en' && pd.i18n?.[targetLang]?.good) || pd.good || '') : '';
+          const pMod = pd ? ((targetLang !== 'en' && pd.i18n?.[targetLang]?.moderate) || pd.moderate || '') : '';
+          const pBad = pd ? ((targetLang !== 'en' && pd.i18n?.[targetLang]?.bad) || pd.bad || '') : '';
+          return `<div class="sub-card"><strong>${esc(tx(p.planet))} · ${esc(tx(p.nakshatra))} (${esc(L.pada)} ${pKey})</strong>${pd?.navamsha ? ` <span style="font-size:10.5px;color:#7c5003;">[${esc(pd.navamsha)} · ${esc(pd.syllable || '')} · ${esc(pd.purushartha || '')}]</span>` : ''}${pGood ? `<p><b>${esc(L.goodLabel)}:</b> ${esc(pGood)}</p>` : ''}${pMod ? `<p><b>${esc(L.modLabel)}:</b> ${esc(pMod)}</p>` : ''}${pBad ? `<p><b>${esc(L.badLabel)}:</b> ${esc(pBad)}</p>` : ''}</div>`;
+        }).join('');
+      if (npHtml) chapters.push({ title: npTitle, html: npHtml });
+    }
+
     return chapters;
   };
 
-  const buildBookHtml = (lifeData, predData, askData, kpData, numData, rulesList, targetLang) => {
+
+  const stripHtmlToText = (html) =>
+    String(html || '')
+      .replace(/<svg[\s\S]*?<\/svg>/gi, ' [Chart/Diagram] ')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 3500);
+
+  const sanitizeAiProse = (raw, targetLang = 'bn') => {
+    let s = String(raw || '').replace(/\r\n?/g, '\n');
+    // Remove accidental AI/provider labels if leaked
+    s = s.replace(/\bCUSTOM\s+OPENAI[- ]COMPATIBLE\b/gi, '').replace(/\(Cached\)/gi, '');
+    // Normalize common corrupt mixed-script tokens seen in LLM output
+    if (targetLang === 'bn') {
+      const tokenFixes = [
+        [/মEDITAশন/gi, 'মেডিটেশন'],
+        [/মeditation/gi, 'মেডিটেশন'],
+        [/হesitate/gi, 'দ্বিধা'],
+        [/গuru/gi, 'গুরু'],
+        [/জupiter/gi, 'বৃহস্পতি'],
+        [/চitra/gi, 'চিত্রা'],
+        [/চilies/gi, 'মরিচ'],
+        [/মell(?:us|ow)/gi, 'মৃদু'],
+        [/\u09a3/g, 'ণ'],
+        [/\u0dc3|\u0dab/g, 'ণ'],
+        [/সাধা+রণ/g, 'সাধারণ'],
+        [/([\u09be-\u09cc])\1+/g, '$1'],
+      ];
+      for (const [re, rep] of tokenFixes) s = s.replace(re, rep);
+    }
+    // Strip LLM self-correction / thinking chatter
+    s = s
+      .replace(/^\s*(?:\*\s*)?(?:সংশোধন|পুনর্বিবেচনা|নোট|Correction|Wait|Let me correct)\s*:[^\n]*$/gim, '')
+      .replace(/\s*\*?সংশোধন\s*:[^\n।]*[।.]?/g, '')
+      .replace(/অপেক্ষা করুন\s*[,।:]?/g, '')
+      .replace(/দুঃছ/g, 'দুঃখ');
+
+    // Ensure inline markdown headings start on their own line (e.g., "অধ্যায়: ... #### বিভাগ ১/৪: ...")
+    s = s.replace(/([^\n#])\s+(#{2,6}\s+)/g, '$1\n\n$2');
+    s = s.replace(/^(#{1,6}\s+[^\n#]+?)\s+(#{2,6}\s+)/gm, '$1\n\n$2');
+
+    // Deduplicate repetition loops and identical consecutive sentences line by line (preserving table separator rows)
+    const isSepRow = (ln) => /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/.test(ln.trim());
+    const cleanLines = [];
+    const seenRecentBullets = new Set();
+    for (const rawLine of s.split('\n')) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) {
+        seenRecentBullets.clear();
+        cleanLines.push('');
+        continue;
+      }
+      if (isSepRow(trimmed)) {
+        seenRecentBullets.clear();
+        cleanLines.push(trimmed);
+        continue;
+      }
+      // Collapse degenerate quoted-word or bare-word repetition loops (3+ consecutive repeats -> 1)
+      let line = trimmed.replace(/(['"“”‘’]?[^\s'"“”‘’,;।.!?|]{2,24}['"“”‘’]?)(?:[\s,;]+\1){2,}/gu, '$1');
+      // Collapse short 2-4 word phrase repetition loops (3+ repeats -> 1)
+      line = line.replace(/((?:[^\s।.!?|\n]+[\s]+){1,3}[^\s।.!?|\n]+)(?:[\s,;]+\1){2,}/gu, '$1');
+      // Deduplicate identical bullet lines in the same block
+      if (/^[-*+•]\s+/.test(line)) {
+        const key = line.replace(/^[-*+•]\s+/, '').replace(/\s+/g, ' ').toLowerCase();
+        if (seenRecentBullets.has(key)) continue;
+        seenRecentBullets.add(key);
+        cleanLines.push(line);
+        continue;
+      }
+      seenRecentBullets.clear();
+      // Deduplicate identical consecutive sentences within a paragraph
+      const parts = line.split(/(?<=[।?!.])\s+/);
+      const deduped = [];
+      let prevNorm = '';
+      for (const part of parts) {
+        const norm = part.trim().replace(/\s+/g, ' ').toLowerCase();
+        if (!norm) continue;
+        if (norm === prevNorm) continue;
+        prevNorm = norm;
+        deduped.push(part.trim());
+      }
+      cleanLines.push(deduped.join(' '));
+    }
+
+    return cleanLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  };
+
+  const highlightAstroTerms = (html, targetLang = 'bn') => {
+    let out = html;
+    // Highlight label prefixes inside paragraphs/list items (skip existing tags)
+    const labelMap = targetLang === 'bn'
+      ? [
+          ['lbl-warn', /(^|>|\s)(সতর্কতা|প্রতিকূল|ঝুঁকি|বাধা|নেতিবাচক)\s*:/g],
+          ['lbl-good', /(^|>|\s)(শুভ\s*সময়|শুভ\s*সময়|শুভ|ইতিবাচক|অনুকূল|সুযোগ)\s*:/g],
+          ['lbl-action', /(^|>|\s)(করণীয়|করণীয়|প্রতিকার|উপায়|উপায়|পরামর্শ|নির্দেশনা)\s*:/g],
+        ]
+      : targetLang === 'hi'
+      ? [
+          ['lbl-warn', /(^|>|\s)(सावधानी|प्रतिकूल|जोखिम|बाधा)\s*:/g],
+          ['lbl-good', /(^|>|\s)(शुभ\s*समय|शुभ|सकारात्मक|अनुकूल|अवसर)\s*:/g],
+          ['lbl-action', /(^|>|\s)(उपाय|कर्तव्य|सलाह|निर्देश|सुझाव)\s*:/g],
+        ]
+      : [
+          ['lbl-warn', /(^|>|\s)(Caution|Warning|Risks?|Challenges?)\s*:/gi],
+          ['lbl-good', /(^|>|\s)(Favorable|Positive|Opportunities|Good\s*Period)\s*:/gi],
+          ['lbl-action', /(^|>|\s)(Remedy|Remedies|Action\s*Plan|Guidance|Advice)\s*:/gi],
+        ];
+    for (const [cls, re] of labelMap) {
+      out = out.replace(re, `$1<span class="${cls}">$2:</span>`);
+    }
+    // Highlight key Yoga / Rajyoga / Dasha phrases gently outside HTML tags
+    const parts = out.split(/(<[^>]+>)/g);
+    const yogaRe = targetLang === 'bn'
+      ? /(নীচভঙ্গ\s+রাজযোগ|বিপরীত\s+রাজযোগ|গজকেশরী\s+যোগ|পঞ্চ\s+মহাপুরুষ\s+যোগ|কালসর্প\s+যোগ|ধন\s+যোগ|রাজযোগ|বুধাদিত্য\s+যোগ|লক্ষ্মী\s+যোগ|অনফা\s+যোগ|সুনফা\s+যোগ|হংস\s+যোগ|রুচক\s+যোগ|ভদ্র\s+যোগ|মালব্য\s+যোগ|শশ\s+যোগ)/g
+      : targetLang === 'hi'
+      ? /(नीचभंग\s+राजयोग|विपरीत\s+राजयोग|गजकेसरी\s+योग|पंच\s+महापुरुष\s+योग|कालसर्प\s+योग|धन\s+योग|राजयोग|बुधादित्य\s+योग|लक्ष्मी\s+योग)/g
+      : /\b(Neecha\s+Bhanga\s+Rajyoga|Vipareeta\s+Rajyoga|Gajakesari\s+Yoga|Panch\s+Mahapurusha\s+Yoga|Kaal\s+Sarp\s+Yoga|Dhana\s+Yoga|Rajyoga|Budhaditya\s+Yoga|Lakshmi\s+Yoga)\b/gi;
+    const dashaRe = targetLang === 'bn'
+      ? /(মহাদশা|অন্তর্দশা|প্রত্যন্তরদশা|সাড়ে\s*সাতি|সাড়ে\s*সাতি|ধাইয়া|ধাইয়া|শনি\s*গোচর)/g
+      : targetLang === 'hi'
+      ? /(महादशा|अंतर्दशा|प्रत्यंतरदशा|साढ़े\s*साती|ढैया|शनि\s*गोचर)/g
+      : /\b(Mahadasha|Antardasha|Pratyantardasha|Sade\s+Sati|Dhaiya)\b/gi;
+    return parts
+      .map((seg, idx) => {
+        if (idx % 2 === 1) return seg;
+        return seg
+          .replace(yogaRe, '<mark class="hl-yoga">$1</mark>')
+          .replace(dashaRe, '<mark class="hl-dasha">$1</mark>');
+      })
+      .join('');
+  };
+
+  const formatInlineMd = (text, targetLang = 'bn') => {
+    let h = String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    // Inline code first so markers inside backticks stay literal
+    const codeSlots = [];
+    h = h.replace(/`([^`\n]+)`/g, (_, c) => {
+      const idx = codeSlots.push(`<code class="md-code">${c}</code>`) - 1;
+      return `\u0000CODE${idx}\u0000`;
+    });
+    // Safe Markdown links [label](https://...)
+    h = h.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="md-link">$1</a>');
+    // Bold + Italic (***text***)
+    h = h.replace(/\*\*\*([\s\S]+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    // Bold (**text** and __text__) — allow multiline spans inside a paragraph
+    h = h.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/__([\s\S]+?)__/g, '<strong>$1</strong>');
+    // Strikethrough (~~text~~)
+    h = h.replace(/~~([\s\S]+?)~~/g, '<del>$1</del>');
+    // Italic (*text* and _text_)
+    h = h.replace(/(?<!\*)\*([^\s*](?:[\s\S]*?[^\s*])?)\*(?!\*)/g, '<em>$1</em>');
+    h = h.replace(/(?<!\w)_([^\s_](?:[^\n_]*?[^\s_])?)_(?!\w)/g, '<em>$1</em>');
+    // Remove leftover stray unpaired markdown markers
+    h = h.replace(/\*\*/g, '').replace(/~~/g, '').replace(/^#+\s*/, '');
+    h = highlightAstroTerms(h, targetLang);
+    h = h.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeSlots[Number(i)] || '');
+    return h;
+  };
+
+  const aiTextToHtml = (raw, targetLang = 'bn') => {
+    const cleaned = sanitizeAiProse(raw, targetLang);
+    if (!cleaned) return '';
+    const lines = cleaned.split('\n');
+    const out = [];
+    let i = 0;
+
+    const isTableSep = (line) => /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/.test(line.trim());
+    const parseTableRow = (line) =>
+      line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+
+    while (i < lines.length) {
+      const trimmed = lines[i].trim();
+      if (!trimmed) { i += 1; continue; }
+
+      // Horizontal rule
+      if (/^([-*_])\1{2,}$/.test(trimmed)) {
+        out.push('<hr class="book-hr" />');
+        i += 1;
+        continue;
+      }
+
+      // Fenced code block (``` ... ```)
+      if (/^```/.test(trimmed)) {
+        const codeLines = [];
+        i += 1;
+        while (i < lines.length && !/^```/.test(lines[i].trim())) {
+          codeLines.push(lines[i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        out.push(`<pre class="md-pre"><code>${codeLines.join('\n')}</code></pre>`);
+        continue;
+      }
+
+      // Headings (# through ######, including accidentally bold-wrapped **#### Title**)
+      const hCandidate = trimmed.replace(/^\*\*(#{1,6}\s+.+?)\*\*$/, '$1');
+      const hMatch = hCandidate.match(/^(#{1,6})\s+(.+)$/);
+      if (hMatch) {
+        const lvl = hMatch[1].length;
+        const hText = formatInlineMd(hMatch[2].replace(/\s*#+$/, ''), targetLang);
+        if (lvl <= 2) out.push(`<h3>${hText}</h3>`);
+        else if (lvl === 3) out.push(`<h4>${hText}</h4>`);
+        else out.push(`<h5 class="sub-h">${hText}</h5>`);
+        i += 1;
+        continue;
+      }
+
+      // Markdown table
+      if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        const headers = parseTableRow(trimmed);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim().includes('|') && !/^\s*$/.test(lines[i])) {
+          bodyRows.push(parseTableRow(lines[i]));
+          i += 1;
+        }
+        out.push(
+          `<table class="book-table"><thead><tr>${headers.map((c) => `<th>${formatInlineMd(c, targetLang)}</th>`).join('')}</tr></thead><tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${formatInlineMd(c, targetLang)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+        );
+        continue;
+      }
+
+      // Blockquote
+      if (/^>\s+/.test(trimmed)) {
+        const qLines = [];
+        while (i < lines.length && /^>\s+/.test(lines[i].trim())) {
+          qLines.push(formatInlineMd(lines[i].trim().replace(/^>\s+/, ''), targetLang));
+          i += 1;
+        }
+        out.push(`<blockquote class="book-quote">${qLines.join('<br/>')}</blockquote>`);
+        continue;
+      }
+
+      // Unordered list
+      if (/^[-*+•]\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^[-*+•]\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatInlineMd(lines[i].trim().replace(/^[-*+•]\s+/, ''), targetLang)}</li>`);
+          i += 1;
+        }
+        out.push(`<ul>${items.join('')}</ul>`);
+        continue;
+      }
+
+      // Ordered list (English or Bengali digits)
+      if (/^(?:\d+|[০-৯]+)[.)]\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^(?:\d+|[০-৯]+)[.)]\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatInlineMd(lines[i].trim().replace(/^(?:\d+|[০-৯]+)[.)]\s+/, ''), targetLang)}</li>`);
+          i += 1;
+        }
+        out.push(`<ol>${items.join('')}</ol>`);
+        continue;
+      }
+
+      // Paragraph (accumulate consecutive plain lines, then format inline so multiline **bold**/*italic* work)
+      const pLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() !== '' &&
+        !/^(```|#{1,6}\s+|\*\*#{1,6}\s+|[-*+•]\s+|(?:\d+|[০-৯]+)[.)]\s+|>\s+|([-*_])\1{2,}$)/.test(lines[i].trim()) &&
+        !(lines[i].trim().includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1]))
+      ) {
+        pLines.push(lines[i].trim());
+        i += 1;
+      }
+      if (pLines.length) {
+        const joined = formatInlineMd(pLines.join('\n'), targetLang).replace(/\n/g, '<br/>');
+        out.push(`<p>${joined}</p>`);
+      }
+    }
+
+    return out.join('\n');
+  };
+
+  const getDepthPartPlan = (depth, targetLang) => {
+    const pick = (bn, hi, en) => (targetLang === 'bn' ? bn : targetLang === 'hi' ? hi : en);
+    if (depth === 'encyclopedia') {
+      return {
+        targetRange: pick('২০০–৫০০ পেজ', '200–500 पेज', '200–500 pages'),
+        wordTarget: '950-1350 words',
+        parts: [
+          {
+            key: 'p1',
+            title: pick('তাত্ত্বিক ভিত্তি ও মূল জ্যোতিষ ব্যাখ্যা', 'सैद्धांतिक आधार एवं मूल ज्योतिष व्याख्या', 'Foundational Principles & Core Chart Interpretation'),
+            focus: 'Write an in-depth classical Vedic, KP, and Numerology explanation of the core placements, strengths, weaknesses, and fundamental life themes for this chapter.',
+          },
+          {
+            key: 'p2',
+            title: pick('গ্রহ, রাশি, ভাব ও নক্ষত্র পদের সূক্ষ্ম বিচার', 'ग्रह, राशि, भाव एवं नक्षत्र पद का सूक्ष्म विश्लेषण', 'Deep Planet, Sign, House & Nakshatra Pada Analysis'),
+            focus: 'Examine every relevant planet, zodiac sign, house lordship, aspect, conjunction, and Nakshatra Pada nuance connected to this chapter with clear examples.',
+          },
+          {
+            key: 'p3',
+            title: pick('শুভ সময়, সুযোগ ও বিকাশের কালখণ্ড', 'शुभ समय, अवसर एवं उन्नति के कालखंड', 'Favorable Windows, Breakthroughs & Growth Periods'),
+            focus: 'Detail all golden/favorable timing windows, dasha-antardasha influences, transit triggers, and concrete steps to maximize upcoming opportunities.',
+          },
+          {
+            key: 'p4',
+            title: pick('সতর্কতা, বাধা ও প্রতিকূল সময়ের বিশ্লেষণ', 'सावधानी, चुनौतियाँ एवं प्रतिकूल समय का विश्लेषण', 'Challenging Phases, Risks & Caution Periods'),
+            focus: 'Honesty and empathy: analyze difficult periods, potential setbacks, delays, emotional pressures, and how to navigate them wisely without fear.',
+          },
+          {
+            key: 'p5',
+            title: pick('কর্ম, অর্থ, পরিবার ও স্বাস্থ্যে বাস্তব প্রভাব', 'करियर, धन, परिवार एवं स्वास्थ्य पर व्यावहारिक प्रभाव', 'Real-World Impact on Career, Wealth, Family & Health'),
+            focus: 'Translate the astrological indications into practical real-life scenarios covering profession, finances, relationships, domestic harmony, and physical/mental wellbeing.',
+          },
+          {
+            key: 'p6',
+            title: pick('ব্যক্তিত্ব, মানসিক গঠন ও দীর্ঘমেয়াদী জীবনপথ', 'व्यक्तित्व, मानसिक संरचना एवं दीर्घकालिक जीवन पथ', 'Mindset, Character Evolution & Long-Term Life Trajectory'),
+            focus: 'Discuss deeper psychological tendencies, decision-making habits, karmic lessons, and how this chapter shapes the next 10 to 20 years of life.',
+          },
+          {
+            key: 'p7',
+            title: pick('শাস্ত্রীয় প্রতিকার, করণীয় ও দৈনন্দিন নির্দেশিকা', 'शास्त्रीय उपाय, कर्तव्य एवं दैनिक मार्गदर्शन', 'Classical Remedies, Action Plan & Daily Guidance'),
+            focus: 'Provide structured practical remedies, behavioral disciplines, charity/mantra guidance, auspicious routines, and a concise actionable checklist.',
+          },
+        ],
+      };
+    }
+    if (depth === 'detailed') {
+      return {
+        targetRange: pick('৮০–২০০ পেজ', '80–200 पेज', '80–200 pages'),
+        wordTarget: '850-1200 words',
+        parts: [
+          {
+            key: 'p1',
+            title: pick('মূল জ্যোতিষ ভিত্তি ও বিস্তারিত ব্যাখ্যা', 'मूल ज्योतिष आधार एवं विस्तृत व्याख्या', 'Core Foundations & Detailed Interpretation'),
+            focus: 'Provide a rich, thorough Vedic, KP, and Numerology interpretation of this chapter, explaining the relevant planets, houses, signs, and Nakshatra Padas.',
+          },
+          {
+            key: 'p2',
+            title: pick('শুভ ও প্রতিকূল সময়কাল এবং দশা-গোচর বিচার', 'शुभ-अशुभ समय एवं दशा-गोचर विश्लेषण', 'Good & Caution Periods with Dasha-Transit Timing'),
+            focus: 'Break down favorable growth windows versus challenging/caution periods based on active dasha and transits, with clear practical timing advice.',
+          },
+          {
+            key: 'p3',
+            title: pick('কর্ম, অর্থ, সম্পর্ক ও স্বাস্থ্যে বাস্তব প্রভাব', 'करियर, धन, संबंध एवं स्वास्थ्य पर व्यावहारिक प्रभाव', 'Practical Impact on Career, Wealth, Relationships & Health'),
+            focus: 'Connect this chapter directly to real-world decisions across career, financial growth, family harmony, education, and wellbeing.',
+          },
+          {
+            key: 'p4',
+            title: pick('করণীয়, সতর্কতা ও শাস্ত্রীয় প্রতিকার', 'कर्तव्य, सावधानी एवं शास्त्रीय उपाय', 'Actionable Guidance, Precautions & Classical Remedies'),
+            focus: 'Conclude with clear dos and don’ts, mindset guidance, and authentic traditional remedies suitable for this chapter.',
+          },
+        ],
+      };
+    }
+    return {
+      targetRange: pick('৩০–৬০ পেজ', '30–60 पेज', '30–60 pages'),
+      wordTarget: '750-1000 words',
+      parts: [
+        {
+          key: 'p1',
+          title: pick('সম্পূর্ণ বিশ্লেষণ ও জীবন নির্দেশিকা', 'संपूर्ण विश्लेषण एवं जीवन मार्गदर्शन', 'Complete Interpretation & Life Guidance'),
+          focus: 'Write a cohesive, readable chapter covering core planetary indications, favorable periods, caution periods, practical life impact, and remedies.',
+        },
+      ],
+    };
+  };
+
+  const enrichChaptersWithAi = async (chapters, lifeData, predData, kpData, numData, targetLang, depth, traceRef = null, cancelRef = null, abortSignal = null) => {
+    const cfg = loadAiConfig();
+    const baseProv =
+      cfg.providers.find((p) => p.id === selectedAiProviderId) ||
+      cfg.providers.find((p) => p.id === cfg.activeProviderId) ||
+      cfg.providers[0];
+    const prov = baseProv ? { ...baseProv, model: (selectedAiModel || baseProv.model || '').trim() } : null;
+    const hasAi = Boolean(prov && prov.baseUrl && (prov.preset === 'ollama' || prov.apiKey));
+    if (!hasAi) return { chapters, usedAi: false, reason: 'no_ai_key' };
+
+    const langLabel = targetLang === 'bn' ? 'Bengali (বাংলা)' : targetLang === 'hi' ? 'Hindi (हिन्दी)' : 'English';
+    const sectionHeaderLabel =
+      targetLang === 'bn'
+        ? 'গভীর বিশ্লেষণ ও পূর্ণাঙ্গ বিবরণ'
+        : targetLang === 'hi'
+        ? 'गहन विश्लेषण एवं विस्तृत व्याख्या'
+        : 'Deep Analysis & Complete Interpretation';
+
+    const plan = getDepthPartPlan(depth, targetLang);
+    const totalTasks = chapters.length * plan.parts.length;
+    let completedTasks = 0;
+    let totalWrittenWords = 0;
+
+    const m = lifeData?.meta || {};
+    const chartBrief = {
+      native: maskName(profileSnapshot?.name, 'Native'),
+      birth: m.birthLocal || profileSnapshot?.date || '',
+      lagna: m.lagna || '',
+      moonRashi: m.moonRashi || '',
+      currentDasha: lifeData?.currentDasha
+        ? `${lifeData.currentDasha.mahadasha?.lord || ''} / ${lifeData.currentDasha.antardasha?.lord || ''}`
+        : '',
+      planets: (lifeData?.planets || []).slice(0, 9).map((p) => `${p.planet} in ${p.rashi} (H${p.house}, ${p.nakshatra || ''}${p.pada ? ` P${p.pada}` : ''})`),
+    };
+
+    const cache = readPdfAiCache();
+    const chartSig = `${maskName(profileSnapshot?.name, 'native')}_${profileSnapshot?.date || ''}_${profileSnapshot?.time || ''}_${m.lagna || ''}`;
+    let hits = 0;
+    let generated = 0;
+    let savedTokens = 0;
+    const enriched = [];
+
+    setAiProgressPct(2);
+    setAiCacheStats({ hits: 0, generated: 0, savedTokens: 0 });
+    setAiStreamText('');
+    const pushTrace = (step) => {
+      if (!traceRef) return;
+      const idx = traceRef.findIndex((s) => s.id === step.id);
+      if (idx !== -1) traceRef[idx] = { ...traceRef[idx], ...step };
+      else traceRef.push(step);
+      const snap = traceRef.map((s) => ({ ...s }));
+      setPdfThinkingSteps(snap);
+      updatePdfJob({ thinkingSteps: snap });
+    };
+
+    for (let i = 0; i < chapters.length; i += 1) {
+      const keepGoingCh = await waitIfPdfJobPausedOrStopped();
+      if (!keepGoingCh || isPdfJobCancelled() || cancelRef?.current) {
+        return { chapters: enriched, usedAi: true, cancelled: true, provider: prov.name, hits, generated, savedTokens, totalParts: totalTasks, totalWords: totalWrittenWords };
+      }
+      const ch = chapters[i];
+      const activeTpl = BOOK_TEMPLATES.find((t) => t.id === bookType) || BOOK_TEMPLATES[0];
+      const tplFocus = activeTpl?.focusPrompt || '';
+      const rawChText = stripHtmlToText(ch.html);
+      const chapterDataText = tokenOptEnabled ? rawChText.slice(0, 1400) : rawChText;
+      const donePartTitles = [];
+      const partHtmlBlocks = [];
+      let chapterTokens = 0;
+      let chapterCachedCount = 0;
+      let chapterLiveCount = 0;
+      let chapterErrors = 0;
+
+      for (let pIdx = 0; pIdx < plan.parts.length; pIdx += 1) {
+        const keepGoingPt = await waitIfPdfJobPausedOrStopped();
+        if (!keepGoingPt || isPdfJobCancelled() || cancelRef?.current) {
+          return { chapters: enriched, usedAi: true, cancelled: true, provider: prov.name, hits, generated, savedTokens, totalParts: totalTasks, totalWords: totalWrittenWords };
+        }
+        const part = plan.parts[pIdx];
+        const partCacheKey = `${chartSig}__${bookType}__${targetLang}__${depth}__${prov.model || 'default'}__${ch.title}__${part.key}`;
+        const cached = cache[partCacheKey];
+        const estPagesNow = Math.max(i + 2, Math.round(totalWrittenWords / 340) + Math.ceil((i + 1) * 1.1));
+
+        if (cached && cached.content) {
+          hits += 1;
+          chapterCachedCount += 1;
+          const cTok = Number(cached.tokens || 0);
+          savedTokens += cTok;
+          chapterTokens += cTok;
+          totalWrittenWords += String(cached.content).split(/\s+/).filter(Boolean).length;
+          completedTasks += 1;
+          const pct = Math.round((completedTasks / totalTasks) * 100);
+          const cStats = { hits, generated, savedTokens };
+          const cProgText = `⚡ ${tr('ক্যাশ থেকে নেওয়া হয়েছে')} (${i + 1}/${chapters.length} · ${tr('পর্ব')} ${pIdx + 1}/${plan.parts.length} · ~${estPagesNow} ${tr('পেজ')}): ${ch.title}`;
+          setAiCacheStats(cStats);
+          setAiProgress(cProgText);
+          setAiProgressPct(pct);
+          updatePdfJob({ cacheStats: cStats, progressText: cProgText, progressPct: pct });
+          setAiStreamText(`[CACHE HIT · 0 tok · ~${estPagesNow} pages]\n${ch.title} — ${part.title}\n\n${String(cached.content).slice(0, 550)}…`);
+          pushTrace({
+            id: `ch-${i}`,
+            title: `${i + 1}/${chapters.length} · ${ch.title}`,
+            detail: `${tr('পর্ব')} ${pIdx + 1}/${plan.parts.length}: ${part.title} · ~${estPagesNow} ${tr('পেজ')}`,
+            module: 'AI Cache',
+            status: 'active',
+            meta: `${completedTasks}/${totalTasks} parts`,
+          });
+          donePartTitles.push(part.title);
+          partHtmlBlocks.push(
+            `<div class="book-part"><div class="book-part-title">${esc(part.title)}</div>${aiTextToHtml(cached.content, targetLang)}</div>`
+          );
+          continue;
+        }
+
+        const lProgText = `✍️ ${tr('বিস্তারিত অধ্যায় লেখা হচ্ছে')} (${i + 1}/${chapters.length} · ${tr('পর্ব')} ${pIdx + 1}/${plan.parts.length} · ~${estPagesNow} ${tr('পেজ')}): ${ch.title}`;
+        const lPct = Math.max(4, Math.round((completedTasks / totalTasks) * 100));
+        setAiProgress(lProgText);
+        setAiProgressPct(lPct);
+        updatePdfJob({ progressText: lProgText, progressPct: lPct });
+        pushTrace({
+          id: `ch-${i}`,
+          title: `${i + 1}/${chapters.length} · ${ch.title}`,
+          detail: `${tr('পর্ব')} ${pIdx + 1}/${plan.parts.length}: ${part.title} (${plan.wordTarget})`,
+          module: prov.model || prov.name || 'Engine',
+          status: 'active',
+          meta: `${completedTasks}/${totalTasks} parts`,
+        });
+
+        const compactChart = tokenOptEnabled
+          ? `Lagna:${chartBrief.lagna}|Moon:${chartBrief.moonRashi}|Dasha:${chartBrief.currentDasha}|P:${chartBrief.planets.join(';')}`
+          : JSON.stringify(chartBrief);
+        const sysPrompt = `Author a published A4 printed astrology book (${plan.targetRange}) strictly in pure ${langLabel}. Book theme: ${activeTpl.title.en}. Focus: ${tplFocus} Use flawless ${langLabel} grammar, exact spelling, proper matra/conjuncts (never mix Latin/other-script letters inside ${langLabel} words, never invent broken spellings). Put every Markdown heading (### or ####) on its own line with blank lines before and after; never glue # symbols onto sentences. Use clean bullet points (-) and numbered lists (1.) for actions/remedies, and proper Markdown tables when comparing periods (${plan.wordTarget}). STRICT RULES: Never repeat any word, phrase, or sentence consecutively. Never include self-correction notes ("সংশোধন:", "অপেক্ষা করুন", "Wait"). Never mention AI, models, prompts, APIs, or caches.`;
+        const userPrompt = `Ch: ${ch.title} | Sec ${pIdx + 1}/${plan.parts.length}: ${part.title}
+Task: ${part.focus}${donePartTitles.length ? ` | Already covered (do not repeat): ${donePartTitles.join(', ')}` : ''}
+Chart: ${compactChart}
+Data: ${chapterDataText}`;
+
+        try {
+          const res = await sendAiChatRequest(prov, [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: userPrompt },
+          ], { feature: 'pdf-book', label: `${ch.title} (${part.key})`, signal: getPdfJobSignal() || abortSignal });
+          if (isPdfJobCancelled() || cancelRef?.current || res?.aborted) {
+            return { chapters: enriched, usedAi: true, cancelled: true, provider: prov.name, hits, generated, savedTokens, totalParts: totalTasks, totalWords: totalWrittenWords };
+          }
+
+          if (res && res.ok && res.content) {
+            generated += 1;
+            chapterLiveCount += 1;
+            const cleanContent = sanitizeAiProse(res.content, targetLang);
+            const usedTok = Number(res.usageSummary?.totalTokens || Math.ceil(cleanContent.length / 3));
+            chapterTokens += usedTok;
+            totalWrittenWords += cleanContent.split(/\s+/).filter(Boolean).length;
+            cache[partCacheKey] = { content: cleanContent, tokens: usedTok, ts: Date.now() };
+            writePdfAiCache(cache);
+            const dStats = { hits, generated, savedTokens };
+            const nextEstPages = Math.max(i + 2, Math.round(totalWrittenWords / 340) + Math.ceil((i + 1) * 1.1));
+            const dStream = `[PART ${pIdx + 1}/${plan.parts.length} · ${usedTok} tok · ~${nextEstPages} pages]\n${ch.title} — ${part.title}\n\n${cleanContent.slice(0, 600)}…`;
+            setAiCacheStats(dStats);
+            setAiStreamText(dStream);
+            updatePdfJob({ cacheStats: dStats, streamText: dStream });
+            donePartTitles.push(part.title);
+            partHtmlBlocks.push(
+              `<div class="book-part"><div class="book-part-title">${esc(part.title)}</div>${aiTextToHtml(cleanContent, targetLang)}</div>`
+            );
+          } else {
+            chapterErrors += 1;
+          }
+        } catch {
+          chapterErrors += 1;
+        }
+        completedTasks += 1;
+        setAiProgressPct(Math.round((completedTasks / totalTasks) * 100));
+      }
+
+      if (partHtmlBlocks.length > 0) {
+        const finalStatus = chapterLiveCount === 0 && chapterCachedCount > 0 ? 'cached' : 'done';
+        pushTrace({
+          id: `ch-${i}`,
+          title: `${i + 1}/${chapters.length} · ${ch.title}`,
+          detail: `${partHtmlBlocks.length}/${plan.parts.length} ${tr('টি পর্ব সম্পন্ন')} · ${tr('পূর্ণাঙ্গ অধ্যায় প্রস্তুত')}`,
+          module: finalStatus === 'cached' ? 'AI Cache' : (prov.model || 'Engine'),
+          status: finalStatus,
+          meta: `${chapterTokens} tok`,
+        });
+        enriched.push({
+          ...ch,
+          html: `<div class="ai-narrative-box"><div class="ai-badge">${esc(sectionHeaderLabel)}</div>${partHtmlBlocks.join('\n')}</div>\n${ch.html}`,
+        });
+      } else {
+        pushTrace({
+          id: `ch-${i}`,
+          title: `${i + 1}/${chapters.length} · ${ch.title}`,
+          detail: chapterErrors > 0 ? tr('সংযোগ ত্রুটি, স্ট্যান্ডার্ড রুল টেক্সট রাখা হয়েছে') : tr('স্ট্যান্ডার্ড রুল টেক্সট রাখা হয়েছে'),
+          module: 'Fallback',
+          status: 'error',
+        });
+        enriched.push(ch);
+      }
+    }
+    return { chapters: enriched, usedAi: true, provider: prov.name, hits, generated, savedTokens, totalParts: totalTasks, totalWords: totalWrittenWords };
+  };
+
+  const buildBookHtml = (lifeData, predData, askData, kpData, numData, rulesList, targetLang, overrideChapters = null) => {
     const tx = (s) => {
       if (s === null || s === undefined || s === '') return '';
       const str = String(s);
@@ -860,14 +1918,17 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
     };
     const L = BOOK_TEXT[targetLang] || BOOK_TEXT.bn;
     const m = lifeData?.meta || {};
-    const bTitle = pickBrand(branding, 'bookTitleI18n', 'bookTitle', targetLang);
+    const activeTpl = BOOK_TEMPLATES.find((t) => t.id === bookType) || BOOK_TEMPLATES[0];
+    const bTitle = bookType === 'full_life' || bookType === 'custom'
+      ? pickBrand(branding, 'bookTitleI18n', 'bookTitle', targetLang)
+      : (activeTpl.title[targetLang] || activeTpl.title.bn);
     const bSub = pickBrand(branding, 'bookSubtitleI18n', 'bookSubtitle', targetLang);
     const bAstro = pickBrand(branding, 'astrologerNameI18n', 'astrologerName', targetLang);
     const bSpec = pickBrand(branding, 'specialtyI18n', 'specialty', targetLang);
     const bAddr = pickBrand(branding, 'addressI18n', 'address', targetLang);
     const bIntro = pickBrand(branding, 'introNoteI18n', 'introNote', targetLang);
     const nativeName = maskName(profileSnapshot?.name, targetLang === 'en' ? 'Native' : targetLang === 'hi' ? 'जातक' : 'জাতক');
-    const chapters = composeBookChapters(lifeData, predData, askData, kpData, numData, rulesList, targetLang);
+    const chapters = overrideChapters || composeBookChapters(lifeData, predData, askData, kpData, numData, rulesList, targetLang);
 
     return `<!doctype html>
 <html lang="${esc(targetLang)}">
@@ -875,8 +1936,40 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
 <meta charset="utf-8" />
 <title>${esc(bTitle)} - ${esc(nativeName)}</title>
 <style>
-  @page { size: A4; margin: 15mm 14mm 16mm 14mm; }
-  body { font-family: "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif; color: #2b1c04; background: #fff; margin: 0; padding: 0; line-height: 1.5; }
+  @page {
+    size: A4 portrait;
+    margin: 20mm 18mm 22mm 18mm;
+    @bottom-center {
+      content: "Page " counter(page) " / " counter(pages);
+      font-size: 9pt;
+      color: #7c5003;
+    }
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { font-family: "Noto Sans Bengali", "Noto Serif Bengali", "Noto Sans Devanagari", Georgia, system-ui, sans-serif; color: #2b1c04; background: #fff; margin: 0; padding: 0; line-height: 1.72; font-size: 11pt; }
+  .ai-narrative-box { border: 1px solid #e2ca8f; border-left: 4px solid #b87e0c; border-radius: 8px; padding: 16px 20px; margin: 12px 0 20px; background: #fffdf7; page-break-inside: auto; }
+  .ai-badge { font-size: 12.5pt; font-weight: 800; color: #7c5003; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1.5px solid #d9bd78; letter-spacing: 0; text-transform: none; }
+  .book-part { margin: 14px 0 18px; page-break-inside: auto; }
+  .book-part-title { font-size: 12pt; font-weight: 700; color: #6b4508; background: #fbf3de; border-left: 3px solid #b87e0c; padding: 5px 10px; border-radius: 4px; margin: 14px 0 8px; page-break-after: avoid; }
+  .ai-narrative-box h3 { font-size: 12pt; color: #7c5003; margin: 14px 0 6px; page-break-after: avoid; }
+  .ai-narrative-box h4 { font-size: 11pt; color: #422006; margin: 10px 0 4px; page-break-after: avoid; }
+  .ai-narrative-box p { margin: 8px 0; font-size: 11pt; line-height: 1.74; text-align: justify; }
+  .ai-narrative-box h5.sub-h { font-size: 10.8pt; font-weight: 700; color: #5c3706; margin: 10px 0 4px; padding-left: 8px; border-left: 2.5px solid #d4a640; page-break-after: avoid; }
+  .ai-narrative-box ul, .ai-narrative-box ol { margin: 8px 0 10px; padding-left: 22px; font-size: 10.8pt; line-height: 1.68; }
+  .ai-narrative-box li { margin: 5px 0; }
+  .ai-narrative-box strong { color: #3d2204; font-weight: 700; }
+  .ai-narrative-box em { color: #5a3c12; font-style: italic; }
+  .ai-narrative-box .book-quote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid #c99a2e; background: #fcf6e6; color: #4a3108; font-size: 10.6pt; border-radius: 0 6px 6px 0; }
+  .ai-narrative-box .book-hr { border: none; border-top: 1px dashed #d9bd78; margin: 14px 0; }
+  .md-code { background: #f6eed9; color: #4a2a04; padding: 1px 5px; border-radius: 3px; font-size: 9.8pt; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .md-pre { background: #fcf6e6; border: 1px solid #e2ca8f; border-radius: 6px; padding: 10px 12px; overflow-x: auto; font-size: 9.5pt; line-height: 1.5; margin: 10px 0; white-space: pre-wrap; }
+  .md-link { color: #92400e; text-decoration: underline; }
+  .ai-narrative-box del { color: #7f1d1d; text-decoration: line-through; }
+  mark.hl-yoga { background: #fef3c7; color: #5b3102; padding: 1px 5px; border-radius: 3px; border-bottom: 1.5px solid #d97706; font-weight: 600; }
+  mark.hl-dasha { background: #e0f2fe; color: #0c4a6e; padding: 1px 5px; border-radius: 3px; border-bottom: 1.5px solid #0284c7; font-weight: 600; }
+  .lbl-warn { display: inline-block; background: #fee2e2; color: #991b1b; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10.2pt; margin-right: 3px; }
+  .lbl-good { display: inline-block; background: #dcfce7; color: #166534; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10.2pt; margin-right: 3px; }
+  .lbl-action { display: inline-block; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10.2pt; margin-right: 3px; }
   .cover-page { border: 4px double #b87e0c; padding: 36px 28px; min-height: 250mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; page-break-after: always; background: linear-gradient(180deg, #fffdf6 0%, #f9efd6 100%); }
   .om { font-size: 22px; color: #946104; font-weight: 700; letter-spacing: 1px; }
   .book-title { font-size: 30px; font-weight: 800; color: #422006; margin: 18px 0 8px; }
@@ -956,7 +2049,31 @@ ${sections.closingContact ? `
 </html>`;
   };
 
-  const handleDownloadBookPdf = async () => {
+  const handleStopPdf = () => {
+    pdfCancelRef.current = true;
+    stopPdfJob(`⏹ ${tr('PDF বুক তৈরির প্রসেস থামানো হয়েছে। সম্পন্ন পর্বগুলো ক্যাশে সেভ আছে—সেটিংস বদলে আবার জেনারেট করতে পারেন।')}`);
+  };
+
+  const handlePausePdf = () => pausePdfJob();
+  const handleResumePdf = () => resumePdfJob();
+
+  const openBookPrintWindow = (html) => {
+    const w = window.open('', '_blank', 'width=960,height=1050');
+    if (w) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => {
+        w.print();
+      }, 500);
+      return true;
+    }
+    setNotice(tr('পপ-আপ ব্লকার বন্ধ করে পুনরায় চেষ্টা করুন।'));
+    return false;
+  };
+
+  const handleDownloadBookPdf = async (autoDownload = true) => {
     if (!life || !params) {
       const target = (profiles && (profiles.find((p) => p.id === selectedProfileId) || profiles[0])) || null;
       if (target) {
@@ -970,8 +2087,32 @@ ${sections.closingContact ? `
       setNotice(tr('নিচে থেকে সংরক্ষিত চার্ট বা জন্ম তারিখ-সময়-স্থান দিয়ে "চার্ট লোড করুন" চাপুন।'));
       return;
     }
+    pdfCancelRef.current = false;
+    const jobSignal = startPdfJobSession({
+      bookTitle: pickBrand(branding, 'bookTitleI18n', 'bookTitle', bookLang),
+      nativeName: maskName(profileSnapshot?.name, 'Native'),
+    });
+    pdfAbortRef.current = jobSignal ? { abort: () => stopPdfJob(), signal: jobSignal } : null;
     setBusyPdf(true);
+    setPausedPdf(false);
     setNotice('');
+    setPdfThinkingStart(Date.now());
+    const pdfTrace = [
+      {
+        id: 'fetch-data',
+        title: tr('চার্ট, প্রেডিকশন রুলস, KP ও নিউমেরোলজি ডেটা লোড'),
+        detail: tr('সকল সক্রিয় মডিউল থেকে জ্যোতিষ তথ্য সংগ্রহ করা হচ্ছে…'),
+        module: 'Data Engine',
+        status: 'active',
+      },
+    ];
+    setPdfThinkingSteps(pdfTrace.map((s) => ({ ...s })));
+    const updatePdfStep = (step) => {
+      const idx = pdfTrace.findIndex((s) => s.id === step.id);
+      if (idx !== -1) pdfTrace[idx] = { ...pdfTrace[idx], ...step };
+      else pdfTrace.push(step);
+      setPdfThinkingSteps(pdfTrace.map((s) => ({ ...s })));
+    };
     try {
       const [rulesRes, lifeRes, predRes, askRes, kpRes, numRes] = await Promise.all([
         fetch('/api/prediction-rules', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
@@ -989,37 +2130,104 @@ ${sections.closingContact ? `
       const rulesList = (rulesRes && rulesRes.success && Array.isArray(rulesRes.rules)) ? rulesRes.rules : liveRules;
       if (rulesList.length) setLiveRules(rulesList);
 
-      const html = buildBookHtml(lifeRes || life, predRes || pred, askRes || ask, kpRes || kp, numRes || numero, rulesList, bookLang);
-      const w = window.open('', '_blank', 'width=960,height=1050');
-      if (w) {
-        w.document.open();
-        w.document.write(html);
-        w.document.close();
-        w.focus();
-        setTimeout(() => {
-          w.print();
-        }, 500);
-        trackUsage({
-          eventType: 'pdf_generated',
-          feature: 'pdf_book',
-          viewType: 'pdf_book',
-          tabId: bookLang,
-          profileName: maskName(profileSnapshot?.name, 'Native'),
-          birthDate: profileSnapshot?.date || '',
-          birthTime: profileSnapshot?.time || '',
-          birthPlace: profileSnapshot?.place || '',
-          details: {
-            nativeName: maskName(profileSnapshot?.name, 'Native'),
-            bookLang,
-            bookTitle: pickBrand(branding, 'bookTitleI18n', 'bookTitle', bookLang),
-          },
-        });
-        setNotice(`${tr('সম্পূর্ণ PDF বুক তৈরি হয়েছে')} (${bookLang.toUpperCase()}) ✓`);
-      } else {
-        setNotice(tr('পপ-আপ ব্লকার বন্ধ করে পুনরায় চেষ্টা করুন।'));
+      updatePdfStep({
+        id: 'fetch-data',
+        status: 'done',
+        detail: `${rulesList.length} ${tr('টি রুলস')} · ${Array.isArray((lifeRes || life)?.planets) ? (lifeRes || life).planets.length : 0} ${tr('টি গ্রহ')} ${tr('লোড সম্পন্ন')}`,
+      });
+      updatePdfStep({
+        id: 'blueprint',
+        title: tr('বইয়ের অধ্যায় ব্লুপ্রিন্ট ও SVG চার্ট তৈরি'),
+        detail: tr('সক্রিয় চেকবক্স অনুযায়ী প্রতিটি অধ্যায় সাজানো হচ্ছে…'),
+        module: 'Blueprint',
+        status: 'active',
+      });
+      let finalChapters = composeBookChapters(lifeRes || life, predRes || pred, askRes || ask, kpRes || kp, numRes || numero, rulesList, bookLang);
+      updatePdfStep({
+        id: 'blueprint',
+        status: 'done',
+        meta: `${finalChapters.length} ch`,
+        detail: `${finalChapters.length}${tr('টি অধ্যায় প্রস্তুত')}`,
+      });
+      let aiMetaNote = '';
+      if (aiRewriteEnabled) {
+        const aiRes = await enrichChaptersWithAi(finalChapters, lifeRes || life, predRes || pred, kpRes || kp, numRes || numero, bookLang, aiDepth, pdfTrace, pdfCancelRef, pdfAbortRef.current?.signal);
+        if (aiRes?.cancelled || pdfCancelRef.current) {
+          return;
+        }
+        finalChapters = aiRes.chapters;
+        setAiChaptersCache(aiRes.usedAi ? aiRes.chapters : null);
+        aiMetaNote = aiRes.usedAi ? ` · AI: ${aiRes.provider}` : ` · ${tr('AI API কী সেট না থাকায় স্ট্যান্ডার্ড টেক্সট ব্যবহৃত হয়েছে')}`;
+      }
+      setAiProgress('');
+      updatePdfStep({
+        id: 'layout',
+        title: tr('A4 প্রিন্ট লেআউট ও PDF লাইব্রেরিতে সংরক্ষণ'),
+        detail: tr('সূচিপত্র, মার্জিন ও পেজ নম্বর যুক্ত করা হচ্ছে…'),
+        module: 'A4 Layout',
+        status: 'active',
+      });
+      if (pdfCancelRef.current) return;
+      const html = buildBookHtml(lifeRes || life, predRes || pred, askRes || ask, kpRes || kp, numRes || numero, rulesList, bookLang, finalChapters);
+      const plainLen = stripHtmlToText(html).length;
+      const plainWords = stripHtmlToText(html).split(/\s+/).filter(Boolean).length;
+      const estPages = Math.max(finalChapters.length + 2, Math.round(Math.max(plainLen / 1650, plainWords / 330)) + Math.ceil(finalChapters.length * 0.9));
+      const nativeLbl = maskName(profileSnapshot?.name, 'Native');
+      const bookTitleLbl = pickBrand(branding, 'bookTitleI18n', 'bookTitle', bookLang);
+      const bookMeta = {
+        id: `pdf-${Date.now()}`,
+        nativeName: nativeLbl,
+        bookTitle: bookTitleLbl,
+        bookLang,
+        chaptersCount: finalChapters.length,
+        estimatedPages: estPages,
+        bookType,
+        aiMode: aiRewriteEnabled ? aiDepth : 'standard-rules',
+        birthDate: profileSnapshot?.date || '',
+        birthTime: profileSnapshot?.time || '',
+        birthPlace: profileSnapshot?.place || '',
+        createdAt: new Date().toISOString(),
+        html,
+      };
+      setGeneratedBook(bookMeta);
+      savePdfToHistory(bookMeta);
+      updatePdfStep({
+        id: 'layout',
+        status: 'done',
+        detail: `${tr('PDF বুক প্রস্তুত ও হিস্ট্রিতে সংরক্ষিত')} (~${estPages} ${tr('পেজ')})`,
+      });
+      trackUsage({
+        eventType: 'pdf_generated',
+        feature: 'pdf_book',
+        viewType: 'pdf_book',
+        tabId: bookLang,
+        profileName: nativeLbl,
+        birthDate: profileSnapshot?.date || '',
+        birthTime: profileSnapshot?.time || '',
+        birthPlace: profileSnapshot?.place || '',
+        details: {
+          nativeName: nativeLbl,
+          bookLang,
+          bookTitle: bookTitleLbl,
+          estimatedPages: estPages,
+          chaptersCount: finalChapters.length,
+        },
+      });
+      const doneMsg = autoDownload
+        ? `${tr('সম্পূর্ণ PDF বুক তৈরি হয়েছে')} (~${estPages} ${tr('পেজ')} · ${bookLang.toUpperCase()}${aiMetaNote}) ✓`
+        : `✅ ${tr('PDF বুক জেনারেট সম্পন্ন!')} (~${estPages} ${tr('পেজ')}) — ${tr('এখন "PDF ডাউনলোড / প্রিন্ট করুন" বাটনে ক্লিক করুন।')}`;
+      finishPdfJob(bookMeta, doneMsg);
+      if (autoDownload) {
+        openBookPrintWindow(html);
       }
     } finally {
-      setBusyPdf(false);
+      const cur = getPdfJobState();
+      if (cur.status !== 'running' && cur.status !== 'paused') {
+        setBusyPdf(false);
+        setPausedPdf(false);
+        setAiProgress('');
+        if (cur.status !== 'completed') setAiProgressPct(0);
+      }
     }
   };
 
@@ -1063,17 +2271,240 @@ ${sections.closingContact ? `
           >
             {showPreview ? tr('প্রিভিউ বন্ধ করুন') : `👁 ${tr('বুক প্রিভিউ')}`}
           </button>
-          <button
-            type="button"
-            onClick={handleDownloadBookPdf}
-            disabled={busyPdf}
-            className="btn-primary px-4 py-1.5 text-xs"
-          >
-            {busyPdf ? tr('তৈরি হচ্ছে…') : `⬇ ${tr('PDF বুক ডাউনলোড করুন')} (${bookLang.toUpperCase()})`}
-          </button>
+          {busyPdf ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {pausedPdf ? (
+                <button
+                  type="button"
+                  onClick={handleResumePdf}
+                  className="rounded-lg border border-emerald-500 bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  ▶ {tr('চালু করুন (Resume)')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handlePausePdf}
+                  className="rounded-lg border border-amber-500 bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600"
+                >
+                  ⏸ {tr('পজ করুন')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleStopPdf}
+                className="rounded-lg border border-red-400 bg-red-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700"
+              >
+                ⏹ {tr('স্টপ করুন')}
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => handleDownloadBookPdf(false)}
+                className="rounded-lg border border-amber-500 bg-amber-100 px-3.5 py-1.5 text-xs font-bold text-amber-950 transition hover:bg-amber-200 dark:border-amber-600 dark:bg-amber-900/50 dark:text-amber-100 dark:hover:bg-amber-800/60"
+              >
+                ✨ {tr('PDF বুক জেনারেট করুন')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadBookPdf(true)}
+                className="btn-primary px-4 py-1.5 text-xs"
+              >
+                ⬇ {tr('জেনারেট ও ডাউনলোড')} ({bookLang.toUpperCase()})
+              </button>
+            </>
+          )}
         </div>
       </div>
 
+      {generatedBook && !busyPdf && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/70 bg-emerald-50/90 px-4 py-2.5 text-xs text-emerald-950 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-100">
+          <div className="font-semibold">
+            ✅ {tr('সর্বশেষ জেনারেট হওয়া PDF বুক প্রস্তুত')}: <strong>{generatedBook.nativeName}</strong> · ~{generatedBook.estimatedPages} {tr('পেজ')} ({generatedBook.chaptersCount} {tr('অধ্যায়')}, {String(generatedBook.bookLang || '').toUpperCase()})
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openBookPrintWindow(generatedBook.html)}
+              className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
+            >
+              ⬇ {tr('PDF ডাউনলোড / প্রিন্ট করুন')}
+            </button>
+            <button
+              type="button"
+              onClick={() => clearGeneratedPdfBook()}
+              className="rounded-lg border border-emerald-300 px-2.5 py-1 text-[11px] hover:bg-emerald-100 dark:border-emerald-700 dark:hover:bg-emerald-900/50"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TOP TABS: BUILDER vs SAVED BOOK LIBRARY */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#d9bd78]/60 pb-2 dark:border-amber-800/50">
+        <button
+          type="button"
+          onClick={() => setActiveView('builder')}
+          className={`tab px-4 py-1.5 text-xs font-bold ${activeView === 'builder' ? 'tab-active' : ''}`}
+        >
+          🛠️ {tr('PDF বুক মেকার')}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveView('library');
+            loadLibraryFromDb();
+          }}
+          className={`tab flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold ${activeView === 'library' ? 'tab-active' : ''}`}
+        >
+          <span>📚 {tr('তৈরি হওয়া বইয়ের তালিকা')}</span>
+          <span className="rounded-full bg-saffron-600 px-2 py-0.5 font-mono text-[10px] font-extrabold text-white dark:bg-amber-400 dark:text-stone-950">
+            {pdfHistory.length}
+          </span>
+        </button>
+      </div>
+
+      {activeView === 'library' ? (
+        <section className="space-y-3 rounded-2xl border border-[#d9bd78] bg-white/75 p-4 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#2b1c04] dark:text-amber-100">
+                📚 {tr('সংরক্ষিত PDF বুক লাইব্রেরি')} ({pdfHistory.length})
+              </h3>
+              <p className={`text-[11px] ${MUTED}`}>
+                {tr('সকল তৈরি হওয়া PDF বই ডেটাবেসে সংরক্ষিত থাকে — পুনরায় রিজেনারেট না করেই এখান থেকে সরাসরি প্রিভিউ, প্রিন্ট বা ডাউনলোড করুন।')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                className="input w-48 py-1 text-xs"
+                placeholder={tr('নাম বা বই খুঁজুন…')}
+                value={librarySearch}
+                onChange={(e) => setLibrarySearch(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={loadLibraryFromDb}
+                disabled={loadingLibrary}
+                className="btn-ghost px-3 py-1 text-xs font-bold"
+              >
+                {loadingLibrary ? tr('লোড হচ্ছে…') : `↻ ${tr('রিফ্রেশ')}`}
+              </button>
+            </div>
+          </div>
+
+          {notice && (
+            <div className="rounded-xl border border-emerald-400/60 bg-emerald-50/80 px-3 py-2 text-xs font-semibold text-emerald-900 dark:border-emerald-600/50 dark:bg-emerald-950/40 dark:text-emerald-200">
+              {notice}
+            </div>
+          )}
+
+          {(() => {
+            const q = librarySearch.trim().toLowerCase();
+            const filtered = pdfHistory.filter((item) => {
+              if (!q) return true;
+              return `${item.nativeName || ''} ${item.bookTitle || ''} ${item.bookLang || ''} ${item.bookType || ''}`.toLowerCase().includes(q);
+            });
+            if (filtered.length === 0) {
+              return (
+                <div className="rounded-xl border border-dashed border-[#d9bd78] p-8 text-center text-xs text-[#6e5525] dark:border-amber-800/50 dark:text-amber-200/75">
+                  {pdfHistory.length === 0
+                    ? tr('এখনো কোনো PDF বুক তৈরি করা হয়নি।')
+                    : tr('খোঁজার সাথে মিল পাওয়া যায়নি।')}
+                </div>
+              );
+            }
+            return (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-[#d9bd78]/40 text-xs dark:divide-amber-800/40">
+                  <thead>
+                    <tr>
+                      <th className="th">{tr('বই ও জাতকের নাম')}</th>
+                      <th className="th">{tr('ভাষা / মোড')}</th>
+                      <th className="th text-center">{tr('পেজ ও অধ্যায়')}</th>
+                      <th className="th">{tr('তৈরির সময়')}</th>
+                      <th className="th text-right">{tr('প্রিভিউ / ডাউনলোড')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#d9bd78]/25 dark:divide-amber-800/25">
+                    {filtered.map((item) => (
+                      <tr key={item.id}>
+                        <td className="td">
+                          <div className="font-bold text-[#2b1c04] dark:text-amber-100">{item.nativeName}</div>
+                          <div className={`text-[10px] ${MUTED}`}>
+                            {item.bookTitle}
+                            {item.sizeBytes ? ` · ${(item.sizeBytes / 1024).toFixed(0)} KB` : ''}
+                          </div>
+                        </td>
+                        <td className="td">
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                            {item.bookLang}
+                          </span>{' '}
+                          <span className={`text-[10px] ${MUTED}`}>{item.aiMode}</span>
+                        </td>
+                        <td className="td text-center font-semibold">
+                          ~{item.estimatedPages} {tr('পেজ')} ({item.chaptersCount})
+                        </td>
+                        <td className="td text-[11px]">
+                          {item.createdAt ? new Date(item.createdAt).toLocaleString() : '—'}
+                        </td>
+                        <td className="td space-x-1.5 whitespace-nowrap text-right">
+                          <button
+                            type="button"
+                            disabled={loadingBookId === item.id}
+                            onClick={() => previewHistoryPdf(item)}
+                            className="btn-ghost px-2.5 py-1 text-[10.5px] font-bold"
+                          >
+                            {loadingBookId === item.id ? '…' : `👁 ${tr('প্রিভিউ')}`}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={loadingBookId === item.id}
+                            onClick={() => openHistoryPdf(item)}
+                            className="btn-primary px-2.5 py-1 text-[10.5px]"
+                          >
+                            ⬇ {tr('প্রিন্ট / PDF')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={loadingBookId === item.id}
+                            onClick={() => downloadHistoryHtmlFile(item)}
+                            className="btn-ghost px-2 py-1 text-[10.5px]"
+                            title={tr('HTML ফাইল ডাউনলোড')}
+                          >
+                            💾
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => shareHistoryPdf(item)}
+                            className="btn-ghost px-2 py-1 text-[10.5px]"
+                            title={tr('শেয়ার')}
+                          >
+                            📤
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteHistoryPdf(item.id)}
+                            className="btn-ghost px-2 py-1 text-[10.5px] text-rose-600"
+                            title={tr('মুছুন')}
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
+        </section>
+      ) : (
+        <>
       <section className="rounded-xl border border-[#cfa954] bg-white/70 p-3 text-xs dark:border-amber-700/60 dark:bg-[#2a200a]/70">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-bold text-[#2b1c04] dark:text-amber-100">
@@ -1145,11 +2576,232 @@ ${sections.closingContact ? `
         )}
       </section>
 
+      {/* AI DEEP NARRATIVE REWRITE CONTROLS */}
+      <section className="rounded-xl border border-amber-400/70 bg-gradient-to-r from-amber-50/90 to-[#fbf5e6]/90 p-3 text-xs dark:border-amber-700/60 dark:from-[#2e220b]/90 dark:to-[#211907]/90">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <label className="flex cursor-pointer items-center gap-2 font-bold text-[#2b1c04] dark:text-amber-100">
+            <input
+              type="checkbox"
+              checked={aiRewriteEnabled}
+              onChange={(e) => setAiRewriteEnabled(e.target.checked)}
+            />
+            <span>✨ {tr('AI API দিয়ে সম্পূর্ণ বইয়ের টেক্সট রিরাইট ও গভীর বিশ্লেষণ (BN / HI / EN)')}</span>
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="input w-auto py-1 text-xs font-semibold"
+              value={aiDepth}
+              disabled={!aiRewriteEnabled}
+              onChange={(e) => setAiDepth(e.target.value)}
+            >
+              <option value="standard">{tr('স্ট্যান্ডার্ড সংস্করণ (~৩০–৬০ পেজ)')}</option>
+              <option value="detailed">{tr('বিস্তারিত সংস্করণ (~৮০–২০০ পেজ)')}</option>
+              <option value="encyclopedia">{tr('পূর্ণাঙ্গ মহাগ্রন্থ (~২০০–৫০০ পেজ)')}</option>
+            </select>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200">
+              A4 · {tr('প্রপার মার্জিন')}
+            </span>
+          </div>
+        </div>
+        {aiRewriteEnabled && (() => {
+          const allProvs = aiCfgSnapshot?.providers || [];
+          const currProv =
+            allProvs.find((p) => p.id === selectedAiProviderId) ||
+            allProvs.find((p) => p.id === aiCfgSnapshot?.activeProviderId) ||
+            allProvs[0];
+          const modelOpts = Array.from(
+            new Set([
+              ...(Array.isArray(currProv?.models) ? currProv.models : []),
+              currProv?.model || '',
+              selectedAiModel || '',
+            ].filter(Boolean))
+          );
+          return (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[#d9bd78]/70 bg-white/70 p-2 dark:border-amber-800/50 dark:bg-[#1a1305]/70">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <label className="text-[10.5px] font-bold text-[#4a3208] dark:text-amber-200">
+                  {tr('AI প্রোভাইডার')}:
+                </label>
+                <select
+                  className="input w-auto py-1 text-xs font-semibold"
+                  value={selectedAiProviderId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedAiProviderId(nextId);
+                    const nextProv = allProvs.find((p) => p.id === nextId);
+                    if (nextProv?.model) setSelectedAiModel(nextProv.model);
+                  }}
+                >
+                  {allProvs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}{p.apiKey || p.preset === 'ollama' ? '' : ` (${tr('কী নেই')})`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <label className="text-[10.5px] font-bold text-[#4a3208] dark:text-amber-200">
+                  {tr('AI মডেল')}:
+                </label>
+                <select
+                  className="input w-auto max-w-[220px] py-1 text-xs font-semibold"
+                  value={selectedAiModel}
+                  onChange={(e) => setSelectedAiModel(e.target.value)}
+                >
+                  {modelOpts.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  className="input w-36 py-1 text-xs"
+                  placeholder={tr('কাস্টম মডেল…')}
+                  value={selectedAiModel}
+                  onChange={(e) => setSelectedAiModel(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiCfgSnapshot(loadAiConfig())}
+                title={tr('প্রোভাইডার তালিকা রিফ্রেশ করুন')}
+                className="btn-ghost ml-auto px-2 py-1 text-[10.5px]"
+              >
+                ↻
+              </button>
+            </div>
+          );
+        })()}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className={MUTED}>
+            💾 {tr('টোকেন ক্যাশ')}: <strong>{aiCacheStats.hits}</strong> {tr('ক্যাশ হিট')} · <strong>{aiCacheStats.generated}</strong> {tr('নতুন তৈরি')}
+            {aiCacheStats.savedTokens > 0 ? ` · ${tr('সাশ্রয়')}: ~${aiCacheStats.savedTokens.toLocaleString()} tok` : ''}
+          </span>
+          <button type="button" onClick={clearPdfAiCache} className="btn-ghost px-2 py-0.5 text-[10px]">
+            🗑 {tr('AI ক্যাশ ক্লিয়ার')}
+          </button>
+        </div>
+        {(aiProgress || aiProgressPct > 0) && (
+          <div className="mt-2 space-y-1.5 rounded-lg border border-amber-300 bg-white/85 p-2.5 text-[11px] dark:border-amber-700/50 dark:bg-[#1a1305]">
+            <div className="flex items-center justify-between gap-2 font-bold text-saffron-800 dark:text-amber-300">
+              <span className="flex items-center gap-2 truncate">
+                <span className="inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
+                <span className="truncate">{aiProgress || tr('প্রস্তুত হচ্ছে…')}</span>
+              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="font-mono">{aiProgressPct}%</span>
+                {busyPdf && (
+                  <>
+                    {pausedPdf ? (
+                      <button
+                        type="button"
+                        onClick={handleResumePdf}
+                        className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+                      >
+                        ▶ {tr('চালু')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handlePausePdf}
+                        className="rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-amber-600"
+                      >
+                        ⏸ {tr('পজ')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleStopPdf}
+                      className="rounded bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-red-700"
+                    >
+                      ⏹ {tr('স্টপ')}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/70">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#b87e0c] to-emerald-500 transition-all duration-300"
+                style={{ width: `${Math.min(100, Math.max(2, aiProgressPct))}%` }}
+              />
+            </div>
+          </div>
+        )}
+        {(busyPdf || pdfThinkingSteps.length > 0) && (
+          <AiThinkingPanel
+            className="mt-2"
+            active={busyPdf}
+            defaultOpen={busyPdf}
+            startedAt={pdfThinkingStart}
+            progress={busyPdf ? (aiProgressPct > 0 ? aiProgressPct : null) : 100}
+            title={busyPdf ? tr('PDF AI থিঙ্কিং ও জেনারেশন চলছে…') : tr('সর্বশেষ PDF থিঙ্কিং প্রসেস ও ব্যবহৃত মডিউল')}
+            subtitle={aiProgress || tr('অধ্যায়ভিত্তিক বিশ্লেষণ, ক্যাশ ও A4 লেআউট লগ')}
+            steps={pdfThinkingSteps}
+          />
+        )}
+        {aiStreamText && (
+          <div className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-[#d9bd78]/60 bg-white/90 p-2.5 font-mono text-[10.5px] leading-relaxed text-[#2b1c04] dark:border-amber-800/40 dark:bg-[#161104] dark:text-amber-100">
+            {aiStreamText}
+          </div>
+        )}
+      </section>
+
       {notice && (
         <div className="rounded-xl border border-emerald-400/60 bg-emerald-50/80 px-3 py-2 text-xs font-semibold text-emerald-900 dark:border-emerald-600/50 dark:bg-emerald-950/40 dark:text-emerald-200">
           {notice}
         </div>
       )}
+
+      {/* 0. BOOK TYPE / TEMPLATE SELECTOR */}
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-[#2b1c04] dark:text-amber-100">
+            ০. {tr('পিডিএফ বইয়ের ধরন নির্বাচন করুন (টেমপ্লেট)')}
+          </h3>
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-400/70 bg-emerald-50/80 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+            <input
+              type="checkbox"
+              checked={tokenOptEnabled}
+              onChange={(e) => setTokenOptEnabled(e.target.checked)}
+            />
+            <span>⚡ {tr('টোকেন অপ্টিমাইজড মোড')}</span>
+          </label>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {BOOK_TEMPLATES.map((tpl) => {
+            const active = bookType === tpl.id;
+            const tTitle = tpl.title[bookLang] || tpl.title.bn;
+            const tDesc = tpl.desc[bookLang] || tpl.desc.bn;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => {
+                  setBookType(tpl.id);
+                  if (tpl.sections) setSections({ ...tpl.sections });
+                }}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition ${
+                  active
+                    ? 'border-saffron-600 bg-saffron-100/90 shadow-sm dark:border-amber-400 dark:bg-amber-900/50'
+                    : 'border-[#d9bd78]/70 bg-white/65 hover:border-saffron-400 hover:bg-[#fbf5e6] dark:border-amber-800/50 dark:bg-[#2a200a]/60 dark:hover:bg-amber-950/40'
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#2b1c04] dark:text-amber-100">
+                    {tpl.icon} {tTitle}
+                  </span>
+                  {active && (
+                    <span className="shrink-0 rounded-full bg-saffron-600 px-1.5 py-0.5 text-[9px] font-bold text-white dark:bg-amber-400 dark:text-stone-950">
+                      ✓
+                    </span>
+                  )}
+                </div>
+                <span className={`text-[10.5px] leading-snug ${MUTED}`}>{tDesc}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* 1. BOOK LANGUAGE SELECTOR */}
       <section className="space-y-2">
@@ -1185,9 +2837,12 @@ ${sections.closingContact ? `
             ['toc', 'সূচিপত্র (Table of Contents)'],
             ['profile', 'জন্মপরিচয় ও সারাংশ'],
             ['charts', 'সমস্ত চার্ট (লগ্ন, গোচর, চন্দ্র ও ১৬ বর্গ)'],
-            ['housesPlanets', '১২ ঘরের বিস্তারিত বর্ণনা ও ৯ গ্রহের ফল'],
+            ['rashis12', '১২টি রাশির অবস্থান ও প্রভাব'],
+            ['housesPlanets', '১২ ঘরের বিস্তারিত বর্ণনা'],
+            ['planetsInHouses', '৯ গ্রহের ১২ ঘরের প্লেসমেন্ট'],
             ['yogasRemedies', 'যোগ, দোষ ও শাস্ত্রীয় প্রতিকার'],
-            ['nakshatra', 'নক্ষত্র ও পাদ ফল বিচার'],
+            ['nakshatra', 'নক্ষত্র (২৭) বিস্তারিত বিশ্লেষণ'],
+            ['nakshatraPada', 'নক্ষত্রের ৪ পাদ (Pada 1–4) ফল'],
             ['dasha', 'সম্পূর্ণ ১২০ বছরের বিংশোত্তরী দশা'],
             ['askTopics', 'জীবনের প্রধান প্রশ্নোত্তর (বৈদিক)'],
             ['kp', 'KP ভাব-চলিত ও গোচর চার্ট, কাস্প ও সূচক'],
@@ -1302,6 +2957,68 @@ ${sections.closingContact ? `
             {' · '}{branding.phone} · {branding.email} · {branding.website}
           </div>
         </section>
+      )}
+        </>
+      )}
+
+      {/* IN-APP FULL A4 PDF BOOK PREVIEW MODAL */}
+      {previewBookModal && (
+        <div
+          className="no-print fixed inset-0 z-[95] flex items-center justify-center bg-black/65 p-2 sm:p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewBookModal(null);
+          }}
+        >
+          <div className="flex h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#cfa954] bg-[#fbf5e6] shadow-2xl dark:border-amber-600/60 dark:bg-[#1b1407]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d9bd78]/70 px-4 py-2.5 dark:border-amber-800/50">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-extrabold text-[#2b1c04] dark:text-amber-100">
+                  📖 {previewBookModal.book?.bookTitle} — {previewBookModal.book?.nativeName}
+                </div>
+                <div className={`text-[11px] ${MUTED}`}>
+                  {String(previewBookModal.book?.bookLang || 'bn').toUpperCase()} · ~{previewBookModal.book?.estimatedPages} {tr('পেজ')} · {previewBookModal.book?.chaptersCount} {tr('অধ্যায়')}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openHistoryPdf({ ...previewBookModal.book, html: previewBookModal.html })}
+                  className="btn-primary px-3 py-1.5 text-xs font-bold"
+                >
+                  ⬇ {tr('প্রিন্ট / PDF')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadHistoryHtmlFile({ ...previewBookModal.book, html: previewBookModal.html })}
+                  className="btn-ghost px-3 py-1.5 text-xs"
+                >
+                  💾 HTML
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shareHistoryPdf({ ...previewBookModal.book, html: previewBookModal.html })}
+                  className="btn-ghost px-3 py-1.5 text-xs"
+                >
+                  📤 {tr('শেয়ার')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewBookModal(null)}
+                  className="rounded-lg border border-[#cfa954] bg-white px-3 py-1.5 text-xs font-bold text-[#2b1c04] dark:border-amber-700/60 dark:bg-[#2a200a] dark:text-amber-100"
+                >
+                  ✕ {tr('বন্ধ করুন')}
+                </button>
+              </div>
+            </div>
+            <iframe
+              title={previewBookModal.book?.bookTitle || 'PDF Book Preview'}
+              srcDoc={previewBookModal.html}
+              className="h-full w-full flex-1 border-0 bg-white"
+            />
+          </div>
+        </div>
       )}
     </main>
   );

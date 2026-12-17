@@ -410,8 +410,8 @@ export default function PredictionRulesManager({ adminToken }) {
                 onClick={() => setCategory(active ? 'all' : c.id)}
                 className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
                   active
-                    ? 'border-saffron-500 bg-saffron-50 shadow-xs dark:border-amber-500 dark:bg-amber-950/40'
-                    : 'border-stone-200 bg-stone-50/70 hover:border-saffron-300 hover:bg-amber-50/40 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-amber-700'
+                    ? 'border-[#b87e0c] bg-[#f5e9c8]/90 shadow-xs dark:border-yellow-400 dark:bg-amber-900/45'
+                    : 'border-[#d9bd78]/60 bg-[#fbf5e6]/75 hover:border-[#b87e0c] hover:bg-[#f5e9c8]/60 dark:border-amber-800/50 dark:bg-[#2a200a]/70 dark:hover:border-amber-500/70'
                 }`}
               >
                 <div className="min-w-0">
@@ -471,8 +471,8 @@ export default function PredictionRulesManager({ adminToken }) {
             onClick={() => setCategory(c.id)}
             className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
               category === c.id
-                ? 'bg-saffron-600 text-white shadow-xs'
-                : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                ? 'bg-gradient-to-r from-[#b87e0c] to-[#946104] text-white shadow-xs dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950'
+                : 'border border-[#d9bd78]/60 bg-[#f7edd6]/80 text-[#2b1c04] hover:bg-[#efe0bc] dark:border-amber-700/50 dark:bg-[#2a200a] dark:text-amber-100 dark:hover:bg-amber-900/55'
             }`}
           >
             {tr(c.label)}
@@ -646,7 +646,7 @@ export default function PredictionRulesManager({ adminToken }) {
 
                   <div className="mt-3 space-y-3 border-t border-stone-200 pt-3 dark:border-slate-700">
                     {/* MULTILINGUAL LANGUAGE TABS */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2 dark:bg-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d9bd78]/60 bg-[#fffcf2]/90 p-2 dark:border-amber-800/50 dark:bg-[#2a200a]/75">
                       <div className="flex gap-1">
                         {LANG_TABS.map((lt) => (
                           <button
@@ -655,8 +655,8 @@ export default function PredictionRulesManager({ adminToken }) {
                             onClick={() => setEditLang(lt.id)}
                             className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                               editLang === lt.id
-                                ? 'bg-saffron-600 text-white'
-                                : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300'
+                                ? 'bg-gradient-to-r from-[#b87e0c] to-[#946104] text-white shadow-xs dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950'
+                                : 'border border-[#d9bd78]/60 bg-[#f7edd6]/80 text-[#2b1c04] hover:bg-[#efe0bc] dark:border-amber-700/50 dark:bg-[#2a200a] dark:text-amber-100 dark:hover:bg-amber-900/55'
                             }`}
                           >
                             {lt.label} {lt.id !== 'en' && hasLangContent(lt.id) ? '✓' : ''}
@@ -709,7 +709,7 @@ export default function PredictionRulesManager({ adminToken }) {
                     })}
 
                     {rule.category === 'nakshatra' && draftData.padas && (
-                      <div className="space-y-3 rounded-xl border border-saffron-200 bg-white p-3 dark:border-saffron-800/50 dark:bg-slate-900">
+                      <div className="space-y-3 rounded-xl border border-[#d9bd78] bg-[#fffcf2]/90 p-3 dark:border-amber-700/50 dark:bg-[#1a1305]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-saffron-800 dark:text-saffron-300">
                             {tr('নক্ষত্রের ৪টি পাদ (ট্যাব বেছে এডিট করুন)')} ({editLang.toUpperCase()})
@@ -722,8 +722,8 @@ export default function PredictionRulesManager({ adminToken }) {
                                 onClick={() => setActivePada(pKey)}
                                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                                   activePada === pKey
-                                    ? 'bg-saffron-600 text-white'
-                                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300'
+                                    ? 'bg-gradient-to-r from-[#b87e0c] to-[#946104] text-white shadow-xs dark:from-yellow-400 dark:to-amber-500 dark:text-stone-950'
+                                    : 'border border-[#d9bd78]/60 bg-[#f7edd6]/80 text-[#2b1c04] hover:bg-[#efe0bc] dark:border-amber-700/50 dark:bg-[#2a200a] dark:text-amber-100 dark:hover:bg-amber-900/55'
                                 }`}
                               >
                                 ⭐ {tr('পাদ')} {pKey}
@@ -732,7 +732,7 @@ export default function PredictionRulesManager({ adminToken }) {
                           </div>
                         </div>
 
-                        <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                        <div className="rounded-xl border border-[#d9bd78]/70 bg-[#fbf5e6]/80 p-3 dark:border-amber-800/50 dark:bg-[#2a200a]/80">
                           <div className="mb-2 flex items-center justify-between gap-2 border-b border-stone-200 pb-1.5 dark:border-slate-700">
                             <span className="text-xs font-extrabold text-saffron-700 dark:text-amber-300">
                               ⭐ {tr('পাদ')} {activePada}
@@ -744,7 +744,7 @@ export default function PredictionRulesManager({ adminToken }) {
                           {editLang === 'en' && (
                             <div className="mb-2 grid grid-cols-3 gap-2">
                               <div>
-                                <label className="mb-0.5 block text-[10px] font-semibold text-stone-500">{tr('নবাংশ')}</label>
+                                <label className="mb-0.5 block text-[10px] font-semibold text-[#5c400d] dark:text-amber-200/85">{tr('নবাংশ')}</label>
                                 <input
                                   className="input w-full px-2 py-1 text-xs"
                                   placeholder={tr('নবাংশ')}
@@ -753,7 +753,7 @@ export default function PredictionRulesManager({ adminToken }) {
                                 />
                               </div>
                               <div>
-                                <label className="mb-0.5 block text-[10px] font-semibold text-stone-500">{tr('নামাক্ষর')}</label>
+                                <label className="mb-0.5 block text-[10px] font-semibold text-[#5c400d] dark:text-amber-200/85">{tr('নামাক্ষর')}</label>
                                 <input
                                   className="input w-full px-2 py-1 text-xs"
                                   placeholder={tr('নামাক্ষর')}
@@ -762,7 +762,7 @@ export default function PredictionRulesManager({ adminToken }) {
                                 />
                               </div>
                               <div>
-                                <label className="mb-0.5 block text-[10px] font-semibold text-stone-500">{tr('পুরুষার্থ')}</label>
+                                <label className="mb-0.5 block text-[10px] font-semibold text-[#5c400d] dark:text-amber-200/85">{tr('পুরুষার্থ')}</label>
                                 <input
                                   className="input w-full px-2 py-1 text-xs"
                                   placeholder={tr('পুরুষার্থ')}

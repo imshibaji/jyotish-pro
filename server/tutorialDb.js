@@ -1057,16 +1057,106 @@ async function recordTrackingEvent({
     });
   }
 
-  // Cap usage_events table at maximum 100 latest activities
+  // Cap usage_events table at maximum 500 latest activities
   try {
-    const keepRows = await knex('usage_events').select('id').orderBy('id', 'desc').limit(100);
-    if (keepRows.length >= 100) {
+    const keepRows = await knex('usage_events').select('id').orderBy('id', 'desc').limit(500);
+    if (keepRows.length >= 500) {
       const minKeepId = keepRows[keepRows.length - 1].id;
       await knex('usage_events').where('id', '<', minKeepId).del();
     }
   } catch {}
 
   return { recorded: true };
+}
+
+
+function buildAiUsageSummary(events = []) {
+  let totalCalls = 0;
+  let totalPromptTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalTokens = 0;
+  let estimatedCostUsd = 0;
+  let estimatedCostInr = 0;
+  const byModelMap = {};
+  const byFeatureMap = {};
+  const recentCalls = [];
+
+  for (const ev of events) {
+    if (ev.event_type !== 'ai_token_usage') continue;
+    let d = {};
+    try { d = JSON.parse(ev.details_json || '{}'); } catch {}
+    const pTok = Number(d.promptTokens || 0);
+    const cTok = Number(d.completionTokens || 0);
+    const tTok = Number(d.totalTokens || (pTok + cTok));
+    const usd = Number(d.estimatedCostUsd || 0);
+    const inr = Number(d.estimatedCostInr || 0);
+    const provider = String(d.provider || 'AI');
+    const model = String(d.model || 'unknown');
+    const feature = String(d.feature || ev.feature || 'ai-chat');
+    const mKey = `${provider} · ${model}`;
+
+    totalCalls += 1;
+    totalPromptTokens += pTok;
+    totalCompletionTokens += cTok;
+    totalTokens += tTok;
+    estimatedCostUsd += usd;
+    estimatedCostInr += inr;
+
+    if (!byModelMap[mKey]) {
+      byModelMap[mKey] = { provider, model, calls: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0, costUsd: 0, costInr: 0, isFreeLocal: Boolean(d.isFreeLocal) };
+    }
+    byModelMap[mKey].calls += 1;
+    byModelMap[mKey].promptTokens += pTok;
+    byModelMap[mKey].completionTokens += cTok;
+    byModelMap[mKey].totalTokens += tTok;
+    byModelMap[mKey].costUsd += usd;
+    byModelMap[mKey].costInr += inr;
+
+    if (!byFeatureMap[feature]) {
+      byFeatureMap[feature] = { feature, calls: 0, totalTokens: 0, costUsd: 0, costInr: 0 };
+    }
+    byFeatureMap[feature].calls += 1;
+    byFeatureMap[feature].totalTokens += tTok;
+    byFeatureMap[feature].costUsd += usd;
+    byFeatureMap[feature].costInr += inr;
+
+    recentCalls.push({
+      id: ev.id,
+      username: ev.username || '',
+      deviceId: ev.device_id || '',
+      provider,
+      model,
+      feature,
+      label: d.label || '',
+      promptTokens: pTok,
+      completionTokens: cTok,
+      totalTokens: tTok,
+      estimatedCostUsd: Number(usd.toFixed(6)),
+      estimatedCostInr: Number(inr.toFixed(4)),
+      isEstimated: Boolean(d.isEstimated),
+      isFreeLocal: Boolean(d.isFreeLocal),
+      durationMs: Number(d.durationMs || 0),
+      status: d.status || 'ok',
+      error: d.error || '',
+      createdAt: ev.created_at,
+    });
+  }
+
+  return {
+    totalCalls,
+    totalPromptTokens,
+    totalCompletionTokens,
+    totalTokens,
+    estimatedCostUsd: Number(estimatedCostUsd.toFixed(6)),
+    estimatedCostInr: Number(estimatedCostInr.toFixed(4)),
+    byProviderModel: Object.values(byModelMap)
+      .map((x) => ({ ...x, costUsd: Number(x.costUsd.toFixed(6)), costInr: Number(x.costInr.toFixed(4)) }))
+      .sort((a, b) => b.totalTokens - a.totalTokens),
+    byFeature: Object.values(byFeatureMap)
+      .map((x) => ({ ...x, costUsd: Number(x.costUsd.toFixed(6)), costInr: Number(x.costInr.toFixed(4)) }))
+      .sort((a, b) => b.totalTokens - a.totalTokens),
+    recentCalls,
+  };
 }
 
 async function getAnalyticsDashboard() {
@@ -1089,7 +1179,7 @@ async function getAnalyticsDashboard() {
 
   const devicesRaw = await knex('device_registry').orderBy('last_seen_at', 'desc');
   const allProfileViews = await knex('profile_views').orderBy('id', 'desc').limit(500);
-  const allEvents = await knex('usage_events').orderBy('id', 'desc').limit(100);
+  const allEvents = await knex('usage_events').orderBy('id', 'desc').limit(500);
 
   const devices = devicesRaw.map((d) => {
     const devUsers = users.filter((u) => u.deviceId === d.device_id);
@@ -1130,6 +1220,71 @@ async function getAnalyticsDashboard() {
     .sort((a, b) => b[1] - a[1])
     .map(([feature, count]) => ({ feature, count }));
 
+  const pageMap = {};
+  const topicMap = {};
+  const chatLogs = [];
+  const chatTopicMap = {};
+  const chatUserSet = new Set();
+  let webGroundedCount = 0;
+  let externalAiCount = 0;
+
+  allEvents.forEach((e) => {
+    let details = {};
+    try { details = JSON.parse(e.details_json || '{}'); } catch {}
+    if (e.event_type === 'page_visit' || e.event_type === 'app_open') {
+      const pg = String(details.page || e.feature || 'dashboard').trim();
+      if (!pageMap[pg]) pageMap[pg] = { page: pg, hits: 0, devices: new Set() };
+      pageMap[pg].hits += 1;
+      if (e.device_id) pageMap[pg].devices.add(e.device_id);
+    }
+    if (e.event_type === 'astro_gpt_chat') {
+      const intents = Array.isArray(details.intents) ? details.intents.filter(Boolean) : [];
+      const topicLabel = details.topic || (intents.length ? intents.join(', ') : 'General Astrology');
+      (intents.length ? intents : [topicLabel]).forEach((tp) => {
+        topicMap[tp] = (topicMap[tp] || 0) + 1;
+        chatTopicMap[tp] = (chatTopicMap[tp] || 0) + 1;
+      });
+      if (details.usedWeb) webGroundedCount += 1;
+      if (details.provider && !/Astro-GPT|জ্যোতিষ নলেজ ইঞ্জিন/i.test(String(details.provider))) {
+        externalAiCount += 1;
+      }
+      chatUserSet.add(e.username || e.device_id || 'guest');
+      chatLogs.push({
+        id: e.id,
+        deviceId: e.device_id,
+        userId: e.user_id,
+        username: e.username,
+        profileName: details.profileName || '',
+        question: details.question || '',
+        intents,
+        topic: topicLabel,
+        lang: details.lang || 'bn',
+        provider: details.provider || 'Astro-GPT KB',
+        model: details.model || 'Astro-GPT KB',
+        usedWeb: Boolean(details.usedWeb),
+        sourcesCount: Number(details.sourcesCount || 0),
+        answerPreview: details.answerPreview || '',
+        fullAnswer: details.fullAnswer || details.answerPreview || '',
+        createdAt: e.created_at,
+      });
+    } else if (e.event_type === 'chart_generated' || e.event_type === 'pdf_generated' || e.event_type === 'topic_view') {
+      const tp = String(e.feature || e.event_type).trim();
+      if (tp) topicMap[tp] = (topicMap[tp] || 0) + 1;
+    }
+  });
+
+  const topPages = Object.values(pageMap)
+    .map((x) => ({ page: x.page, hits: x.hits, uniqueDevices: x.devices.size }))
+    .sort((a, b) => b.hits - a.hits);
+
+  const topTopics = Object.entries(topicMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([topic, count]) => ({ topic, count }));
+
+  const topChatTopics = Object.entries(chatTopicMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([topic, count]) => ({ topic, count }));
+
   const todayPrefix = new Date().toISOString().slice(0, 10);
   const activeTodayDevices = devicesRaw.filter((d) => String(d.last_seen_at || '').startsWith(todayPrefix)).length;
 
@@ -1140,6 +1295,7 @@ async function getAnalyticsDashboard() {
       activeTodayDevices,
       totalProfileViews: allProfileViews.length,
       totalEvents: devicesRaw.reduce((s, d) => s + (d.total_events || 0), 0),
+      totalChats: chatLogs.length,
     },
     users,
     devices,
@@ -1172,6 +1328,17 @@ async function getAnalyticsDashboard() {
       };
     }),
     featureBreakdown,
+    topPages,
+    topTopics,
+    chatSummary: {
+      totalChats: chatLogs.length,
+      uniqueUsers: chatUserSet.size,
+      webGroundedCount,
+      externalAiCount,
+      topChatTopics,
+    },
+    chatLogs,
+    aiUsageSummary: buildAiUsageSummary(allEvents),
   };
 }
 
@@ -1288,16 +1455,64 @@ async function getAdminOverviewStats() {
     createdAt: b.created_at,
   }));
 
-  const recentEvents = await knex('usage_events').orderBy('id', 'desc').limit(300);
+  const recentEvents = await knex('usage_events').orderBy('id', 'desc').limit(500);
   const featureMap = {};
+  const pageMap = {};
+  const topicMap = {};
+  const recentChats = [];
+  let totalChats = 0;
+
   for (const ev of recentEvents) {
     const k = ev.feature || ev.event_type || 'other';
     featureMap[k] = (featureMap[k] || 0) + 1;
+
+    let details = {};
+    try { details = JSON.parse(ev.details_json || '{}'); } catch {}
+
+    if (ev.event_type === 'page_visit' || ev.event_type === 'app_open') {
+      const pg = String(details.page || ev.feature || 'dashboard').trim();
+      pageMap[pg] = (pageMap[pg] || 0) + 1;
+    }
+
+    if (ev.event_type === 'astro_gpt_chat') {
+      totalChats += 1;
+      const intents = Array.isArray(details.intents) ? details.intents.filter(Boolean) : [];
+      const topicLabel = details.topic || (intents.length ? intents.join(', ') : 'General Astrology');
+      (intents.length ? intents : [topicLabel]).forEach((tp) => {
+        topicMap[tp] = (topicMap[tp] || 0) + 1;
+      });
+      if (recentChats.length < 5) {
+        recentChats.push({
+          id: ev.id,
+          username: ev.username || '',
+          profileName: details.profileName || '',
+          question: details.question || '',
+          topic: topicLabel,
+          provider: details.provider || 'Astro-GPT KB',
+          usedWeb: Boolean(details.usedWeb),
+          createdAt: ev.created_at,
+        });
+      }
+    } else if (ev.event_type === 'chart_generated' || ev.event_type === 'pdf_generated' || ev.event_type === 'topic_view') {
+      const tp = String(ev.feature || ev.event_type).trim();
+      if (tp) topicMap[tp] = (topicMap[tp] || 0) + 1;
+    }
   }
+
   const topFeatures = Object.entries(featureMap)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([feature, count]) => ({ feature, count }));
+
+  const topPages = Object.entries(pageMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([page, hits]) => ({ page, hits }));
+
+  const topTopics = Object.entries(topicMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([topic, count]) => ({ topic, count }));
 
   const site = (await getSiteSettings()) || {};
 
@@ -1314,8 +1529,6 @@ async function getAdminOverviewStats() {
     counts: {
       pages: Number(pagesRow?.cnt || 0),
       rules: Number(rulesRow?.cnt || 0),
-      modules: Number(modsRow?.cnt || 0),
-      lessons: Number(lessonsRow?.cnt || 0),
       registeredUsers: Number(appUsersRow?.cnt || 0),
       subUsers: Number(subUsersRow?.cnt || 0),
       devices: Number(devicesRow?.cnt || 0),
@@ -1323,13 +1536,18 @@ async function getAdminOverviewStats() {
       profileViews: Number(profilesRow?.cnt || 0),
       pdfsGenerated: Number(pdfsRow?.cnt || 0),
       totalEvents,
+      totalChats,
       totalBugs: Number(bugsRow?.cnt || 0),
       openBugs: Number(openBugsRow?.cnt || 0),
     },
     recentPdfs,
     recentBugs,
+    recentChats,
     topFeatures,
+    topPages,
+    topTopics,
     recentActivities,
+    aiUsageSummary: buildAiUsageSummary(recentEvents),
     system: {
       smtpConfigured: Boolean(site.smtpHost && site.smtpPort),
       dbDialect: dbConfig.dialect || 'sqlite',
@@ -1396,6 +1614,147 @@ async function verifyAppUserResetCode(identifier, code, newPassword) {
   return { reset: true, username: user.username };
 }
 
+
+let pdfBooksTableReady = false;
+async function ensurePdfBooksTable(knex) {
+  if (pdfBooksTableReady) return;
+  const exists = await knex.schema.hasTable('pdf_books');
+  if (!exists) {
+    await knex.schema.createTable('pdf_books', (t) => {
+      t.string('id', 120).primary();
+      t.string('native_name', 255).notNullable().defaultTo('');
+      t.string('book_title', 500).notNullable().defaultTo('');
+      t.string('book_type', 64).notNullable().defaultTo('full_life');
+      t.string('book_lang', 16).notNullable().defaultTo('bn');
+      t.string('ai_mode', 64).notNullable().defaultTo('standard');
+      t.integer('chapters_count').notNullable().defaultTo(0);
+      t.integer('estimated_pages').notNullable().defaultTo(0);
+      t.string('birth_date', 32).defaultTo('');
+      t.string('birth_time', 32).defaultTo('');
+      t.string('birth_place', 255).defaultTo('');
+      t.integer('size_bytes').notNullable().defaultTo(0);
+      t.text('html_content', 'longtext').notNullable().defaultTo('');
+      t.string('created_at', 64).notNullable();
+    });
+  }
+  pdfBooksTableReady = true;
+}
+
+async function savePdfBook(entry = {}) {
+  const knex = await ensureDb();
+  await ensurePdfBooksTable(knex);
+  const id = String(entry.id || `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+  const html = String(entry.html || '');
+  const row = {
+    id,
+    native_name: String(entry.nativeName || '').slice(0, 255),
+    book_title: String(entry.bookTitle || '').slice(0, 500),
+    book_type: String(entry.bookType || 'full_life').slice(0, 64),
+    book_lang: String(entry.bookLang || 'bn').slice(0, 16),
+    ai_mode: String(entry.aiMode || 'standard').slice(0, 64),
+    chapters_count: Math.max(0, Number(entry.chaptersCount || 0)),
+    estimated_pages: Math.max(0, Number(entry.estimatedPages || 0)),
+    birth_date: String(entry.birthDate || '').slice(0, 32),
+    birth_time: String(entry.birthTime || '').slice(0, 32),
+    birth_place: String(entry.birthPlace || '').slice(0, 255),
+    size_bytes: Buffer.byteLength(html, 'utf8'),
+    html_content: html,
+    created_at: String(entry.createdAt || new Date().toISOString()),
+  };
+  const existing = await knex('pdf_books').where({ id }).first('id');
+  if (existing) {
+    await knex('pdf_books').where({ id }).update(row);
+  } else {
+    await knex('pdf_books').insert(row);
+  }
+  return {
+    id: row.id,
+    nativeName: row.native_name,
+    bookTitle: row.book_title,
+    bookType: row.book_type,
+    bookLang: row.book_lang,
+    aiMode: row.ai_mode,
+    chaptersCount: row.chapters_count,
+    estimatedPages: row.estimated_pages,
+    birthDate: row.birth_date,
+    birthTime: row.birth_time,
+    birthPlace: row.birth_place,
+    sizeBytes: row.size_bytes,
+    hasHtml: row.size_bytes > 0,
+    createdAt: row.created_at,
+  };
+}
+
+async function listPdfBooks() {
+  const knex = await ensureDb();
+  await ensurePdfBooksTable(knex);
+  const rows = await knex('pdf_books')
+    .select(
+      'id',
+      'native_name',
+      'book_title',
+      'book_type',
+      'book_lang',
+      'ai_mode',
+      'chapters_count',
+      'estimated_pages',
+      'birth_date',
+      'birth_time',
+      'birth_place',
+      'size_bytes',
+      'created_at'
+    )
+    .orderBy('created_at', 'desc')
+    .limit(500);
+  return rows.map((r) => ({
+    id: r.id,
+    nativeName: r.native_name,
+    bookTitle: r.book_title,
+    bookType: r.book_type,
+    bookLang: r.book_lang,
+    aiMode: r.ai_mode,
+    chaptersCount: r.chapters_count,
+    estimatedPages: r.estimated_pages,
+    birthDate: r.birth_date,
+    birthTime: r.birth_time,
+    birthPlace: r.birth_place,
+    sizeBytes: r.size_bytes,
+    hasHtml: Number(r.size_bytes || 0) > 0,
+    createdAt: r.created_at,
+  }));
+}
+
+async function getPdfBookById(id) {
+  const knex = await ensureDb();
+  await ensurePdfBooksTable(knex);
+  const r = await knex('pdf_books').where({ id: String(id) }).first();
+  if (!r) return null;
+  return {
+    id: r.id,
+    nativeName: r.native_name,
+    bookTitle: r.book_title,
+    bookType: r.book_type,
+    bookLang: r.book_lang,
+    aiMode: r.ai_mode,
+    chaptersCount: r.chapters_count,
+    estimatedPages: r.estimated_pages,
+    birthDate: r.birth_date,
+    birthTime: r.birth_time,
+    birthPlace: r.birth_place,
+    sizeBytes: r.size_bytes,
+    hasHtml: Number(r.size_bytes || 0) > 0,
+    html: r.html_content || '',
+    createdAt: r.created_at,
+  };
+}
+
+async function deletePdfBook(id) {
+  const knex = await ensureDb();
+  await ensurePdfBooksTable(knex);
+  await knex('pdf_books').where({ id: String(id) }).del();
+  return { ok: true };
+}
+
 module.exports = {
   DB_PATH,
   ensureDb,
@@ -1443,4 +1802,8 @@ module.exports = {
   getAnalyticsDashboard,
   getDeviceHistory,
   getAdminOverviewStats,
+  savePdfBook,
+  listPdfBooks,
+  getPdfBookById,
+  deletePdfBook,
 };

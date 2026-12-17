@@ -30,6 +30,7 @@ const { translatePayload, normalizeLang } = require('./i18n');
 const { answerAstroGpt } = require('./astroKnowledge');
 const { runWebSearch } = require('./webSearch');
 const tutorialDb = require('./tutorialDb');
+const selfScanner = require('./selfScanner');
 const { sendSmtpMail } = require('./smtpMailer');
 const { renderSsrHtml, renderPageSsrHtml, buildSitemapXml, buildLlmsTxt, loadBaseHtml } = require('./ssrTutorials');
 
@@ -1071,6 +1072,68 @@ function createApp(opts = {}) {
       res.json({ success: true });
     } catch (e) {
       res.json({ success: false });
+    }
+  });
+
+  // ---- AI Self-Testing & Bug Fix Scanner (Admin) ----
+  app.post('/api/admin/scanner/scan', requireAdmin, async (req, res) => {
+    try {
+      const scopes = (req.body && req.body.scopes) || { db: true, i18n: true, modules: true };
+      const projectRoot = path.resolve(__dirname, '..');
+      const result = await selfScanner.runSystemScan({ scopes, tutorialDb, projectRoot });
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message || 'Scan failed' });
+    }
+  });
+
+  app.post('/api/admin/scanner/apply-fix', requireAdmin, async (req, res) => {
+    try {
+      const { finding, approvedValue } = req.body || {};
+      const projectRoot = path.resolve(__dirname, '..');
+      const result = await selfScanner.applySingleFix({ finding, approvedValue, tutorialDb, projectRoot });
+      if (!result.ok) return res.status(result.advisory ? 400 : 500).json({ success: false, ...result });
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message || 'Fix failed' });
+    }
+  });
+
+  // ---- Persistent PDF Book Library (Admin) ----
+  app.get('/api/admin/pdf-books', requireAdmin, async (_req, res) => {
+    try {
+      const books = await tutorialDb.listPdfBooks();
+      res.json({ success: true, books });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.get('/api/admin/pdf-books/:id', requireAdmin, async (req, res) => {
+    try {
+      const book = await tutorialDb.getPdfBookById(req.params.id);
+      if (!book) return fail(res, 404, 'PDF book not found');
+      res.json({ success: true, book });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.post('/api/admin/pdf-books', requireAdmin, async (req, res) => {
+    try {
+      const saved = await tutorialDb.savePdfBook(req.body || {});
+      res.json({ success: true, book: saved });
+    } catch (e) {
+      fail(res, 500, e.message);
+    }
+  });
+
+  app.delete('/api/admin/pdf-books/:id', requireAdmin, async (req, res) => {
+    try {
+      await tutorialDb.deletePdfBook(req.params.id);
+      res.json({ success: true });
+    } catch (e) {
+      fail(res, 500, e.message);
     }
   });
 

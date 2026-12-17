@@ -14,6 +14,7 @@ import ModeTabs from './components/layout/ModeTabs';
 import SubTabs from './components/layout/SubTabs';
 import RashiTransitExplorer from './components/common/RashiTransitExplorer';
 import BugReportModal from './components/modals/BugReportModal';
+import UpdateCheckModal from './components/modals/UpdateCheckModal';
 import AdminLoginModal, { ADMIN_TOKEN_KEY } from './components/modals/AdminLoginModal';
 import UserAuthModal from './components/modals/UserAuthModal';
 import { getUserToken, setUserToken, trackUsage } from './utils/deviceTracker';
@@ -395,6 +396,7 @@ function UpdateBanner() {
 
 function MainWorkspace() {
   const [bugOpen, setBugOpen] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -426,6 +428,16 @@ function MainWorkspace() {
   const [adminAuthChecked, setAdminAuthChecked] = useState(false);
   const { t, tr } = useI18n();
   const { life, ask, kp, kpHorary, loading, activeTab, setTab, printMode, showRashiExplorer, setShowRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
+
+  useEffect(() => {
+    if (!activeTab) return;
+    trackUsage({
+      eventType: 'page_visit',
+      feature: activeTab,
+      tabId: activeTab,
+      details: { page: activeTab },
+    });
+  }, [activeTab]);
 
   useEffect(() => {
     const isAtAdminPath = typeof window !== 'undefined' && /^\/admin(\/|$)/.test(window.location.pathname);
@@ -509,8 +521,13 @@ function MainWorkspace() {
       setAiOpen(true);
       if (typeof window !== 'undefined') window.history.pushState({}, '', '/ai-astrologer');
     };
+    const onOpenUpdate = () => setUpdateModalOpen(true);
     window.addEventListener('jyotish:ask-ai', onAskAi);
-    return () => window.removeEventListener('jyotish:ask-ai', onAskAi);
+    window.addEventListener('jyotish:open-update-modal', onOpenUpdate);
+    return () => {
+      window.removeEventListener('jyotish:ask-ai', onAskAi);
+      window.removeEventListener('jyotish:open-update-modal', onOpenUpdate);
+    };
   }, []);
 
   const handleAdminLogout = async () => {
@@ -592,7 +609,7 @@ function MainWorkspace() {
       ) : contactOpen ? (
         <ContactView onExit={() => setContactOpen(false)} />
       ) : aiOpen && life ? (
-        <AiChatView onExit={() => setAiOpen(false)} onOpenDev={() => navigateTo('/admin')} />
+        <AiChatView onExit={() => setAiOpen(false)} />
       ) : (
         <>
         <div
@@ -688,12 +705,26 @@ function MainWorkspace() {
         </>
       )}
 
-      <Footer adminUser={adminAuth.username} onOpenAdminLogin={() => setAdminLoginOpen(true)} onAdminLogout={handleAdminLogout} />
+      <Footer
+        adminUser={adminAuth.username}
+        onOpenAdminLogin={() => setAdminLoginOpen(true)}
+        onOpenAdminDashboard={() => {
+          setContactOpen(false);
+          setAiOpen(false);
+          setAdminOpen(true);
+          if (typeof window !== 'undefined' && !/^\/admin(\/|$)/.test(window.location.pathname)) {
+            window.history.pushState({}, '', '/admin');
+          }
+        }}
+        onAdminLogout={handleAdminLogout}
+        onCheckUpdate={() => setUpdateModalOpen(true)}
+      />
 
       <OfflineStatusPopup />
       <UpdateBanner />
 
       <BugReportModal open={bugOpen} onClose={() => setBugOpen(false)} />
+      <UpdateCheckModal open={updateModalOpen} onClose={() => setUpdateModalOpen(false)} />
       <UserAuthModal
         open={accountOpen}
         onClose={() => setAccountOpen(false)}

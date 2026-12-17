@@ -4,7 +4,7 @@ import { useI18n } from '../../context/I18nContext';
 import { useApp } from '../../context/AppContext';
 import { pickSiteI18n } from '../../utils/menuConfig';
 
-export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
+export default function Footer({ adminUser, onOpenAdminLogin, onOpenAdminDashboard, onAdminLogout, onCheckUpdate }) {
   const { lang, tr } = useI18n();
   const { siteSettings } = useApp();
 
@@ -57,12 +57,32 @@ export default function Footer({ adminUser, onOpenAdminLogin, onAdminLogout }) {
               {APP_META.poweredBy}
             </span>
           </span>
-          <span className="rounded-lg border border-[#cfa954]/70 bg-[#fbf5e6]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#2b1c04] md:px-2 md:py-0.5 dark:border-amber-700/50 dark:bg-[#2a200a]/80 dark:text-amber-200">
+          <button
+            id="btn-version-update"
+            type="button"
+            onClick={onCheckUpdate}
+            title={tr('আপডেট চেক করতে ক্লিক করুন')}
+            className="cursor-pointer rounded-lg border border-[#cfa954]/70 bg-[#fbf5e6]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#2b1c04] transition hover:border-saffron-500 hover:bg-[#efe0bc] md:px-2 md:py-0.5 dark:border-amber-700/50 dark:bg-[#2a200a]/80 dark:text-amber-200 dark:hover:border-amber-400 dark:hover:bg-amber-900/50"
+          >
             {tr('ভার্সন')} v{APP_META.version}
-          </span>
+          </button>
           {adminUser ? (
             <span className="flex items-center gap-1.5 rounded-lg border border-saffron-400/60 bg-saffron-100/85 px-2.5 py-1 text-[11px] font-semibold text-saffron-900 md:px-2 md:py-0.5 dark:border-amber-600/50 dark:bg-amber-900/45 dark:text-amber-200">
-              <span>{tr('অ্যাডমিন:')} {adminUser}</span>
+              <a
+                id="btn-admin-dashboard"
+                href="/admin"
+                title={tr('অ্যাডমিন ড্যাশবোর্ড খুলুন')}
+                onClick={(e) => {
+                  if (onOpenAdminDashboard) {
+                    e.preventDefault();
+                    onOpenAdminDashboard();
+                  }
+                }}
+                className="cursor-pointer transition hover:text-saffron-700 hover:underline dark:hover:text-amber-100"
+              >
+                {tr('অ্যাডমিন:')} {adminUser}
+              </a>
+              <span className="opacity-50" aria-hidden="true">·</span>
               <button type="button" onClick={onAdminLogout} className="underline hover:opacity-80">
                 {tr('লগআউট')}
               </button>

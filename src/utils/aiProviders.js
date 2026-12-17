@@ -1,3 +1,4 @@
+import { trackUsage } from './deviceTracker';
 export const AI_CONFIG_KEY = 'jyotish.aiConfig.v2';
 export const AI_CHATS_BY_KUNDALI_KEY = 'jyotish.aiChatsByKundali.v1';
 
@@ -220,37 +221,153 @@ export async function fetchProviderModels(provider) {
   }
 }
 
-export async function sendAiChatRequest(provider, apiMessages) {
+
+// Approximate per-1M-token pricing (USD) for popular LLM providers/models
+const USD_TO_INR_RATE = 84;
+const MODEL_PRICING_PER_1M = [
+  [/gpt-4o-mini/i, 0.15, 0.60],
+  [/gpt-4o/i, 2.50, 10.00],
+  [/gpt-4-turbo|gpt-4/i, 10.00, 30.00],
+  [/o3-mini|o1-mini/i, 1.10, 4.40],
+  [/o1/i, 15.00, 60.00],
+  [/gemini-2\.5-pro|gemini-1\.5-pro/i, 1.25, 5.00],
+  [/gemini-2\.5-flash|gemini-2\.0-flash|gemini-1\.5-flash/i, 0.10, 0.40],
+  [/claude-3-5-sonnet|claude-3\.5-sonnet|claude-3-7-sonnet|claude-sonnet/i, 3.00, 15.00],
+  [/claude-3-5-haiku|claude-haiku/i, 0.80, 4.00],
+  [/claude-3-opus|claude-opus/i, 15.00, 75.00],
+  [/deepseek-r1|deepseek-reasoner/i, 0.55, 2.19],
+  [/deepseek-chat|deepseek-v3/i, 0.27, 1.10],
+  [/llama-3\.3-70b|llama-3\.1-70b/i, 0.59, 0.79],
+  [/llama-3\.1-8b|llama3/i, 0.05, 0.08],
+  [/mixtral/i, 0.24, 0.24],
+  [/mistral/i, 0.20, 0.60],
+  [/qwen/i, 0.20, 0.60],
+];
+
+export function estimateTextTokens(text) {
+  const s = String(text || '');
+  if (!s) return 0;
+  // Indic scripts (Bengali/Devanagari) average ~2.5 chars/token vs ~4 chars/token for Latin
+  const indicCount = (s.match(/[\u0900-\u09FF]/g) || []).length;
+  const ratio = indicCount / s.length > 0.25 ? 2.5 : 4;
+  return Math.max(1, Math.ceil(s.length / ratio));
+}
+
+export function estimateTokenCost(provider, model, promptTokens, completionTokens) {
+  const preset = String(provider?.preset || '').toLowerCase();
+  const baseUrl = String(provider?.baseUrl || '').toLowerCase();
+  // Local Ollama / localhost models have zero API cost
+  if (preset === 'ollama' || /127\.0\.0\.1|localhost/.test(baseUrl)) {
+    return { usd: 0, inr: 0, inputRate: 0, outputRate: 0, isFreeLocal: true };
+  }
+  const m = String(model || '').toLowerCase();
+  let inputRate = 0.50;
+  let outputRate = 1.50;
+  for (const [re, inR, outR] of MODEL_PRICING_PER_1M) {
+    if (re.test(m)) {
+      inputRate = inR;
+      outputRate = outR;
+      break;
+    }
+  }
+  const usd = (Number(promptTokens || 0) * inputRate + Number(completionTokens || 0) * outputRate) / 1_000_000;
+  return {
+    usd: Number(usd.toFixed(6)),
+    inr: Number((usd * USD_TO_INR_RATE).toFixed(4)),
+    inputRate,
+    outputRate,
+    isFreeLocal: false,
+  };
+}
+
+export async function sendAiChatRequest(provider, apiMessages, meta = {}) {
+  const startedAt = Date.now();
+  const promptText = Array.isArray(apiMessages)
+    ? apiMessages.map((m) => String(m?.content || '')).join('\n')
+    : '';
+  let result;
   if (typeof window !== 'undefined' && window.desktop && window.desktop.aiChat) {
-    return window.desktop.aiChat({
+    result = await window.desktop.aiChat({
       baseUrl: provider.baseUrl,
       apiKey: provider.apiKey,
       model: provider.model,
       preset: provider.preset,
       messages: apiMessages,
     });
+  } else {
+    try {
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: meta?.signal,
+        body: JSON.stringify({
+          baseUrl: String(provider.baseUrl || '').trim(),
+          apiKey: String(provider.apiKey || '').trim(),
+          model: String(provider.model || '').trim(),
+          preset: provider.preset,
+          messages: apiMessages,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        result = { ok: false, error: (data && data.error) || `HTTP ${res.status}` };
+      } else {
+        result = data;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        return { ok: false, aborted: true, error: 'Cancelled by user' };
+      }
+      result = { ok: false, error: e.message || 'Network error' };
+    }
   }
 
+  const durationMs = Date.now() - startedAt;
+  const rawUsage = result?.usage || {};
+  const promptTokens = Number(rawUsage.prompt_tokens ?? rawUsage.input_tokens ?? 0) || estimateTextTokens(promptText);
+  const completionTokens = Number(rawUsage.completion_tokens ?? rawUsage.output_tokens ?? 0) || estimateTextTokens(result?.content || '');
+  const totalTokens = Number(rawUsage.total_tokens ?? 0) || (promptTokens + completionTokens);
+  const usedModel = result?.model || provider?.model || 'unknown';
+  const cost = estimateTokenCost(provider, usedModel, promptTokens, completionTokens);
+  const isEstimated = !(rawUsage.total_tokens || rawUsage.prompt_tokens || rawUsage.input_tokens);
+
   try {
-    const res = await fetch('/api/ai/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        baseUrl: String(provider.baseUrl || '').trim(),
-        apiKey: String(provider.apiKey || '').trim(),
-        model: String(provider.model || '').trim(),
-        preset: provider.preset,
-        messages: apiMessages,
-      }),
+    trackUsage({
+      eventType: 'ai_token_usage',
+      feature: meta.feature || 'ai-chat',
+      tabId: meta.feature || 'ai-chat',
+      details: {
+        provider: provider?.name || provider?.preset || 'AI',
+        preset: provider?.preset || 'custom',
+        model: usedModel,
+        feature: meta.feature || 'ai-chat',
+        label: String(meta.label || '').slice(0, 120),
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        estimatedCostUsd: cost.usd,
+        estimatedCostInr: cost.inr,
+        isEstimated,
+        isFreeLocal: cost.isFreeLocal,
+        durationMs,
+        status: result?.ok ? 'ok' : 'error',
+        error: result?.ok ? '' : String(result?.error || '').slice(0, 160),
+      },
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data || !data.ok) {
-      return { ok: false, error: (data && data.error) || `HTTP ${res.status}` };
-    }
-    return data;
-  } catch (e) {
-    return { ok: false, error: e.message || 'Network error' };
+  } catch {}
+
+  if (result && typeof result === 'object') {
+    result.usageSummary = {
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      estimatedCostUsd: cost.usd,
+      estimatedCostInr: cost.inr,
+      isEstimated,
+      durationMs,
+    };
   }
+  return result;
 }
 
 export function getKundaliKey(life, profileSnapshot) {

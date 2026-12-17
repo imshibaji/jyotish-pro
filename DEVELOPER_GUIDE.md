@@ -423,7 +423,7 @@ export DATABASE_URL=postgres://user:password@localhost:5432/jyotish_pro
 - **`src/App.jsx`, `src/components/layout/Sidebar.jsx`, `src/components/common/RashiTransitExplorer.jsx`**: Rendered `<Footer />` globally across all views, removed unnecessary sidebar scrollbars on birth-details quick charts, set `account` navbar item `visible: false` by default, and fixed Forecast Duration pill overflow.
 
 
-## 13. v1.1.4 — 3D Astrology Matrices, Interactive Chart Popups & Live Graphical Astro-GPT
+## 13. v1.1.21 — 3D Astrology Matrices, Interactive Chart Popups & Live Graphical Astro-GPT
 
 ### 13.1 Complete Zero-Blank 398-Rule Knowledge Database (`001_initial_seed.js`)
 - **`matrixRulesSeed.js`**: Added **144 Rashi × House (`rashi_house`)** rules (every Rashi `Mesh`–`Meen` placed in Houses `1`–`12` with character, good, moderate, and bad outcomes) and **108 Planet × House (`planet_house`)** rules (9 Planets × 12 Houses including `ownSignResult` and computed `aspectResult` / Drishti).
@@ -447,3 +447,45 @@ export DATABASE_URL=postgres://user:password@localhost:5432/jyotish_pro
   * Configure `webSearch.enabled`, `webSearch.provider`, `webSearch.region`, and optional `webSearch.apiKey`, with an inline `🔍 টেস্ট করুন` verification button.
 * **Astro-GPT Cockpit (`src/components/ai/AiChatView.jsx`)**:
   * Includes a `🌐` live web grounding toggle, clickable source chips below assistant replies, and a 4-tab side inspector covering **18 Divisional Charts (`D1–D60`)**, **Current Transit Overview**, **KP Promise & 12 Cusps**, and **Interactive Numerology & Lo-Shu Grid**.
+
+## 14. v1.1.22 — PDF Sanitizer, Full Markdown Renderer & Print Highlights
+- Added `sanitizeAiProse(raw, targetLang)` in `src/components/admin/PdfBookMaker.jsx` to collapse degenerate word/phrase repetition loops, deduplicate repeated consecutive sentences and bullets, strip self-correction chatter (`সংশোধন:`, `অপেক্ষা করুন`), split inline `####`/`###` headings onto their own lines, and normalize common corrupt mixed-script tokens (`মEDITAশন`, `মeditation`, `হesitate`, `গuru`, `জupiter`, `চitra`, etc.).
+- Replaced `aiTextToHtml` with a complete line-by-line Markdown-to-HTML renderer supporting `#`–`######` headings, Markdown tables (`<table class="book-table">`), ordered & unordered lists, blockquotes, horizontal rules, `**bold**`, `*italic*`, and inline code.
+- Added crisp A4 print-friendly highlight styling for Yogas/Rajyogas (`mark.hl-yoga`), Dasha/Transit periods (`mark.hl-dasha`), and caution/favorable/remedy labels (`.lbl-warn`, `.lbl-good`, `.lbl-action`).
+- Strengthened the chapter-generation system prompt to prevent repetition loops, self-correction chatter, mixed-script typos, and inline `#` headings.
+
+## 15. v1.1.23 — Vite Bundle Chunk Splitting
+- Expanded `manualChunks` in `vite.config.js` to split `admin-pdf` (`PdfBookMaker`), `admin`, `ai-chat`, `astro-modes` (KP, Numerology, Matchmaking), and `vendor-deps` out of the main `index` chunk to eliminate the `> 700 kB` minification warning and improve caching/load performance.
+
+## 16. v1.1.24 — Complete Markdown Syntax Support in PDF Renderer
+- Added support for `~~strikethrough~~`, `+` unordered bullets, fenced code blocks (`` ``` ``), safe Markdown links (`[label](https://...)`), underscore italic (`_text_`), bold-wrapped headings (`**#### Title**`), and multiline `**bold**` / `*italic*` spans inside paragraphs in `PdfBookMaker.jsx`.
+- Added matching print CSS rules for `.md-pre`, `.md-link`, and `<del>`.
+
+## 17. v1.1.25 — PDF Generation Stop/Cancel & Two-Step Generate/Download UX
+- Added `AbortSignal` support to `sendAiChatRequest` in `src/utils/aiProviders.js`.
+- Added **Stop/Cancel (`⏹ প্রসেস থামান`)** button in `PdfBookMaker.jsx` (header and live progress bar) using `pdfCancelRef` + `AbortController` so long PDF runs can be stopped immediately and restarted cleanly.
+- Split actions into **`✨ PDF বুক জেনারেট করুন`** (generate & save to library, revealing a green ready-to-download bar) and **`⬇ জেনারেট ও ডাউনলোড`** (one-click generate + print/PDF).
+
+## 18. v1.1.26 — Background PDF Job Store with Pause, Resume & Stop
+- Added `src/utils/pdfJobStore.js` singleton store so PDF book generation continues in the background across Admin tab switches and remounts, preserving progress, thinking trace, token/cache stats, and completed book output.
+- Added full **Pause (`⏸ পজ করুন`)**, **Resume (`▶ চালু করুন`)**, and **Stop (`⏹ স্টপ করুন`)** controls using an async wait queue (0 tokens spent while paused) and immediate `AbortController` cancellation.
+- Added a live sidebar status card in `AdminDashboard.jsx` showing progress percentage and quick Pause/Resume/Stop/Return controls from any Admin tab.
+
+## 19. v1.1.27 — AI Self-Testing & Bug Fix Scanner
+- Added `server/selfScanner.js` scanning `prediction_rules`, `pdf_books`, `src/locales/en.js`, `src/locales/hi.js`, and all JS/JSX files across `src/` and `server/` for missing/English-in-Bengali translations, duplicate keys, hardcoded secret patterns, `debugger` statements, `FIXME`/`BUG` comments, and oversized modules.
+- Added admin-protected routes `POST /api/admin/scanner/scan` and `POST /api/admin/scanner/apply-fix` (strict single-row approval: updates only the exact approved field/file match, never extra changes).
+- Added `src/components/admin/AdminBugScanner.jsx` (`🩺 AI বাগ স্ক্যানার` tab in `AdminDashboard.jsx`) with AI provider/model selector, live scanning report table, `HIGH_RISK` / `WARNING` / `STANDARD` severity flags, inline editable Bengali translation suggestions, per-row AI assist, and Accept/Dismiss controls.
+
+## 20. v1.1.28 — Full 3-Language (BN/HI/EN) Scanner & Persistent AI Selection
+- Upgraded `server/selfScanner.js` to cross-check `bn`, `hi`, and `en` across both SQLite `prediction_rules` (`i18n.bn` & `i18n.hi`) and UI locale files (`src/locales/en.js` & `src/locales/hi.js` pair arrays).
+- Added `locale_add`, `locale_update`, and `prediction_rule_i18n` single-row approved fixes in `applySingleFix`.
+- Persisted last-used AI Provider & Model in `AdminBugScanner.jsx` (`jyotish.scannerAiSelection.v1`) and added `BN` / `HI` / `EN` filter pills.
+
+## 21. v1.1.29 — Full Scanner UI Localization (BN/EN/HI) & Color-Coded Diff Modal
+- Added 60 complete English & Hindi translation pairs for the entire `AdminBugScanner` UI in `src/locales/en.js` and `src/locales/hi.js` so switching language cleanly translates every header, label, filter, report column, button, and modal.
+- Added a **Color-Coded Diff Preview Modal** (`👁 ডিফ দেখুন`) displaying exact **red (`−` Before)** vs **green (`+` After)** changes with inline editing, AI Suggest, and single-row Approve & Apply controls.
+
+## 22. v1.1.30 — Complete Client-Side URL Routing (Admin & Frontend)
+- Completed `ROUTE_MAP` in `src/utils/routes.js` for every frontend module (fixed `/vedic/vargas` → `tab: 'varga'`, added `/vedic/varga`, `/vedic/extra`, `/vedic/ashtakavarga`, `/vedic/transit`, and `/numerology/match`).
+- Added `ADMIN_ROUTE_MAP`, `adminPathForTab`, and `matchAdminTab` covering every Admin Dashboard section (`/admin/overview`, `/admin/pages`, `/admin/predictions`, `/admin/pdf`, `/admin/backup`, `/admin/settings`, `/admin/developer`, `/admin/bugs`, `/admin/scanner`, `/admin/analytics`, `/admin/users`).
+- Updated `AdminDashboard.jsx` to initialize tab from URL, push history URLs on tab change, and support browser Back/Forward (`popstate`) — pure SPA routing with zero SSR needed.
