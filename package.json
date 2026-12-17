@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.1.31",
+  "version": "1.1.32",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -134,6 +134,7 @@
     "url": "https://github.com/imshibaji/jyotish-pro.git"
   },
   "overrides": {
-    "@peculiar/json-schema": "1.1.12"
+    "@peculiar/json-schema": "1.1.12",
+    "@hapi/tlds": "1.1.6"
   }
 }

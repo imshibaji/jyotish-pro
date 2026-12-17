@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.31`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.32`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.31',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.32',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.31",
+  "version": "1.1.32",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.31`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.32`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -436,6 +436,7 @@ To switch to PostgreSQL or MySQL:
 - Added admin-protected endpoints `POST /api/admin/scanner/scan` and `POST /api/admin/scanner/apply-fix` (strict single-row approval: `locale_add`, `locale_update`, `prediction_rule_i18n`, file edits).
 - Built `src/components/admin/AdminBugScanner.jsx` (`🩺 AI বাগ স্ক্যানার`) with full trilingual UI localization (`src/locales/en.js` & `src/locales/hi.js`), persistent AI provider/model selection (`jyotish.scannerAiSelection.v1`), `BN`/`HI`/`EN` filter pills, and a **Color-Coded Diff Preview Modal** (`− Before` / `+ After`).
 
-### 12.5 Complete SPA URL Routing & CI Dependency Fix (`v1.1.30 – v1.1.31`)
+### 12.5 Complete SPA URL Routing & CI Dependency Fixes (`v1.1.30 – v1.1.32`)
 - **`v1.1.30`**: Added full `ROUTE_MAP` (24 frontend routes) and `ADMIN_ROUTE_MAP` (12 admin routes) in `src/utils/routes.js` with `pushState`/`popstate` sync in `AdminDashboard.jsx`.
+- **`v1.1.32`**: Fixed `@hapi/tlds@1.1.13` HTTP 404 via `"overrides": { "@hapi/tlds": "1.1.6" }` (and verified `sha512` in `package-lock.json`), and updated `.github/workflows/release.yml` to run `rm -f package-lock.json && npm install --no-audit --no-fund` so CI never fails on stale lockfile entries.
 - **`v1.1.31`**: Fixed `@peculiar/json-schema@1.1.13` HTTP 404 via `"overrides": { "@peculiar/json-schema": "1.1.12" }`, aligned `engines.node` to `>=22.12.0`, and updated `.github/workflows/release.yml` to Node `22` with `npm install --no-audit --no-fund`.
