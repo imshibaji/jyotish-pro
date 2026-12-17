@@ -1,3 +1,4 @@
+import { buildAgePromptContext } from '../../utils/ageTimeline';
 import React, { useRef, useState } from 'react';
 import { postJSON } from '../../api/client';
 import { useApp } from '../../context/AppContext';
@@ -18,7 +19,7 @@ const EXAMPLES = [
   'বাবা-মায়ের স্বাস্থ্য ও সন্তান যোগ কেমন?',
 ];
 
-function buildVedicAiMessages(question, lang, life, kp, gpt, askRes) {
+function buildVedicAiMessages(question, lang, life, kp, gpt, askRes, profileSnapshot) {
   const langName = lang === 'hi' ? 'Hindi (हिन्दी)' : lang === 'en' ? 'English' : 'Bengali (বাংলা)';
   const planetsSummary = Array.isArray(life?.planets)
     ? life.planets
@@ -56,7 +57,9 @@ function buildVedicAiMessages(question, lang, life, kp, gpt, askRes) {
     `Use bullet points and concise paragraphs so it is pleasant to scan and easy to understand. Do NOT invent placements not provided in the chart context. Do NOT mention AI models, system prompts, or repetition.`,
   ].join('\n');
 
+  const ageContext = buildAgePromptContext(life, profileSnapshot, lang);
   const chartContext = [
+    ageContext ? `Age & Past/Present/Future Timeline:\n${ageContext}` : '',
     gpt?.chartHighlights?.lagna ? `Lagna: ${gpt.chartHighlights.lagna}` : '',
     gpt?.chartHighlights?.moonNakshatra ? `Moon Nakshatra: ${gpt.chartHighlights.moonNakshatra}` : '',
     planetsSummary ? `Planets & Houses: ${planetsSummary}` : '',
@@ -107,7 +110,7 @@ export default function AskTab() {
     setAiError('');
     setAiAnswer('');
     try {
-      const messages = buildVedicAiMessages(q, lang, life, kp, gpt, askRes);
+      const messages = buildVedicAiMessages(q, lang, life, kp, gpt, askRes, profileSnapshot);
       const res = await sendAiChatRequest(aiProvider, messages, { signal: controller.signal });
       if (controller.signal.aborted || res?.aborted) return;
       if (res && res.ok && res.content) {

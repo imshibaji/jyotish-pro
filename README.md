@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.38`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.39`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,11 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.38`)
+## 6. Version Highlights (`v1.0.83 – v1.1.39`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.39`** | Added DOB-based `src/utils/ageTimeline.js` across Astro-GPT Chat, Vedic `AskTab`, KP `KpPredictTab`, and PDF Book Maker (`Current Age` profile row + color-coded `Past → Present → Future` Age-Wise Life Prediction Roadmap table + AI age context). |
 | **`v1.1.38`** | Token-optimized `aiScriptGate.js` & `aiProviders.js`: compact 1-line `[LANG:bn/hi]` directive, zero-token local glossary pre-pass, and paragraph-level selective rewriting (`<<<P_n>>>` markers) plus optional `rewriteModel` support. |
 | **`v1.1.37`** | Added global `src/utils/aiScriptGate.js` Script Gate & Editor Rewriter pipeline inside `sendAiChatRequest` (`aiProviders.js`) so ALL AI chats, Vedic/KP Q&A, and PDF books strictly enforce pure Bengali/Hindi script and auto-rewrite mixed-script leaks. |
 | **`v1.1.36`** | Fully localized remaining English words/phrases inside Bengali PDF rule-based cards, summaries, remedies (`মন্ত্র`, `দান`, `অনুশীলন`), and nakshatra badges, and fixed `["house", "জমি"]` → `["house", "ভাব"]` in `server/locales/bn.js`. |

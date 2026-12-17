@@ -1,3 +1,4 @@
+import { parseBirthDate, computeAgeInfo, buildAgePromptContext, buildAgeTimelineHtml } from '../../utils/ageTimeline';
 import AiThinkingPanel from '../ai/AiThinkingPanel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { cleanParams } from '../../api/client';
@@ -1000,6 +1001,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
             <tbody>
               <tr><th>${esc(L.nativeName)}</th><td>${esc(nativeName)}</td></tr>
               <tr><th>${esc(L.birthLocal)}</th><td>${esc(m.birthLocal || '—')}</td></tr>
+              ${(() => { const ai = computeAgeInfo(parseBirthDate(lifeData, profileSnapshot)); if (!ai) return ''; const lbl = targetLang === 'hi' ? 'वर्तमान आयु' : targetLang === 'en' ? 'Current Age' : 'বর্তমান বয়স'; const uY = targetLang === 'hi' ? 'वर्ष' : targetLang === 'en' ? 'yrs' : 'বছর'; const uM = targetLang === 'hi' ? 'माह' : targetLang === 'en' ? 'mos' : 'মাস'; return `<tr><th>${lbl}</th><td><strong>${ai.currentAge} ${uY} ${ai.months} ${uM}</strong> (${esc(ai.asOfDate)})</td></tr>`; })()}
               <tr><th>${esc(L.birthPlace)}</th><td>${esc(tx([loc.name, loc.state, loc.country].filter(Boolean).join(', ')) || '—')}</td></tr>
               <tr><th>${esc(L.lagna)}</th><td>${esc(tx(m.lagna || ''))}</td></tr>
               <tr><th>${esc(L.moonRashi)}</th><td>${esc(tx(m.moonRashi || ''))}</td></tr>
@@ -1203,6 +1205,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       chapters.push({
         title: L.chDasha,
         html: `
+          ${buildAgeTimelineHtml(lifeData, profileSnapshot, targetLang, tx, esc)}
           <table class="book-table">
             <thead><tr><th>${esc(L.mahadasha)}</th><th>${esc(L.antardasha)}</th><th>${esc(L.from)}</th><th>${esc(L.to)}</th></tr></thead>
             <tbody>
@@ -1877,6 +1880,7 @@ export default function PdfBookMaker({ adminToken, onOpenPredictions }) {
       currentDasha: lifeData?.currentDasha
         ? `${lifeData.currentDasha.mahadasha?.lord || ''} / ${lifeData.currentDasha.antardasha?.lord || ''}`
         : '',
+      ageTimeline: buildAgePromptContext(lifeData, profileSnapshot, targetLang),
       planets: (lifeData?.planets || []).slice(0, 9).map((p) => `${p.planet} in ${p.rashi} (H${p.house}, ${p.nakshatra || ''}${p.pada ? ` P${p.pada}` : ''})`),
     };
 

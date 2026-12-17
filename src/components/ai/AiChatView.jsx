@@ -1,3 +1,4 @@
+import { buildAgePromptContext } from '../../utils/ageTimeline';
 import AiThinkingPanel from './AiThinkingPanel';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { postJSON } from '../../api/client';
@@ -326,6 +327,8 @@ export default function AiChatView({ onExit }) {
       planets: (life.planets || []).map((p) => `${p.planet}: ${p.rashi} H${p.house} (${p.nakshatra})`),
       kpPromise: kp ? kp.promise.map((x) => `${x.label}: ${x.verdict} (CSL ${x.csl})`) : undefined,
     };
+    const ageCtx = buildAgePromptContext(life, profileSnapshot, lang);
+    if (ageCtx) sys += `\n\nAge & Life Timeline (DOB-Calculated):\n${ageCtx}`;
     sys += `\n\nActive Kundali Data:\n${JSON.stringify(compactChart)}`;
     return sys;
   };

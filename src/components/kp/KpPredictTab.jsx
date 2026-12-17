@@ -1,3 +1,4 @@
+import { buildAgePromptContext } from '../../utils/ageTimeline';
 import React, { useRef, useState } from 'react';
 import { useI18n } from '../../context/I18nContext';
 import { sendAiChatRequest } from '../../utils/aiProviders';
@@ -45,7 +46,7 @@ function matchKw(text, kw) {
   return text.includes(k);
 }
 
-function buildKpAiMessages(question, lang, kp, topicKeys) {
+function buildKpAiMessages(question, lang, kp, topicKeys, life, profileSnapshot) {
   const langName = lang === 'hi' ? 'Hindi (हिन्दी)' : lang === 'en' ? 'English' : 'Bengali (বাংলা)';
   const selected = (topicKeys && topicKeys.length ? topicKeys : Object.keys(kp?.answers || {}).slice(0, 2))
     .map((k) => kp?.answers?.[k])
@@ -82,8 +83,10 @@ function buildKpAiMessages(question, lang, kp, topicKeys) {
     `Keep it warm, structured, and easy to read. Do NOT invent placements not provided below.`,
   ].join('\n');
 
+  const ageCtx = buildAgePromptContext(life, profileSnapshot, lang);
+  const fullSys = ageCtx ? `${systemPrompt}\n\nAge & Past/Present/Future Timeline:\n${ageCtx}` : systemPrompt;
   return [
-    { role: 'system', content: systemPrompt },
+    { role: 'system', content: fullSys },
     {
       role: 'user',
       content: `KP Chart Data:\n${topicDetails}${rp ? `\n\nRuling Planets: ${rp}` : ''}\n\nUser Question: ${question}`,
@@ -196,7 +199,7 @@ export default function KpPredictTab() {
     setAiError('');
     setAiAnswer('');
     try {
-      const messages = buildKpAiMessages(q, lang, kp, topics);
+      const messages = buildKpAiMessages(q, lang, kp, topics, life, profileSnapshot);
       const res = await sendAiChatRequest(aiProvider, messages, { signal: controller.signal });
       if (controller.signal.aborted || res?.aborted) return;
       if (res && res.ok && res.content) {
