@@ -60,12 +60,7 @@ jobs:
             platform: mac
     runs-on: ${{ matrix.os }}
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' || secrets.WIN_CSC_LINK != '' }}
-      CSC_LINK: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_LINK || secrets.WIN_CSC_LINK || '' }}
-      CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD || '' }}
-      APPLE_ID: ${{ secrets.APPLE_ID || '' }}
-      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '' }}
+      CSC_IDENTITY_AUTO_DISCOVERY: ${{ (matrix.platform == 'mac' && secrets.MAC_CSC_LINK != '') || (matrix.platform == 'win' && secrets.WIN_CSC_LINK != '') }}
       JYOTISH_GITHUB_TOKEN: ${{ secrets.JYOTISH_GITHUB_TOKEN || vars.JYOTISH_GITHUB_TOKEN || '' }}
     steps:
       - name: Checkout repository
@@ -91,8 +86,16 @@ jobs:
         run: node scripts/inject-bug-token.js
 
       - name: Package ${{ matrix.label }} installer
+        env:
+          _MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          _MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          _WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          _WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          _APPLE_ID: ${{ secrets.APPLE_ID }}
+          _APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          _APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          npx electron-builder --${{ matrix.platform }} --publish never
+          node -e "const { spawnSync } = require('child_process'); const plat = '${{ matrix.platform }}'; const env = { ...process.env }; const cscLink = plat === 'mac' ? env._MAC_CSC_LINK : (plat === 'win' ? env._WIN_CSC_LINK : ''); const cscPass = plat === 'mac' ? env._MAC_CSC_KEY_PASSWORD : (plat === 'win' ? env._WIN_CSC_KEY_PASSWORD : ''); if (cscLink) env.CSC_LINK = cscLink; else delete env.CSC_LINK; if (cscPass) env.CSC_KEY_PASSWORD = cscPass; else delete env.CSC_KEY_PASSWORD; if (env._APPLE_ID) env.APPLE_ID = env._APPLE_ID; else delete env.APPLE_ID; if (env._APPLE_APP_SPECIFIC_PASSWORD) env.APPLE_APP_SPECIFIC_PASSWORD = env._APPLE_APP_SPECIFIC_PASSWORD; else delete env.APPLE_APP_SPECIFIC_PASSWORD; if (env._APPLE_TEAM_ID) env.APPLE_TEAM_ID = env._APPLE_TEAM_ID; else delete env.APPLE_TEAM_ID; const res = spawnSync('npx', ['electron-builder', '--' + plat, '--publish', 'never'], { stdio: 'inherit', shell: true, env }); process.exit(res.status ?? 1);"
           node scripts/generate-update-yml.js ${{ matrix.platform }}
 
       - name: Upload ${{ matrix.label }} installer artifacts
