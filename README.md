@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.32`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.33`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,11 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.32`)
+## 6. Version Highlights (`v1.0.83 – v1.1.33`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.33`** | Made CI lockfile cleanup Windows PowerShell compatible (`fs.rmSync`), fixed macOS `CSC_LINK: ""` signing failure in `.github/workflows/release.yml`, and guarded `verifyPassword()` byte-length check in `server/tutorialDb.js`. |
 | **`v1.1.32`** | Fixed `@hapi/tlds@1.1.13` HTTP 404 via `"overrides": { "@hapi/tlds": "1.1.6" }`, updated `package-lock.json` integrity, and updated CI to regenerate lockfile cleanly (`rm -f package-lock.json && npm install --no-audit --no-fund`). |
 | **`v1.1.31`** | Fixed CI build by overriding `@peculiar/json-schema` to `1.1.12`, updated `engines.node` to `>=22.12.0`, and aligned `.github/workflows/release.yml` to Node `22` with `npm install --no-audit --no-fund`. |
 | **`v1.1.30`** | Completed SPA client-side URL routing in `src/utils/routes.js` across 24 frontend routes and 12 admin routes with bidirectional `pushState`/`popstate` sync. |
