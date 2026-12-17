@@ -27,10 +27,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci || npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Run unit tests (KP, Horary, Numerology)
         run: npm test
@@ -59,7 +58,13 @@ jobs:
             platform: mac
     runs-on: ${{ matrix.os }}
     env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' || secrets.WIN_CSC_LINK != '' }}
+      CSC_LINK: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_LINK || secrets.WIN_CSC_LINK || '' }}
+      CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD || '' }}
+      APPLE_ID: ${{ secrets.APPLE_ID || '' }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '' }}
+      JYOTISH_GITHUB_TOKEN: ${{ secrets.JYOTISH_GITHUB_TOKEN || vars.JYOTISH_GITHUB_TOKEN || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -68,10 +73,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci || npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Verify native backend tests on ${{ matrix.label }}
         run: npm test
@@ -79,8 +83,13 @@ jobs:
       - name: Compile Vite production bundle
         run: npm run build
 
+      - name: Inject Bug Reporter token (if configured)
+        run: node scripts/inject-bug-token.js
+
       - name: Package ${{ matrix.label }} installer
-        run: npx electron-builder --${{ matrix.platform }} --publish never
+        run: |
+          npx electron-builder --${{ matrix.platform }} --publish never
+          node scripts/generate-update-yml.js ${{ matrix.platform }}
 
       - name: Upload ${{ matrix.label }} installer artifacts
         uses: actions/upload-artifact@v4
@@ -92,6 +101,8 @@ jobs:
             release/*.deb
             release/*.dmg
             release/*.zip
+            release/*.yml
+            release/*.blockmap
             !release/*-unpacked/**
           if-no-files-found: error
 
@@ -135,3 +146,5 @@ jobs:
             artifacts/*.deb
             artifacts/*.dmg
             artifacts/*.zip
+            artifacts/*.yml
+            artifacts/*.blockmap

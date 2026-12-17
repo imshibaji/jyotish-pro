@@ -1,6 +1,6 @@
-# Jyotish Desktop — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.31`) — Developer Guide & Documentation
 
-Welcome to the **Jyotish Desktop** developer documentation. This guide explains the project architecture, how to configure developer ownership & footer metadata in code, how to run tests and builds locally, and how the automated multi-platform GitHub Actions release pipeline works.
+Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
 ---
 
@@ -8,312 +8,249 @@ Welcome to the **Jyotish Desktop** developer documentation. This guide explains 
 
 | Layer | Technology | Entry / Key Files |
 |---|---|---|
-| **Desktop Shell** | Electron 33 | `main.js`, `preload.js` |
-| **Astrology Engine** | Express 5 + Swiss Ephemeris (`sweph`) | `server/server.js`, `server/functions.js`, `server/kp.js`, `server/rashiTransit.js` |
+| **Desktop Shell** | Electron 35 | `main.js`, `preload.js` |
+| **Astrology Engine** | Express 5 + Swiss Ephemeris (`sweph`) | `server/server.js`, `server/functions.js`, `server/kp.js`, `server/rashiTransit.js`, `server/astroKnowledge.js` |
+| **Database Layer** | Knex.js 3 + `sql.js` (WASM SQLite) | `knexfile.js`, `server/db/config.js`, `server/db/sqlJsKnexClient.js`, `server/db/migrations/`, `server/db/seeders/` |
+| **AI Scanner & Web Search** | Multi-provider LLM + Search Proxy | `server/selfScanner.js`, `server/webSearch.js`, `src/utils/aiProviders.js` |
+| **Background PDF Engine** | Singleton Job Store + `AbortController` | `src/utils/pdfJobStore.js`, `src/components/admin/PdfBookMaker.jsx` |
 | **MCP Server** | JSON-RPC 2.0 (stdio & HTTP `/mcp`) | `server/mcp.js` |
-| **Frontend UI** | Vite 6 + React 18 + Tailwind CSS v4 | `src/App.jsx`, `src/index.css`, `src/context/*`, `src/components/*` |
-| **Translations** | Bengali base + EN/HI dictionaries | `src/locales/en.js`, `src/locales/hi.js`, `server/locales/*` |
+| **Frontend UI & Router** | Vite 6 + React 18 + Tailwind CSS v4 | `src/App.jsx`, `src/utils/routes.js`, `src/index.css`, `src/context/*`, `src/components/*` |
+| **Translations (`BN`/`HI`/`EN`)** | Bengali base + EN/HI pair dictionaries | `src/locales/bn.js`, `src/locales/en.js`, `src/locales/hi.js`, `server/locales/*` |
 
 ---
 
-## 2. Customizing Footer, Developer Attribution & Version (Code Configuration)
+## 2. Customizing Footer, Developer Attribution & Version
 
-All proprietary ownership, developer details, website links, "Powered by" stack, and version strings are centrally configured in **`src/config/appMeta.js`** and rendered by **`src/components/layout/Footer.jsx`**.
+All proprietary ownership, developer details, website links, "Powered by" stack, repository link, and version strings are centrally configured in **`src/config/appMeta.js`** and rendered by **`src/components/layout/Footer.jsx`**.
 
 ### Step 1: Edit `src/config/appMeta.js`
 
 ```js
 export const APP_META = {
-  appName: 'Jyotish Desktop',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0',
-  developerName: 'Your Name / Organization',
-  websiteUrl: 'https://your-website.com',
-  websiteLabel: 'your-website.com',
+  appName: 'Jyotish Pro',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.31',
+  developerName: 'Shibaji Debnath',
+  websiteUrl: 'https://shibajidebnath.com',
+  websiteLabel: 'shibajidebnath.com',
   poweredBy: 'Swiss Ephemeris · Electron · React · Tailwind CSS',
   copyrightYear: new Date().getFullYear(),
+  githubRepoUrl: 'https://github.com/imshibaji/jyotish-pro',
 };
 ```
 
 - **`developerName`**: Displayed as *"Developed By: ..."* in the footer.
-- **`websiteUrl` & `websiteLabel`**: Clicking the link opens `websiteUrl` in the user's default system browser via Electron's `shell.openExternal` (handled safely in `Footer.jsx` and `main.js`).
-- **`poweredBy`**: Displayed as *"Powered By: ..."*.
-- **`version`**: Automatically read from `package.json` (`"version"`) via `vite.config.js` (`__APP_VERSION__`).
+- **`websiteUrl` & `websiteLabel`**: Opens `websiteUrl` safely in the user's system browser via Electron's `shell.openExternal`.
+- **`version`**: Automatically synced from `package.json` (`"version"`) via `vite.config.js` (`__APP_VERSION__`).
 
-### Step 2: Update App Version & Package Metadata in `package.json`
+### Step 2: Update Version & Package Metadata in `package.json`
 
-To bump the version across the footer, Electron binary metadata, and GitHub Release tags, update `"version"` and `"author"` in `package.json`:
+To bump the version across the footer, Electron binary metadata, integrity tests, and GitHub Release tags, update `"version"` and `"author"` in `package.json`:
 
 ```json
 {
-  "name": "jyotish-desktop",
-  "version": "1.0.0",
-  "author": "Shibaji Debnath"
+  "name": "jyotish-pro",
+  "version": "1.1.31",
+  "author": {
+    "name": "Shibaji Debnath",
+    "email": "imshibaji@gmail.com"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "@peculiar/json-schema": "1.1.12"
+  }
 }
 ```
 
+> **Note:** Always keep `"overrides": { "@peculiar/json-schema": "1.1.12" }` because `1.1.13` returned HTTP 404 from the npm registry.
+
 ### Step 3: Customize Footer Styling (`src/components/layout/Footer.jsx`)
 
-`Footer.jsx` uses Tailwind CSS v4 utility classes and the `no-print` class (so it stays clean on screen and is excluded from PDF exports). It automatically translates labels (`Developed By:`, `Powered By:`, `Version`, `All rights reserved`) into English, Bengali, and Hindi via `useI18n()`.
+`Footer.jsx` uses Tailwind CSS v4 utility classes and the `no-print` class so it is excluded from PDF exports. It translates labels into Bengali, English, and Hindi automatically via `useI18n()`.
 
 ---
 
-## 3. Local Development, Testing & Building
+## 3. App Setup, Local Development & Launching Guide
 
 ### Prerequisites
-- **Node.js 18+** (Node 20 LTS recommended)
-- **npm 9+**
+- **Node.js `>= 22.12.0`** (required by `@electron/rebuild@4.2.1` and used in GitHub Actions CI)
+- **npm `>= 9`**
+- **Optional**: Docker & Docker Compose (for Web hosting), `xvfb` (for headless Linux UI tests)
 
-### Commands
+### Initial Setup
 
 ```bash
-# 1. Install dependencies
+git clone https://github.com/imshibaji/jyotish-pro.git
+cd jyotish-pro
 npm install
+```
 
-# 2. Run Vite + Express + Electron in development mode
+### Environment Variables Reference
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3456` | HTTP port for Web App / Express server (`server/server.js`) |
+| `JYOTISH_PORT` | `3456` | Backend API port injected by `scripts/dev.js` during `npm run dev` |
+| `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind interface for Express server |
+| `ALLOW_CORS` | `false` (`true` in Docker) | Enable CORS headers for API clients |
+| `JYOTISH_DATA_DIR` | `./data` (`/data` in Docker) | Persistent directory for `tutorials.sqlite` |
+| `JYOTISH_ADMIN_USER` | `admin` | Default Super Admin username |
+| `JYOTISH_ADMIN_PASS` | `adminpass` | Default Super Admin password |
+| `JYOTISH_GITHUB_TOKEN` | *(empty)* | Optional fine-grained PAT for 1-click GitHub Issue reporting |
+| `JYOTISH_DB_DIALECT` | `sqlite` | Optional Knex dialect override (`pg`, `mysql2`, etc.) |
+| `DATABASE_URL` | *(empty)* | Connection string when switching away from default SQLite (`sql.js`) |
+
+### Launch Workflows
+
+#### 1. Desktop Development (`npm run dev`)
+`scripts/dev.js` coordinates the full local dev stack:
+1. Spawns Vite dev server on `http://127.0.0.1:5173` with `JYOTISH_PORT=3456`.
+2. Polls until Vite responds (`< 500`, 30s timeout).
+3. Launches Electron (`.`) with `VITE_DEV_SERVER_URL=http://127.0.0.1:5173` and `JYOTISH_PORT=3456`.
+4. Cleans up both child processes when either exits or receives `SIGINT`/`SIGTERM`.
+
+```bash
 npm run dev
+```
 
-# 3. Run backend unit tests (KP, Horary, Numerology)
-npm test
+#### 2. Web Application Mode (`npm run start:web`)
+Builds the Vite production bundle (`dist/`) and launches Express serving UI, REST API, SPA routes, SEO files, and `/mcp`:
 
-# 4. Run Electron UI E2E test (Linux headless via xvfb)
-npm run test:ui
+```bash
+npm run start:web
+# Or run server only after an existing build:
+npm run server
+```
 
-# 5. Compile Vite production bundle (outputs to dist/)
+#### 3. Electron Desktop Production (`npm start`)
+```bash
 npm run build
+npm start
+```
 
-# 6. Build desktop installer for your current OS (outputs to release/)
+#### 4. Package Platform Installers (`npm run dist`)
+```bash
 npm run dist
+# Artifacts generated in release/:
+# - Windows: NSIS .exe & portable .exe
+# - Linux:   .AppImage & .deb (executableName: jyotish-pro)
+# - macOS:   .dmg & .zip
+```
+
+#### 5. Testing & Integrity Commands
+```bash
+npm test              # Runs all 6 integrity, KP, Horary & Numerology suites
+npm run test:ui       # Builds app & runs Electron headless E2E test via xvfb
+node server/db/cli.js status    # Inspect Knex migration status
+node server/db/cli.js rollback  # Rollback last migration batch
 ```
 
 ---
 
-## 4. Developer Options, REST API, MCP & AI Chatbot
+## 4. Client-Side SPA URL Routing (`src/utils/routes.js`)
 
-Inside the app header, click **Developer** (`ডেভেলপার`) to access three developer tabs:
+All frontend modules and Admin Dashboard sections map directly to browser URLs using History API (`pushState` / `popstate`) with **zero SSR required**.
 
-1. **AI & OpenAPI Providers**: Save multiple OpenAI-compatible providers (OpenAI, Groq, OpenRouter, Gemini, Ollama, or custom endpoints). Settings persist one-time in `localStorage` and Electron's `userData/settings.json`.
-   - The full-screen **AI Chatbot** (`src/components/ai/AiChatView.jsx`) activates only when a Kundali is open, isolates multi-chat history per Kundali (`getKundaliKey`), displays collapsible `<details>` thinking/background process logs, and renders Markdown responses to HTML (`src/components/common/MarkdownView.jsx`).
-2. **API Server & Endpoints**: Toggle the CORS-enabled Express API server ON/OFF (default port `3457`), test endpoints live, or open them in a browser.
-3. **MCP Server**: Connect AI clients via **stdio** (`npm run mcp`) or **HTTP** (`http://127.0.0.1:3457/mcp` when the Developer API server is running).
+### Frontend Routes (`ROUTE_MAP`)
+
+| URL Path | Mode / View | Tab ID |
+|---|---|---|
+| `/` | `app` (`classic`) | `chart` |
+| `/vedic/chart` | `app` (`classic`) | `chart` |
+| `/vedic/varga`, `/vedic/vargas` | `app` (`classic`) | `varga` |
+| `/vedic/extra` | `app` (`classic`) | `vedic-extra` |
+| `/vedic/ashtakavarga` | `app` (`classic`) | `ashtakavarga` |
+| `/vedic/houses` | `app` (`classic`) | `houses` |
+| `/vedic/planets` | `app` (`classic`) | `planets` |
+| `/vedic/dasha` | `app` (`classic`) | `dasha` |
+| `/vedic/transit` | `app` (`classic`) | `transit` |
+| `/vedic/predict` | `app` (`classic`) | `predict` |
+| `/vedic/ask` | `app` (`classic`) | `ask` |
+| `/kp/chart` | `app` (`kp`) | `kp-chart` |
+| `/kp/significators` | `app` (`kp`) | `kp-sig` |
+| `/kp/dasha` | `app` (`kp`) | `kp-dasha` |
+| `/kp/predict` | `app` (`kp`) | `kp-predict` |
+| `/kp/horary` | `app` (`kp`) | `kp-horary` |
+| `/numerology` | `app` (`numero`) | `numero-main` |
+| `/numerology/name` | `app` (`numero`) | `numero-name` |
+| `/numerology/match` | `app` (`numero`) | `numero-match` |
+| `/matchmaking` | `app` (`match`) | `match-main` |
+| `/transits` | `rashi` | `chart` |
+| `/consultation` | `contact` | `chart` |
+| `/ai-astrologer` | `ai` | `chart` |
+
+### Admin Routes (`ADMIN_ROUTE_MAP`)
+
+| URL Path | Admin Tab ID | Section |
+|---|---|---|
+| `/admin`, `/admin/overview` | `overview` | ড্যাশবোর্ড |
+| `/admin/pages` | `pages` | ফ্রন্টএন্ড পেজ CMS |
+| `/admin/predictions` | `predictions` | প্রেডিকশন ডেটা |
+| `/admin/pdf` | `pdf` | PDF বুক মেকার |
+| `/admin/backup` | `backup` | এক্সপোর্ট / ইমপোর্ট |
+| `/admin/settings` | `settings` | অ্যাপ সেটিংস |
+| `/admin/developer` | `developer` | ডেভেলপার ও API/MCP |
+| `/admin/bugs` | `bugs` | বাগ ট্র্যাকার |
+| `/admin/scanner` | `scanner` | AI বাগ স্ক্যানার |
+| `/admin/analytics` | `analytics` | ইউজার ও ডিভাইস ট্র্যাকিং |
+| `/admin/users` | `users` | ইউজার ও পারমিশন |
 
 ---
 
-## 5. Multi-Platform CI/CD Releases (GitHub Actions)
+## 5. Developer Options, REST API, MCP & AI Providers
 
-The workflow in **`.github/workflows/release.yml`** runs automatically whenever code is pushed to `main` (or a `v*` tag is pushed):
+Click **Developer** (`ডেভেলপার`) in the header (or visit `/admin/developer`) to manage:
 
-1. **`test` job (`ubuntu-latest`)**: Runs `npm test`, `npm run build`, and `npm run test:ui`.
-2. **`build` matrix** (runs only if `test` passes):
-   - **Windows (`windows-latest`)**: Produces one-click NSIS `.exe` installer.
-   - **Linux (`ubuntu-latest`)**: Produces `.AppImage` and `.deb` installers.
-   - **macOS (`macos-latest`)**: Produces `.dmg` and `.zip` packages.
-3. **`release` job**: Publishes a GitHub Release with all compiled platform installers attached for direct download.
+1. **AI & OpenAPI Providers**: Save multiple OpenAI-compatible providers (OpenAI, Groq, OpenRouter, Gemini, Ollama, or custom endpoints). Settings persist in `localStorage` and Electron's `userData/settings.json`.
+   - `sendAiChatRequest` (`src/utils/aiProviders.js`) supports **`AbortSignal`** for instant stop/cancel during PDF Book generation or long chat runs.
+   - `AiChatView.jsx` activates when a Kundali is open, isolates multi-chat history per Kundali (`getKundaliKey`), displays collapsible thinking logs (`AiThinkingPanel.jsx`), and renders Markdown safely.
+2. **Web Search Grounding (`server/webSearch.js`)**: `POST /api/web-search` strips personal birth data (`stripPersonalInfo` + `buildSafeSearchQuery`) and supports **DuckDuckGo** (zero-key default), **Tavily**, **Serper.dev**, and **Brave Search** with a 15-minute TTL cache and 6s timeout.
+3. **API Server & Endpoints**: Toggle the CORS-enabled Express API server ON/OFF (default port `3457`), test endpoints live, or inspect responses.
+4. **MCP Server**: Connect AI clients via **stdio** (`npm run mcp`) or **HTTP** (`http://127.0.0.1:3457/mcp` when enabled).
 
 ---
 
-## 6. Web Deployment & Docker
+## 6. Multi-Platform CI/CD Releases (GitHub Actions)
 
-Jyotish Desktop can also be deployed directly as a **Web Application** (serving the compiled React UI, REST API, and HTTP `/mcp` endpoint from a single Express server).
+The workflow in **`.github/workflows/release.yml`** runs on pushes to `main` or `v*` tags:
 
-### Run as a Web App (Without Docker)
+- **Runtime**: Both `test` and `build` jobs use `actions/setup-node@v4` with **`node-version: '22'`** (and **no** `cache: 'npm'`).
+- **Install command**: `npm install --no-audit --no-fund` (uses `"overrides": { "@peculiar/json-schema": "1.1.12" }` cleanly).
+- **Jobs**:
+  1. **`test` (`ubuntu-latest`)**: Runs `npm test`, `npm run build`, and `npm run test:ui`.
+  2. **`build` matrix** (runs after `test` passes):
+     - Windows (`windows-latest`): NSIS `.exe` installer & portable `.exe`.
+     - Linux (`ubuntu-latest`): `.AppImage` & `.deb` (`jyotish-pro`).
+     - macOS (`macos-latest`): `.dmg` & `.zip`.
+  3. **`release`**: Publishes a GitHub Release with compiled installers attached.
 
+> **Important for GitHub CI:** Always ensure `.github/workflows/release.yml`, `package.json`, and `package-lock.json` are committed together in the repository root, and remove any older workflow files in `.github/workflows/` that still reference `node-version: '20'` or `cache: 'npm'`.
+
+---
+
+## 7. Web Deployment & Docker
+
+### Run Without Docker
 ```bash
 npm install
 npm run start:web
-# Opens at http://localhost:3456 (configurable via PORT env var)
+# Serves at http://localhost:3456 (configurable via PORT env var)
 ```
 
-### Run with Docker Compose (Recommended)
-
+### Run With Docker Compose (Recommended — Persistent Volume)
 ```bash
 docker compose up -d --build
 ```
-
 - **Web App UI**: `http://localhost:3456`
 - **Health Check**: `http://localhost:3456/health`
 - **REST API**: `http://localhost:3456/api/...`
 - **MCP Endpoint**: `http://localhost:3456/mcp`
+- **Custom Port**: `PORT=8080 docker compose up -d --build`
 
-To run on a custom port (e.g. `8080`):
+`docker-compose.yml` creates a named volume `jyotish_data:/data` and sets `JYOTISH_DATA_DIR=/data` so `tutorials.sqlite` persists across rebuilds and container restarts.
 
-```bash
-PORT=8080 docker compose up -d --build
-```
-
----
-
-## 7. Troubleshooting App Launch Issues (Quick Fix Syntax)
-
-If the app fails to open or throws a system warning on launch, use the exact commands below for your platform.
-
-### macOS
-
-1. **"Jyotish is damaged and can’t be opened. You should move it to the Bin."**
-   Clear the macOS download quarantine attribute after dragging `Jyotish.app` to `/Applications`:
-   ```bash
-   xattr -cr /Applications/Jyotish.app
-   ```
-2. **Apple Silicon (`arm64`) Signature Error / App Crashes Immediately**:
-   Re-apply an ad-hoc signature locally:
-   ```bash
-   codesign --force --deep --sign - /Applications/Jyotish.app
-   ```
-3. **Unidentified Developer Prompt**:
-   Right-click `Jyotish.app` → **Open**, or go to **System Settings → Privacy & Security → Open Anyway**.
-
----
-
-### Linux
-
-1. **AppImage Does Not Launch (`Permission denied` or `dlopen(): error loading libfuse.so.2`)**:
-   ```bash
-   chmod +x Jyotish-*.AppImage
-   # On Ubuntu 22.04:
-   sudo apt update && sudo apt install -y libfuse2
-   # On Ubuntu 24.04+:
-   sudo apt update && sudo apt install -y libfuse2t64
-   ./Jyotish-*.AppImage --no-sandbox
-   ```
-2. **Chromium SUID Sandbox or GPU Black Screen**:
-   ```bash
-   jyotish-desktop --no-sandbox --disable-gpu
-   ```
-3. **`.deb` Package Dependency Fix**:
-   ```bash
-   sudo dpkg -i jyotish-desktop_*.deb
-   sudo apt-get install -f -y
-   ```
-
----
-
-### Windows
-
-1. **SmartScreen Warning ("Windows protected your PC")**:
-   Click **More info → Run anyway**, or unblock the downloaded `.exe` in PowerShell:
-   ```powershell
-   Unblock-File -Path "$env:USERPROFILE\Downloads\Jyotish*.exe"
-   ```
-2. **Installer Blocked by Antivirus / Work Policy**:
-   Download and run the **Portable `.exe`** release asset directly (no installation or administrator rights required).
-
----
-
-### Local Development & Build Errors
-
-1. **`dist/index.html not found` on `npm start`**:
-   ```bash
-   npm run build && npm start
-   ```
-2. **Port `5173` or `3456` Already in Use**:
-   ```bash
-   npx kill-port 5173 3456
-   # Or run on a custom backend port:
-   JYOTISH_PORT=4000 npm run dev
-   ```
-3. **Native `sweph` Addon Error (`NODE_MODULE_VERSION` mismatch)**:
-   ```bash
-   rm -rf node_modules package-lock.json
-   npm install
-   ```
-
----
-
-### Docker Web App Issues
-
-1. **Port `3456` Already Allocated**:
-   ```bash
-   PORT=8080 docker compose up -d --build
-   ```
-2. **Check Container Logs & Health**:
-   ```bash
-   docker compose logs -f jyotish-web
-   curl http://localhost:3456/health
-   ```
-
----
-
-## 8. Backend GitHub Bug Tracker & Token Configuration
-
-End users do **not** enter any GitHub token in the frontend UI. Instead, you configure your GitHub token strictly on the backend so bug reports register directly into your repository's **GitHub Issues**.
-
-### Step 1: Create a Scoped Fine-Grained GitHub Token
-
-1. Go to **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**.
-2. Click **Generate new token**.
-3. Under **Repository access**, select **Only select repositories** → choose **`imshibaji/jyotish-pro`**.
-4. Under **Repository permissions**, set **Issues** to **Read and write** (leave all other permissions as *No access*).
-5. Generate and copy the token (`github_pat_...`).
-
-### Step 2: Configure the Token in Backend Code
-
-Open **`server/bugConfig.js`** and set `githubIssueToken`:
-
-```js
-module.exports = {
-  githubOwner: 'imshibaji',
-  githubRepo: 'jyotish-pro',
-  githubIssueToken: process.env.JYOTISH_GITHUB_TOKEN || 'github_pat_YOUR_TOKEN_HERE',
-};
-```
-
-- **For GitHub Actions Releases (Recommended)**: Add `JYOTISH_GITHUB_TOKEN` in **GitHub Repo → Settings → Secrets and variables → Actions** (as a Secret or Variable). During CI builds, `scripts/inject-bug-token.js` automatically injects it into `server/bugConfig.js` before packaging without ever committing the token to Git.
-- **For Local Desktop Builds (`npm run dist`)**: Set the token in `server/bugConfig.js` before building (do **not** commit your live secret token to a public git repo; or inject it during private CI builds).
-- **For Web App / Docker (`docker-compose.yml`)**: Pass it safely as an environment variable without editing code:
-  ```yaml
-  environment:
-    JYOTISH_GITHUB_TOKEN: "github_pat_YOUR_TOKEN_HERE"
-  ```
-
-### Step 3: How Submission Works
-
-- **When `githubIssueToken` is configured**: Clicking **Submit to GitHub Issues** in the app sends the report + user comment + auto-captured diagnostics through the backend (`main.js` IPC / `POST /api/report-bug`) and creates the GitHub Issue in 1 click.
-- **When `githubIssueToken` is left empty**: The app automatically opens a pre-filled GitHub Issue form (`issues/new?title=...&body=...`) in the user's browser so any user can still submit the bug report with 1 click.
-
----
-
-## 9. SQLite Prediction CMS & Default Admin Configuration
-
-All prediction rules, Astro-GPT domain rules, PDF Book settings, CMS pages, users, and analytics are backed by an embedded **SQLite** database (`sql.js`) managed via **Knex.js** at:
-- **Electron Desktop**: `<userData>/tutorials.sqlite` (persists across app updates)
-- **Web / Docker**: `JYOTISH_DATA_DIR/tutorials.sqlite` (e.g. `/data/tutorials.sqlite`)
-
-### Configure Default Admin Credentials
-
-Edit **`server/adminConfig.js`** (or set environment variables `JYOTISH_ADMIN_USER` & `JYOTISH_ADMIN_PASS`):
-
-```js
-module.exports = {
-  defaultUsername: process.env.JYOTISH_ADMIN_USER || 'admin',
-  defaultPassword: process.env.JYOTISH_ADMIN_PASS || 'adminpass',
-};
-```
-
-- **Admin Login**: Click **Admin Login** in the global app footer (or visit `/admin`) using `admin` / `adminpass`.
-- **Prediction Data Manager (`src/components/admin/PredictionRulesManager.jsx`)**: View and update all 10 prediction & Astro-GPT categories (27 Nakshatras × 4 Padas, 12 Rashis, 12 Houses, 9 Planets & Remedies, 11 Life Topics, 4 Astro-GPT Domain Rules, 8 KP Topics, 9 Transit Notes, 9 Numerology Numbers, 8 Lo-Shu Planes) in English, Bengali, and Hindi.
-
-### Core Prediction & Astro-GPT REST API Endpoints
-
-- `POST /api/astro-gpt` — Personalized Vedic + KP + Knowledge Base consultation in `bn`, `hi`, or `en`
-- `GET /api/prediction-rules` — Fetch all prediction & knowledge rules
-- `PUT /api/prediction-rules/:id` — Update any rule in EN/BN/HI (Admin Bearer token)
-- `POST /api/admin/login` — Authenticate and receive Bearer session token
-
----
-
-## 10. Docker Deployment, Persistent Storage Volume & LLM SEO (`llms.txt`)
-
-When launching **Jyotish Pro** as a Web Application via Docker, the SQLite database (`tutorials.sqlite` — storing Admin CMS pages, Prediction Rules, Astro-GPT Rules, Users, Analytics, and PDF Book Settings) **must** be mounted to a persistent volume at `/data` (`JYOTISH_DATA_DIR=/data`).
-
-### Recommended Launch (Docker Compose — Auto Volume)
-
-```bash
-docker compose up -d --build
-```
-
-`docker-compose.yml` automatically creates a named persistent volume `jyotish_data:/data` and sets `JYOTISH_DATA_DIR=/data`. Your database persists across container restarts, rebuilds, and updates.
-
-### Manual `docker run` with Persistent Storage
-
+### Manual `docker run`
 ```bash
 docker build -t jyotish-web .
 docker volume create jyotish_data
@@ -329,168 +266,176 @@ docker run -d \
 ```
 
 ### Backup & Restore SQLite Database
-
 ```bash
-# Backup database from Docker volume
+# Backup
 docker cp jyotish-web:/data/tutorials.sqlite ./tutorials-backup.sqlite
 
-# Restore database into Docker volume
+# Restore
 docker cp ./tutorials-backup.sqlite jyotish-web:/data/tutorials.sqlite
 docker restart jyotish-web
 ```
 
 ### Search Engine & AI/LLM Crawler Endpoints
-
-- **`/llms.txt`** (and `/lm.txt`) — Concise Markdown index for ChatGPT, Perplexity, Claude & Gemini crawlers
-- **`/llms-full.txt`** — Full multilingual (EN/BN/HI) LLM index of all SSR pages and APIs
-- **`/sitemap.xml`** — Dynamic XML sitemap covering all SSR app routes
+- **`/llms.txt`** (and `/lm.txt`) — Concise Markdown index for AI crawlers
+- **`/llms-full.txt`** — Full multilingual (`EN`/`BN`/`HI`) LLM index
+- **`/sitemap.xml`** — Dynamic XML sitemap
 - **`/robots.txt`** — Explicit crawler permissions (`GPTBot`, `OAI-SearchBot`, `PerplexityBot`, `ClaudeBot`, `Google-Extended`, `*`)
-- **`/admin`** — Direct Admin CMS & PDF Book Maker portal
+- **`/admin`** — Direct Admin CMS, AI Bug Scanner & PDF Book Maker portal
+
+---
+
+## 8. Troubleshooting App Launch & Build Issues
+
+### macOS
+1. **"Jyotish is damaged and can’t be opened."**
+   ```bash
+   xattr -cr /Applications/Jyotish.app
+   ```
+2. **Apple Silicon (`arm64`) signature error / immediate crash:**
+   ```bash
+   codesign --force --deep --sign - /Applications/Jyotish.app
+   ```
+3. **Unidentified Developer prompt:** Right-click `Jyotish.app` → **Open**, or **System Settings → Privacy & Security → Open Anyway**.
+
+### Linux
+1. **AppImage fails (`Permission denied` or missing `libfuse.so.2`):**
+   ```bash
+   chmod +x Jyotish-*.AppImage
+   # Ubuntu 22.04:
+   sudo apt update && sudo apt install -y libfuse2
+   # Ubuntu 24.04+:
+   sudo apt update && sudo apt install -y libfuse2t64
+   ./Jyotish-*.AppImage --no-sandbox
+   ```
+2. **Chromium SUID sandbox or GPU black screen:**
+   ```bash
+   jyotish-pro --no-sandbox --disable-gpu
+   ```
+3. **`.deb` dependency fix:**
+   ```bash
+   sudo dpkg -i jyotish-pro_*.deb
+   sudo apt-get install -f -y
+   ```
+
+### Windows
+1. **SmartScreen warning ("Windows protected your PC"):** Click **More info → Run anyway**, or run in PowerShell:
+   ```powershell
+   Unblock-File -Path "$env:USERPROFILE\Downloads\Jyotish*.exe"
+   ```
+2. **Antivirus / corporate install policy block:** Use the **Portable `.exe`** asset directly.
+
+### Local Development, Build & CI Errors
+1. **`dist/index.html not found` on `npm start`:**
+   ```bash
+   npm run build && npm start
+   ```
+2. **Port `5173` or `3456` already in use:**
+   ```bash
+   npx kill-port 5173 3456
+   # Or run on a custom backend port:
+   JYOTISH_PORT=4000 npm run dev
+   ```
+3. **Native `sweph` addon error (`NODE_MODULE_VERSION` mismatch):**
+   ```bash
+   rm -rf node_modules package-lock.json
+   npm install
+   ```
+4. **GitHub Actions `Dependencies lock file is not found` or `Acquiring 20.x`:**
+   - Ensure the repo's `.github/workflows/release.yml` is updated to `node-version: '22'` without `cache: 'npm'`, and commit `package-lock.json` in the repo root (verify no second old `.yml` workflow remains).
+5. **Docker port `3456` already allocated / health check:**
+   ```bash
+   PORT=8080 docker compose up -d --build
+   docker compose logs -f jyotish-web
+   curl http://localhost:3456/health
+   ```
+
+---
+
+## 9. Backend GitHub Bug Tracker & Token Configuration
+
+End users do not enter GitHub tokens in the UI. Configure the token strictly on the backend:
+
+1. Create a **Fine-grained PAT** on GitHub scoped to **`imshibaji/jyotish-pro`** with **Issues: Read and write**.
+2. Configure **`server/bugConfig.js`**:
+   ```js
+   module.exports = {
+     githubOwner: 'imshibaji',
+     githubRepo: 'jyotish-pro',
+     githubIssueToken: process.env.JYOTISH_GITHUB_TOKEN || 'github_pat_YOUR_TOKEN_HERE',
+   };
+   ```
+3. **CI/CD**: Store `JYOTISH_GITHUB_TOKEN` in **GitHub Repo → Settings → Secrets and variables → Actions** (`scripts/inject-bug-token.js` injects it during build).
+4. **Docker**: Pass `JYOTISH_GITHUB_TOKEN` via `environment:` in `docker-compose.yml`.
+5. **Fallback**: If empty, submitting a bug opens a pre-filled GitHub Issue URL in the browser.
+
+---
+
+## 10. SQLite Prediction CMS & Default Admin Configuration
+
+The embedded **SQLite** database (`sql.js` via Knex.js) lives at:
+- **Electron Desktop**: `<userData>/tutorials.sqlite`
+- **Web / Docker**: `JYOTISH_DATA_DIR/tutorials.sqlite` (e.g. `/data/tutorials.sqlite`)
+
+Edit **`server/adminConfig.js`** (or set `JYOTISH_ADMIN_USER` / `JYOTISH_ADMIN_PASS`):
+```js
+module.exports = {
+  defaultUsername: process.env.JYOTISH_ADMIN_USER || 'admin',
+  defaultPassword: process.env.JYOTISH_ADMIN_PASS || 'adminpass',
+};
+```
+
+Core Prediction & Astro-GPT API endpoints:
+- `POST /api/astro-gpt` — Personalized Vedic + KP + Knowledge Base consultation (`bn`, `hi`, `en`)
+- `GET /api/prediction-rules` — Fetch all prediction & knowledge rules
+- `PUT /api/prediction-rules/:id` — Update any rule in EN/BN/HI (Admin Bearer token)
+- `POST /api/admin/prediction-rules/backfill` — Backfill missing zero-blank rules
+- `POST /api/admin/login` — Authenticate and receive Bearer session token
+- `POST /api/admin/scanner/scan` — Run AI Self-Testing & 3-language Bug Fix scan
+- `POST /api/admin/scanner/apply-fix` — Apply a single explicitly approved fix
 
 ---
 
 ## 11. Knex.js Database, Migrations, Seeding & Dialect Switching
 
-All backend persistence, schema migrations, and initial data seeding in **Jyotish Pro** are managed via **Knex.js** (`knex`).
+- `knexfile.js` — Root Knex configuration (`development` & `production`)
+- `server/db/config.js` — Central database dialect config
+- `server/db/sqlJsKnexClient.js` — Custom Knex adapter for `sql.js` (zero C++ build needed)
+- `server/db/migrations/001_initial_schema.js` — 12 core tables (`admin_config`, `admin_sessions`, `prediction_rules`, `cms_pages`, `app_settings`, `sub_users`, `bug_reports`, `app_users`, `app_user_sessions`, `device_registry`, `profile_views`, `usage_events`)
+- `server/db/seeders/001_initial_seed.js` — Idempotent master seeder (Super Admin, 398 zero-blank Prediction & Astro-GPT rules, CMS pages)
+- `server/db/index.js` — Auto-runs migrations & seeds on startup
+- `server/db/cli.js` — CLI runner (`npm run db:migrate`, `npm run db:seed`, `node server/db/cli.js status|rollback`)
 
-### Default Database Engine (SQLite via `sql.js`)
-- By default, Knex uses a custom SQLite client (`server/db/sqlJsKnexClient.js`) powered by `sql.js` (WebAssembly SQLite), requiring **zero native C++ compilation** across macOS, Windows, Linux, Electron, and Docker.
-- Database file path: `JYOTISH_DATA_DIR/tutorials.sqlite` (defaults to `./data/tutorials.sqlite` locally or `/data/tutorials.sqlite` in Docker).
-
-### Directory Structure
-- `knexfile.js` — Root Knex configuration (development & production environments)
-- `server/db/config.js` — Central developer database configuration (`dialect`, `sqlite.dbPath`, `connectionString`)
-- `server/db/sqlJsKnexClient.js` — Custom Knex `Client_SQLite3` adapter for `sql.js`
-- `server/db/migrations/001_initial_schema.js` — Knex schema migrations for all 12 simplified core tables (`admin_config`, `admin_sessions`, `prediction_rules`, `cms_pages`, `app_settings`, `sub_users`, `bug_reports`, `app_users`, `app_user_sessions`, `device_registry`, `profile_views`, `usage_events`)
-- `server/db/seeders/001_initial_seed.js` — Knex idempotent master seeder (Super Admin `admin`/`adminpass`, Prediction & Astro-GPT Rules, SSR/SEO CMS Pages)
-- `server/db/index.js` — Auto-runs `knex.migrate.latest()` and `knex.seed.run()` on server startup
-- `server/db/cli.js` — CLI runner for manual migrations and seeds
-
-### Manual Knex CLI Commands
-```bash
-npm run db:migrate                # Run pending Knex migrations
-npm run db:seed                   # Run Knex seeders
-node server/db/cli.js status      # Check completed & pending migrations
-node server/db/cli.js rollback    # Rollback last migration batch
-```
-
-### Switching the Default Database Dialect (Developer Guide)
-To migrate from SQLite (`sql.js`) to PostgreSQL, MySQL, or `better-sqlite3` in the future:
-1. Install the target database driver (e.g., `npm install pg` or `npm install mysql2`).
-2. Update `dialect` in `server/db/config.js` (or set environment variables):
-```bash
-export JYOTISH_DB_DIALECT=pg
-export DATABASE_URL=postgres://user:password@localhost:5432/jyotish_pro
-```
-3. Run `npm run db:migrate && npm run db:seed` — all existing queries in `server/tutorialDb.js` use Knex QueryBuilder and work across dialects without rewriting SQL.
+To switch to PostgreSQL or MySQL:
+1. Install driver (`npm install pg` or `npm install mysql2`).
+2. Set `JYOTISH_DB_DIALECT=pg` and `DATABASE_URL=postgres://user:password@localhost:5432/jyotish_pro`.
+3. Run `npm run db:migrate && npm run db:seed`.
 
 ---
 
-## 12. Recent Feature Updates & Section-by-Section Summary (v1.0.91 – v1.0.106)
+## 12. Feature & Release History (`v1.0.91 – v1.1.31`)
 
-### 12.1 Astro-GPT Personalized Consultation & Knowledge Engine (`v1.0.105` – `v1.0.106`)
-- **`server/astroKnowledge.js`**: Added a trilingual (**Bengali `bn` · Hindi `hi` · English `en`**) deterministic Vedic + KP Knowledge Engine covering:
-  - **12 Rashis (`RASHI_META`)**: Direction, distance tendency, spouse nature, and suited business/career sectors.
-  - **9 Planets × 12 Houses (`108` combinations)**: Behavioral profile, career impact, and planetary remedies.
-  - **27 Nakshatras × 4 Padas**: Integrated with `server/nakshatraData.js` for Pada-level Navamsha and Purushartha insights.
-  - **Deep Life-Event Analyzers**:
-    - **Job vs Business**: Evaluates 6th, 7th, 10th, 11th houses + Mercury/Saturn/Sun and recommends exact business sectors or job tracks.
-    - **Loan & Debt Recovery**: Explains *why* debt occurred (6th/8th/12th/Mars/Rahu), *when* it clears (11th/2nd/9th Dasha windows), and *how* to clear it (financial + Mars/Mercury remedies).
-    - **Home, Land & Vehicle**: Evaluates 4th house, Mars, Venus, and favorable acquisition windows.
-    - **Marriage Deep Dive**: Covers *when* (Dasha + transit), *why delayed* (Saturn/Rahu/Manglik), *where & how far* (direction + distance), and *how* (love vs arranged + spouse traits).
-- **`POST /api/astro-gpt`** (`server/server.js`): Computes chart context, applies live `prediction_rules` overrides from SQLite, and returns structured Markdown + follow-up suggestions without requiring any external AI API key.
+### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
+- **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
+- **Zero-Blank 398 Rules**: `matrixRulesSeed.js` (`144` Rashi×House + `108` Planet×House), `problemRulesSeed.js` (`24` Problem/Disease/Debt/Dosha/Timing rules), and `astroDomainRulesSeed.js` (`16` House+Domain rules).
+- **Interactive UI**: `QuickAstroChat.jsx` floating split-drawer, `NorthChart.jsx` & `NumeroMainTab.jsx` hover/tap Good/Bad popups with `❓` Ask Astro-GPT dispatch, and `AiChatView.jsx` live graphical side inspector.
+- **Tutorials Module Removed (`v1.0.106`)**: Simplified Knex schema to 12 core tables and updated default admin password to `adminpass`.
+- **Admin Dashboard & Analytics (`v1.0.96 – v1.0.104`)**: Live KPIs separating Frontend Users vs Backend Sub-Admins, `PasswordResetModal.jsx`, and 100-event Activity Report cap.
 
-### 12.2 Quick Astro-GPT Chat & Prashna Upgrade (`v1.0.105`)
-- **`src/components/ai/QuickAstroChat.jsx`**: Added a floating **`✨ কুইক Astro-GPT চ্যাট`** button and slide-over split-drawer whenever a Kundali is open, allowing users to chat while keeping their Birth Chart, Houses, Planets, Dasha, and KP tabs visible.
-- **`src/components/ai/AiChatView.jsx`**: Added a live chart snapshot in the sidebar and automatic fallback to `/api/astro-gpt` when no external LLM API key is configured (when an external LLM key is configured, the Knowledge Engine analysis is injected into the system prompt).
-- **`src/components/classic/AskTab.jsx`**: Upgraded **প্রশ্ন জ্যোতিষ** with example chips for Loan/Debt, Home & Vehicle, Job vs Business, and Marriage Direction/Distance, calling `/api/astro-gpt` alongside `/api/ask`.
+### 12.2 PDF Sanitizer, Full Markdown & Vite Chunk Splitting (`v1.1.22 – v1.1.24`)
+- Added `sanitizeAiProse(raw, targetLang)` in `PdfBookMaker.jsx` to collapse repetition loops, deduplicate sentences/bullets, strip self-correction chatter, and normalize mixed-script tokens.
+- Upgraded `aiTextToHtml` to support headings (`#`–`######`, bold-wrapped headings), Markdown tables, ordered/unordered lists (`-`, `*`, `+`), blockquotes, horizontal rules, fenced code blocks, safe links, `~~strikethrough~~`, underscore italics, multiline bold/italic spans, and A4 print highlight CSS (`.hl-yoga`, `.hl-dasha`, `.lbl-warn`, `.lbl-good`, `.lbl-action`).
+- Expanded `manualChunks` in `vite.config.js` (`vendor`, `locale-en`, `locale-hi`, `admin-pdf`, `admin`, `ai-chat`, `astro-modes`, `vendor-deps`) to clear the `> 700 kB` chunk warning.
 
-### 12.3 Tutorials Module Removal & Simplified Database (`v1.0.106`)
-- **Removed Tutorials Module**: Removed `TutorialView.jsx`, `TutorialsCmsManager.jsx`, `TutorialEditorModal.jsx`, `src/data/tutorials.js`, `src/data/vargaTutorials.js`, `server/tutorialSeed.js`, `/api/tutorials/*` routes, `/tutorials` SSR routes, and the `tutorial` header menu item (`src/utils/menuConfig.js`).
-- **Simplified Knex Schema**: Removed `tutorial_modules` and `tutorial_lessons` from `server/db/migrations/001_initial_schema.js`, `server/db/seeders/001_initial_seed.js`, and `server/tutorialDb.js`.
-- **Default Admin Password**: Updated `server/adminConfig.js` default credentials to **`admin` / `adminpass`**.
+### 12.3 Background PDF Job Store & Stop/Pause/Resume (`v1.1.25 – v1.1.26`)
+- Added `AbortSignal` support in `src/utils/aiProviders.js`.
+- Split PDF actions into **`✨ PDF বুক জেনারেট করুন`** and **`⬇ জেনারেট ও ডাউনলোড`**.
+- Created `src/utils/pdfJobStore.js` singleton store preserving live progress, thinking trace, token/cache stats, and completed output across Admin tab switches with **Pause (0 tokens used)**, **Resume**, and **Stop** controls plus a live sidebar status card in `AdminDashboard.jsx`.
 
-### 12.4 Prediction & Knowledge Data Manager UI (`v1.0.106`)
-- **`src/components/admin/PredictionRulesManager.jsx`**: Moved from `tutorial/` to `admin/`, added **Visual Category Overview Cards** at the top for all 10 categories (`nakshatra`, `rashi`, `house`, `planet`, `topic`, `astro_domain`, `kp_topic`, `transit`, `numerology`, `numerology_plane`), and added full EN/BN/HI editing for **12 Rashis (`rashi`)** and **4 Astro-GPT Domain Rules (`astro_domain`)**.
+### 12.4 AI Self-Testing & 3-Language Bug Fix Scanner (`v1.1.27 – v1.1.29`)
+- Added `server/selfScanner.js` scanning `prediction_rules`, `pdf_books`, `src/locales/en.js`, `src/locales/hi.js`, and all JS/JSX files across `src/` and `server/` for missing/untranslated `BN`/`HI`/`EN` strings, duplicate keys, hardcoded secret patterns, `debugger`, `FIXME`/`BUG` comments, and oversized modules.
+- Added admin-protected endpoints `POST /api/admin/scanner/scan` and `POST /api/admin/scanner/apply-fix` (strict single-row approval: `locale_add`, `locale_update`, `prediction_rule_i18n`, file edits).
+- Built `src/components/admin/AdminBugScanner.jsx` (`🩺 AI বাগ স্ক্যানার`) with full trilingual UI localization (`src/locales/en.js` & `src/locales/hi.js`), persistent AI provider/model selection (`jyotish.scannerAiSelection.v1`), `BN`/`HI`/`EN` filter pills, and a **Color-Coded Diff Preview Modal** (`− Before` / `+ After`).
 
-### 12.5 Admin Dashboard, User Tracking & Password Reset (`v1.0.96` – `v1.0.104`)
-- **`src/components/admin/AdminDashboard.jsx`**: Renamed Overview to **📊 ড্যাশবোর্ড** with live KPIs separating **Frontend Registered Users**, **Backend Admins & Sub-Users**, and **Profile Views & Actions**.
-- **`src/components/admin/AdminAnalyticsManager.jsx`**: Placed **🧾 ইউজার তালিকা (ফ্রন্টএন্ড ও ব্যাকএন্ড)** as the first/default sub-tab, capped **📋 অ্যাক্টিভিটি রিপোর্ট** to the latest 100 events, and enabled Admin password resets for both user types.
-- **`src/components/modals/PasswordResetModal.jsx`**: Built a portal-rendered (`z-[9999]`) custom password reset modal with **🎲 জেনারেট**, show/hide, and copy controls, plus fixed dark-mode button hover contrast across admin and modal views.
-
-### 12.6 PDF Book Maker, Global Footer & UI Polish (`v1.0.91` – `v1.0.101`)
-- **`src/components/admin/PdfBookMaker.jsx`**: Added trilingual (`bn`/`hi`/`en`) localized book generation, search bar for saved chart loading, and fixed Yoga `()` formatting.
-- **`src/App.jsx`, `src/components/layout/Sidebar.jsx`, `src/components/common/RashiTransitExplorer.jsx`**: Rendered `<Footer />` globally across all views, removed unnecessary sidebar scrollbars on birth-details quick charts, set `account` navbar item `visible: false` by default, and fixed Forecast Duration pill overflow.
-
-
-## 13. v1.1.21 — 3D Astrology Matrices, Interactive Chart Popups & Live Graphical Astro-GPT
-
-### 13.1 Complete Zero-Blank 398-Rule Knowledge Database (`001_initial_seed.js`)
-- **`matrixRulesSeed.js`**: Added **144 Rashi × House (`rashi_house`)** rules (every Rashi `Mesh`–`Meen` placed in Houses `1`–`12` with character, good, moderate, and bad outcomes) and **108 Planet × House (`planet_house`)** rules (9 Planets × 12 Houses including `ownSignResult` and computed `aspectResult` / Drishti).
-- **`problemRulesSeed.js`**: Added **24 Problem, Disease (Roga), Sorrow (Shoka), Indulgence (Bhoga), Struggle (Dukha), Debt (Rina), Dosha & Timing (`problem_matrix`)** rules covering all 12 Rashis plus 12 core affliction triggers with exact Dasha/Transit timing and Day/Tithi/Time cues.
-- **`astroDomainRulesSeed.js`**: Expanded Astro-GPT rules from 4 to **16** (`astro_domain`), providing 12 House-by-House Vedic + KP harmonized rules (`house_1_self` – `house_12_foreign`) with `planetEffectRule` alongside the 4 domain rules.
-- **Zero-Blank Guarantee & Live Backfill**: Populated all missing `house.note`, `topic`, and `kp_topic` fields in `server/constants.js` + `NATIVE_I18N_ADDITIONS` (`EN`/`BN`/`HI`), added `POST /api/admin/prediction-rules/backfill`, and restored the 4-Pada Tabbed UI inside `PredictionRulesManager.jsx`.
-
-### 13.2 Interactive Chart Popups (`❓` Ask Astro-GPT) & Live Graphical Inspector
-- **`NorthChart.jsx` & `NumeroMainTab.jsx`**: Clicking or hovering any house in Vedic/KP/Varga charts or any cell (`1–9`) in the Numerology Lo-Shu / Vedic 3×3 Grid opens a Good/Bad quick summary card with a **`❓ জিজ্ঞাসা করুন`** button that dispatches `jyotish:ask-ai` to open Astro-GPT directly on that specific house or number.
-- **`AiChatView.jsx` Side-by-Side Graphical Inspector**: Added a live right-side panel (`md+` visible, toggleable on mobile) displaying interactive `NorthChart` (`D1`, `D9`, `D10`, `D4`, `D6`), **Vargottama (`D1=D9`)** planets, graphical **3×3 Lo-Shu Grid**, **KP Cusp Sub-Lord verdicts**, and a beginner-friendly source summary.
-
----
-
-## 14. Live Web Search & Market Trends Grounding (`v1.1.1+`)
-
-* **Versioning Scheme**: Starting from `v1.1.1`, releases increment as `1.1.1` → `1.1.2` → `1.1.3` ...
-* **Backend Proxy (`server/webSearch.js`, `POST /api/web-search`)**:
-  * Strips personal birth details (`stripPersonalInfo` + `buildSafeSearchQuery`) so only generic industry/domain/trend queries leave the device.
-  * Supports **DuckDuckGo** (free, zero API key default), **Tavily**, **Serper.dev**, and **Brave Search** with a 15-minute TTL cache and 6s timeout (graceful offline fallback).
-* **Developer Settings (`src/components/modals/DeveloperModal.jsx`)**:
-  * Configure `webSearch.enabled`, `webSearch.provider`, `webSearch.region`, and optional `webSearch.apiKey`, with an inline `🔍 টেস্ট করুন` verification button.
-* **Astro-GPT Cockpit (`src/components/ai/AiChatView.jsx`)**:
-  * Includes a `🌐` live web grounding toggle, clickable source chips below assistant replies, and a 4-tab side inspector covering **18 Divisional Charts (`D1–D60`)**, **Current Transit Overview**, **KP Promise & 12 Cusps**, and **Interactive Numerology & Lo-Shu Grid**.
-
-## 14. v1.1.22 — PDF Sanitizer, Full Markdown Renderer & Print Highlights
-- Added `sanitizeAiProse(raw, targetLang)` in `src/components/admin/PdfBookMaker.jsx` to collapse degenerate word/phrase repetition loops, deduplicate repeated consecutive sentences and bullets, strip self-correction chatter (`সংশোধন:`, `অপেক্ষা করুন`), split inline `####`/`###` headings onto their own lines, and normalize common corrupt mixed-script tokens (`মEDITAশন`, `মeditation`, `হesitate`, `গuru`, `জupiter`, `চitra`, etc.).
-- Replaced `aiTextToHtml` with a complete line-by-line Markdown-to-HTML renderer supporting `#`–`######` headings, Markdown tables (`<table class="book-table">`), ordered & unordered lists, blockquotes, horizontal rules, `**bold**`, `*italic*`, and inline code.
-- Added crisp A4 print-friendly highlight styling for Yogas/Rajyogas (`mark.hl-yoga`), Dasha/Transit periods (`mark.hl-dasha`), and caution/favorable/remedy labels (`.lbl-warn`, `.lbl-good`, `.lbl-action`).
-- Strengthened the chapter-generation system prompt to prevent repetition loops, self-correction chatter, mixed-script typos, and inline `#` headings.
-
-## 15. v1.1.23 — Vite Bundle Chunk Splitting
-- Expanded `manualChunks` in `vite.config.js` to split `admin-pdf` (`PdfBookMaker`), `admin`, `ai-chat`, `astro-modes` (KP, Numerology, Matchmaking), and `vendor-deps` out of the main `index` chunk to eliminate the `> 700 kB` minification warning and improve caching/load performance.
-
-## 16. v1.1.24 — Complete Markdown Syntax Support in PDF Renderer
-- Added support for `~~strikethrough~~`, `+` unordered bullets, fenced code blocks (`` ``` ``), safe Markdown links (`[label](https://...)`), underscore italic (`_text_`), bold-wrapped headings (`**#### Title**`), and multiline `**bold**` / `*italic*` spans inside paragraphs in `PdfBookMaker.jsx`.
-- Added matching print CSS rules for `.md-pre`, `.md-link`, and `<del>`.
-
-## 17. v1.1.25 — PDF Generation Stop/Cancel & Two-Step Generate/Download UX
-- Added `AbortSignal` support to `sendAiChatRequest` in `src/utils/aiProviders.js`.
-- Added **Stop/Cancel (`⏹ প্রসেস থামান`)** button in `PdfBookMaker.jsx` (header and live progress bar) using `pdfCancelRef` + `AbortController` so long PDF runs can be stopped immediately and restarted cleanly.
-- Split actions into **`✨ PDF বুক জেনারেট করুন`** (generate & save to library, revealing a green ready-to-download bar) and **`⬇ জেনারেট ও ডাউনলোড`** (one-click generate + print/PDF).
-
-## 18. v1.1.26 — Background PDF Job Store with Pause, Resume & Stop
-- Added `src/utils/pdfJobStore.js` singleton store so PDF book generation continues in the background across Admin tab switches and remounts, preserving progress, thinking trace, token/cache stats, and completed book output.
-- Added full **Pause (`⏸ পজ করুন`)**, **Resume (`▶ চালু করুন`)**, and **Stop (`⏹ স্টপ করুন`)** controls using an async wait queue (0 tokens spent while paused) and immediate `AbortController` cancellation.
-- Added a live sidebar status card in `AdminDashboard.jsx` showing progress percentage and quick Pause/Resume/Stop/Return controls from any Admin tab.
-
-## 19. v1.1.27 — AI Self-Testing & Bug Fix Scanner
-- Added `server/selfScanner.js` scanning `prediction_rules`, `pdf_books`, `src/locales/en.js`, `src/locales/hi.js`, and all JS/JSX files across `src/` and `server/` for missing/English-in-Bengali translations, duplicate keys, hardcoded secret patterns, `debugger` statements, `FIXME`/`BUG` comments, and oversized modules.
-- Added admin-protected routes `POST /api/admin/scanner/scan` and `POST /api/admin/scanner/apply-fix` (strict single-row approval: updates only the exact approved field/file match, never extra changes).
-- Added `src/components/admin/AdminBugScanner.jsx` (`🩺 AI বাগ স্ক্যানার` tab in `AdminDashboard.jsx`) with AI provider/model selector, live scanning report table, `HIGH_RISK` / `WARNING` / `STANDARD` severity flags, inline editable Bengali translation suggestions, per-row AI assist, and Accept/Dismiss controls.
-
-## 20. v1.1.28 — Full 3-Language (BN/HI/EN) Scanner & Persistent AI Selection
-- Upgraded `server/selfScanner.js` to cross-check `bn`, `hi`, and `en` across both SQLite `prediction_rules` (`i18n.bn` & `i18n.hi`) and UI locale files (`src/locales/en.js` & `src/locales/hi.js` pair arrays).
-- Added `locale_add`, `locale_update`, and `prediction_rule_i18n` single-row approved fixes in `applySingleFix`.
-- Persisted last-used AI Provider & Model in `AdminBugScanner.jsx` (`jyotish.scannerAiSelection.v1`) and added `BN` / `HI` / `EN` filter pills.
-
-## 21. v1.1.29 — Full Scanner UI Localization (BN/EN/HI) & Color-Coded Diff Modal
-- Added 60 complete English & Hindi translation pairs for the entire `AdminBugScanner` UI in `src/locales/en.js` and `src/locales/hi.js` so switching language cleanly translates every header, label, filter, report column, button, and modal.
-- Added a **Color-Coded Diff Preview Modal** (`👁 ডিফ দেখুন`) displaying exact **red (`−` Before)** vs **green (`+` After)** changes with inline editing, AI Suggest, and single-row Approve & Apply controls.
-
-## 22. v1.1.30 — Complete Client-Side URL Routing (Admin & Frontend)
-- Completed `ROUTE_MAP` in `src/utils/routes.js` for every frontend module (fixed `/vedic/vargas` → `tab: 'varga'`, added `/vedic/varga`, `/vedic/extra`, `/vedic/ashtakavarga`, `/vedic/transit`, and `/numerology/match`).
-- Added `ADMIN_ROUTE_MAP`, `adminPathForTab`, and `matchAdminTab` covering every Admin Dashboard section (`/admin/overview`, `/admin/pages`, `/admin/predictions`, `/admin/pdf`, `/admin/backup`, `/admin/settings`, `/admin/developer`, `/admin/bugs`, `/admin/scanner`, `/admin/analytics`, `/admin/users`).
-- Updated `AdminDashboard.jsx` to initialize tab from URL, push history URLs on tab change, and support browser Back/Forward (`popstate`) — pure SPA routing with zero SSR needed.
-
-## 23. v1.1.31 — CI Dependency Fix (`@peculiar/json-schema` 404 & Node 22)
-- Added `"overrides": { "@peculiar/json-schema": "1.1.12" }` in `package.json` and fixed the broken `1.1.13` tarball URL in `package-lock.json` that returned HTTP 404 from npm registry.
-- Aligned `engines.node` to `>=22.12.0` to match `@electron/rebuild@4.2.1`.
-- Updated `.github/workflows/release.yml` to run `npm install --no-audit --no-fund` cleanly without failing on lockfile drift.
+### 12.5 Complete SPA URL Routing & CI Dependency Fix (`v1.1.30 – v1.1.31`)
+- **`v1.1.30`**: Added full `ROUTE_MAP` (24 frontend routes) and `ADMIN_ROUTE_MAP` (12 admin routes) in `src/utils/routes.js` with `pushState`/`popstate` sync in `AdminDashboard.jsx`.
+- **`v1.1.31`**: Fixed `@peculiar/json-schema@1.1.13` HTTP 404 via `"overrides": { "@peculiar/json-schema": "1.1.12" }`, aligned `engines.node` to `>=22.12.0`, and updated `.github/workflows/release.yml` to Node `22` with `npm install --no-audit --no-fund`.

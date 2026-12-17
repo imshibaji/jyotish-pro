@@ -1,52 +1,62 @@
-# JyotishPro (`v1.1.31`) — Quick Setup, Run & Test Guide
+# JyotishPro (`v1.1.31`) — App Setup, Launching & Developer Guide
 
-Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker, and **Personalized Astro-GPT (`BN · HI · EN`)** application powered by **Electron**, **Vite**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
+Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
 ---
 
-## Step 1: Prerequisites
+## 1. Prerequisites
 
-- **Node.js**: `>= 20` (LTS recommended)
-- **npm**: `>= 9`
+- **Node.js**: `>= 22.12.0` (required by `@electron/rebuild` and configured in `package.json` `engines.node` and CI)
+- **npm**: `>= 9` (lockfile synced via `package-lock.json`)
 - **Optional**: Docker & Docker Compose (for containerized web deployment)
 
 ---
 
-## Step 2: Package Installation & Database Setup
+## 2. First-Time Setup & Database Initialization
 
 ```bash
-# 1. Install all dependencies
+# 1. Clone the repository and enter the project folder
+git clone https://github.com/imshibaji/jyotish-pro.git
+cd jyotish-pro
+
+# 2. Install dependencies (uses @peculiar/json-schema override 1.1.12)
 npm install
 
-# 2. (Optional) Run Knex migrations & seeders manually
-# Note: The server also runs migrations and seeders automatically on startup.
+# 3. (Optional) Run Knex migrations & seeders manually
+# Note: The Express backend automatically runs migrations and seeds on startup.
 npm run db:migrate
 npm run db:seed
 ```
 
 ### Default Admin Credentials
-- **URL / Button**: Click **Admin Login** in the app footer (or visit `/admin` in Web mode)
+- **Access**: Click **Admin Login** in the app footer, or open `/admin` in Web mode.
 - **Username**: `admin` (override via `JYOTISH_ADMIN_USER`)
 - **Password**: `adminpass` (override via `JYOTISH_ADMIN_PASS` or `server/adminConfig.js`)
 
 ---
 
-## Step 3: Running in Development & Production
+## 3. Launching the App (All Modes)
 
-### A. Development Mode (Electron + Vite HMR + Express)
+### A. Desktop Development Mode (Electron + Vite HMR + Express API)
+Starts Vite on `http://127.0.0.1:5173`, sets `JYOTISH_PORT=3456`, waits until Vite responds, and launches Electron automatically:
 ```bash
 npm run dev
 ```
+- Override backend API port if `3456` is occupied:
+  ```bash
+  JYOTISH_PORT=4000 npm run dev
+  ```
 
-### B. Web Application Mode (Build + Express Server)
+### B. Web Application Mode (Production Build + Express Server)
+Builds `dist/` and starts the unified Express server serving the React UI, REST API, `/admin` SPA routes, `/api/astro-gpt`, SEO/LLM endpoints (`/llms.txt`, `/sitemap.xml`), and HTTP `/mcp`:
 ```bash
 npm run start:web
-# Serves React UI + REST API + /admin + /api/astro-gpt + /mcp
+# Opens at http://localhost:3456 (override with PORT env var)
 ```
-- Standalone API/Web server only (after `npm run build`):
-```bash
-npm run server
-```
+- Start server only (when `dist/` is already built):
+  ```bash
+  npm run server
+  ```
 
 ### C. Electron Desktop Production Mode
 ```bash
@@ -62,80 +72,91 @@ npm run dist
 
 ### E. Docker Web Deployment (Recommended for Hosting)
 ```bash
-# Build and start with persistent SQLite volume (/data)
+# Build and launch with persistent SQLite volume (jyotish_data -> /data)
 docker compose up -d --build
 
-# View logs
+# View live logs
 docker compose logs -f
 
 # Stop container
 docker compose down
+
+# Run on a custom host port
+PORT=8080 docker compose up -d --build
 ```
 
 ### F. MCP Server (AI Tool Integration)
 ```bash
 npm run mcp
+# Or via HTTP when Developer API server is active: http://127.0.0.1:3457/mcp
 ```
 
 ---
 
-## Step 4: Testing Commands (Unit, Integrity, UI & DB)
+## 4. Direct URL Routes (SPA Client-Side Routing)
 
-### 1. Run Complete Backend & Integrity Test Suite
+Both frontend modules and Admin Dashboard sections support direct browser URLs via client-side routing (`src/utils/routes.js`, no SSR required):
+
+- **Frontend highlights**: `/`, `/vedic/chart`, `/vedic/varga`, `/vedic/extra`, `/vedic/ashtakavarga`, `/vedic/houses`, `/vedic/planets`, `/vedic/dasha`, `/vedic/transit`, `/vedic/predict`, `/vedic/ask`, `/kp/chart`, `/kp/significators`, `/kp/dasha`, `/kp/predict`, `/kp/horary`, `/numerology`, `/numerology/name`, `/numerology/match`, `/matchmaking`, `/transits`, `/consultation`, `/ai-astrologer`
+- **Admin Dashboard sections**: `/admin` (`/admin/overview`), `/admin/pages`, `/admin/predictions`, `/admin/pdf`, `/admin/backup`, `/admin/settings`, `/admin/developer`, `/admin/bugs`, `/admin/scanner`, `/admin/analytics`, `/admin/users`
+
+---
+
+## 5. Testing, Build Verification & DB Health
+
 ```bash
+# 1. Run complete backend & integrity test suite (6 suites)
 npm test
-```
-This executes all 6 test suites sequentially:
-```bash
-node test/e2e-integrity.test.js
-node test/kp-subtable.test.js
-node test/kp-chart.test.js
-node test/kp-timing.test.js
-node test/kp-horary.test.js
-node test/numerology-match.test.js
-```
 
-### 2. Run Electron Headless UI E2E Test (Linux `xvfb`)
-```bash
+# 2. Run Electron headless UI E2E test (Linux xvfb)
 npm run test:ui
-```
 
-### 3. Database Migration & Health Commands
-```bash
-# Check Knex migration status
+# 3. Database migration status / rollback
 node server/db/cli.js status
-
-# Rollback last migration batch
 node server/db/cli.js rollback
 
-# Verify running web server health endpoint
+# 4. Verify running web server health endpoint
 curl http://127.0.0.1:3456/health
 ```
 
+`npm test` runs sequentially:
+- `node test/e2e-integrity.test.js`
+- `node test/kp-subtable.test.js`
+- `node test/kp-chart.test.js`
+- `node test/kp-timing.test.js`
+- `node test/kp-horary.test.js`
+- `node test/numerology-match.test.js`
+
 ---
 
-## Step 5: Updated Version Highlights (`v1.0.83 – v1.0.107`)
+## 6. Version Highlights (`v1.0.83 – v1.1.31`)
 
 | Version | Key Updates |
 |---|---|
-| **`v1.0.107`** | Expanded `prediction_rules` to **398 zero-blank trilingual rules** (`EN`/`BN`/`HI`) adding **144 Rashi×House**, **108 Planet×House (Own Sign & Drishti)**, **24 Problem/Disease/Debt/Dosha/Timing**, and **16 Astro-GPT House+Domain** rules; restored 4-Pada tabs in Admin Edit Modal + added live DB Backfill button; added interactive House & Lo-Shu hover/tap Good/Bad popups with `❓` Ask Astro-GPT direct chat; added side-by-side Graphical Charts (D1/D9/D10/D4/D6, Vargottama, Lo-Shu Grid, KP Verdict) in Astro-GPT. |
-| **`v1.0.106`** | Removed Tutorials module completely; simplified Knex SQLite schema to 12 core tables; added 12 Rashis & 4 Astro-GPT Domain Rules into Admin `PredictionRulesManager` with Visual Category Overview Cards; set default admin password to `adminpass`; fixed `Dockerfile` & `DEVELOPER_GUIDE.md` Section 12. |
-| **`v1.0.105`** | Added `server/astroKnowledge.js` (`BN · HI · EN`) + `POST /api/astro-gpt` offline-capable Knowledge Engine (12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business sectors, Loan/Debt why/when/how, Property/Vehicle, Marriage timing/direction/distance/type); added floating `QuickAstroChat.jsx` split-drawer & upgraded `AskTab.jsx` / `AiChatView.jsx`. |
-| **`v1.0.102 – 1.0.104`** | Added portal-rendered `PasswordResetModal.jsx` with password generator & copy; moved **Users List (Frontend & Backend)** to first/default sub-tab in `AdminAnalyticsManager.jsx`; fixed dark-mode button hover contrast. |
-| **`v1.0.96 – 1.0.101`** | Upgraded Admin **📊 ড্যাশবোর্ড** with live KPIs (Frontend Users vs Backend Sub-Admins, Profile Views & Actions), 100-event Activity Report cap, global `<Footer />` across all routes, and Forecast Duration UI fix. |
-| **`v1.0.91 – 1.0.95`** | Trilingual PDF Book Maker (`bn`/`hi`/`en`) with saved chart search bar; trilingual App Settings & DB-managed Header/Mode menus; `account` menu hidden by default; sidebar scrollbar removed. |
-| **`v1.0.83 – 1.0.90`** | Migrated database layer to **Knex.js** (`sql.js` default, dialect-switchable); added zero-dependency SMTP mailer (`server/smtpMailer.js`), SQLite Bug Tracker, and Frontend User Auth + Device/Usage Tracking. |
+| **`v1.1.31`** | Fixed CI build by overriding `@peculiar/json-schema` to `1.1.12`, updated `engines.node` to `>=22.12.0`, and aligned `.github/workflows/release.yml` to Node `22` with `npm install --no-audit --no-fund`. |
+| **`v1.1.30`** | Completed SPA client-side URL routing in `src/utils/routes.js` across 24 frontend routes and 12 admin routes with bidirectional `pushState`/`popstate` sync. |
+| **`v1.1.27 – v1.1.29`** | Built **AI Self-Testing & Bug Fix Scanner** (`server/selfScanner.js`, `AdminBugScanner.jsx`) with 3-language (`BN`/`HI`/`EN`) DB + UI locale scanning, full trilingual scanner UI, color-coded Diff Preview Modal, and persistent AI selection. |
+| **`v1.1.25 – v1.1.26`** | Added `AbortSignal` cancellation and singleton background job store (`src/utils/pdfJobStore.js`) with **Pause / Resume / Stop** controls and live Admin sidebar progress card. |
+| **`v1.1.22 – v1.1.24`** | Added `sanitizeAiProse`, full Markdown-to-HTML renderer (tables, fenced code, strikethrough, links, `+` bullets, print highlights), and Vite `manualChunks` bundle splitting. |
+| **`v1.1.1 – v1.1.21`** | Added Live Web Search grounding (`server/webSearch.js`), expanded `prediction_rules` to **398 zero-blank trilingual rules**, interactive House/Lo-Shu popups (`❓`), PDF book templates & history library, and Gemini-style `AiThinkingPanel`. |
+| **`v1.0.105 – v1.0.107`** | Added offline-capable Astro-GPT Knowledge Engine (`server/astroKnowledge.js`), floating `QuickAstroChat.jsx`, simplified Knex SQLite schema to 12 core tables, and removed legacy Tutorials module. |
+| **`v1.0.83 – v1.0.104`** | Migrated DB layer to **Knex.js (`sql.js`)**, SMTP mailer, SQLite Bug Tracker, Frontend Auth, Password Reset modal, Trilingual PDF Book Maker, and Device/Usage analytics. |
 
 ---
 
-## Project Structure
+## 7. Project Structure
 
 - `main.js` / `preload.js` — Electron main process & context-isolated IPC bridge (`window.desktop`)
-- `server/server.js` — Express 5 REST API (`/api/ask`, `/api/astro-gpt`, `/api/life-report`, `/api/kp/*`, `/api/numerology*`, `/api/admin/*`)
-- `server/astroKnowledge.js` — Trilingual (`bn`, `hi`, `en`) Astro-GPT Knowledge Engine
+- `scripts/dev.js` — Development launcher (Vite HMR + API port wiring + Electron)
+- `server/server.js` — Express 5 REST API (`/api/ask`, `/api/astro-gpt`, `/api/life-report`, `/api/kp/*`, `/api/numerology*`, `/api/web-search`, `/api/admin/*`)
+- `server/selfScanner.js` — AI Self-Testing & 3-language (`BN`/`HI`/`EN`) Bug Fix Scanner engine
+- `server/webSearch.js` — Privacy-stripped live web search proxy (DuckDuckGo, Tavily, Serper, Brave)
+- `server/astroKnowledge.js` — Trilingual deterministic Vedic + KP Knowledge Engine
 - `server/db/` — Knex.js configuration, `sql.js` adapter, migrations (`001_initial_schema.js`), and seeders (`001_initial_seed.js`)
-- `src/components/ai/` — `QuickAstroChat.jsx` (floating split-drawer) & `AiChatView.jsx`
-- `src/components/admin/` — `AdminDashboard.jsx`, `PredictionRulesManager.jsx`, `PdfBookMaker.jsx`, `AdminAnalyticsManager.jsx`, `AdminUsersManager.jsx`, `AdminSettingsManager.jsx`, `AdminBugsManager.jsx`, `FrontendCmsManager.jsx`
-- `src/components/classic/`, `kp/`, `numerology/`, `matchmaking/` — Astrology calculation & UI tabs
+- `src/utils/routes.js` — Client-side SPA route maps for all frontend & admin modules
+- `src/utils/pdfJobStore.js` — Singleton background PDF generation store (Pause / Resume / Stop)
+- `src/components/ai/` — `QuickAstroChat.jsx`, `AiChatView.jsx`, `AiThinkingPanel.jsx`
+- `src/components/admin/` — `AdminDashboard.jsx`, `AdminBugScanner.jsx`, `PredictionRulesManager.jsx`, `PdfBookMaker.jsx`, `AdminAnalyticsManager.jsx`, `AdminUsersManager.jsx`, `AdminSettingsManager.jsx`, `AdminBugsManager.jsx`, `FrontendCmsManager.jsx`
+- `src/components/classic/`, `kp/`, `numerology/`, `matchmaking/` — Astrology calculation & UI modules
 
-For full architecture, database dialect switching, and release pipeline details, see **[`DEVELOPER_GUIDE.md`](./DEVELOPER_GUIDE.md)**.
+For full architecture, environment variables, database dialect switching, troubleshooting, and CI/CD release details, see **[`DEVELOPER_GUIDE.md`](./DEVELOPER_GUIDE.md)**.
