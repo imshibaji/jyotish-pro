@@ -42,7 +42,23 @@ app.whenReady().then(async () => {
     memProfiles = Array.isArray(list) ? list : [];
     return { saved: true };
   });
+  let memAiChats = {};
+  ipcMain.handle('load-ai-chats', () => memAiChats);
+  ipcMain.handle('save-ai-chats', (_e, chats) => {
+    memAiChats = chats && typeof chats === 'object' ? chats : {};
+    return { saved: true };
+  });
+  ipcMain.handle('get-update-status', () => ({ state: 'idle' }));
+  ipcMain.handle('get-app-version', () => ({ version: require('../package.json').version }));
+  ipcMain.handle('check-for-updates', () => ({ ok: true, updateAvailable: false }));
+  ipcMain.handle('download-update', () => ({ ok: false }));
+  ipcMain.handle('install-update', () => ({ ok: false }));
+  ipcMain.handle('get-system-info', () => ({ platform: process.platform, arch: process.arch, version: require('../package.json').version }));
+  ipcMain.handle('submit-github-issue', () => ({ ok: false, error: 'Test mock' }));
+  ipcMain.handle('web-search-sandbox', () => ({ ok: true, results: [] }));
   ipcMain.handle('dev-server-status', () => ({ running: false, port: 3457, url: 'http://127.0.0.1:3457', mcpUrl: 'http://127.0.0.1:3457/mcp', mcpScriptPath: 'server/mcp.js' }));
+  ipcMain.handle('dev-server-start', () => ({ running: false, port: 3457 }));
+  ipcMain.handle('dev-server-stop', () => ({ running: false }));
   ipcMain.handle('open-external', () => true);
   ipcMain.handle('ai-models', () => ({ ok: true, models: [] }));
   ipcMain.handle('ai-chat', () => ({ ok: false, error: 'Test mock' }));
@@ -113,8 +129,8 @@ app.whenReady().then(async () => {
     await js(`window.__jyotish.setTab('kp-chart')`);
     ok(await waitFor(`!!document.querySelector('#panel-kp-chart table')`), 'KP chart tab loads data lazily');
     ok((await js(`document.querySelectorAll('#tabs button').length`)) === 5, '5 KP sub-tabs rendered');
-    ok((await js(`document.querySelectorAll('#panel-kp-chart tbody')[0].querySelectorAll('tr').length`)) === 12, 'cusp table has 12 rows');
-    ok((await js(`document.querySelectorAll('#panel-kp-chart tbody')[1].querySelectorAll('tr').length`)) === 9, 'planet table has 9 rows');
+    ok((await js(`document.querySelectorAll('#panel-kp-chart tbody')[0]?.querySelectorAll('tr').length || 0`)) === 12, 'cusp table has 12 rows');
+    ok((await js(`document.querySelectorAll('#panel-kp-chart tbody')[1]?.querySelectorAll('tr').length || 0`)) === 9, 'planet table has 9 rows');
     ok(await js(`!!document.querySelector('#panel-kp-chart svg polygon')`), 'KP North Indian chart SVG drawn');
     await shot('kp-light-chart', await js(`document.documentElement.scrollHeight`));
 
@@ -223,6 +239,7 @@ app.whenReady().then(async () => {
     console.log(fails === 0 && !errors.length ? 'ALL KP UI CHECKS PASSED' : `${fails} CHECK(S) FAILED`);
     if (fails > 0 || errors.length > 0) process.exitCode = 1;
   } catch (err) {
+    if (errors.length) console.error('RENDERER ERRORS:\n' + errors.join('\n'));
     console.error('TEST ERROR:', err);
     process.exitCode = 1;
   } finally {
