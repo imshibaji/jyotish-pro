@@ -56,9 +56,10 @@ function renderInline(text, keyPrefix = 'in') {
   return tokens;
 }
 
-export default function MarkdownView({ content }) {
-  if (!content) return null;
-  const lines = String(content).replace(/\r\n/g, '\n').split('\n');
+export default function MarkdownView({ content, text }) {
+  const source = content ?? text;
+  if (!source) return null;
+  const lines = String(source).replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let i = 0;
 

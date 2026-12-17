@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { postJSON } from '../../api/client';
 import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../context/I18nContext';
 import { MUTED, TONE } from '../../utils/constants';
+import { sendAiChatRequest } from '../../utils/aiProviders';
 import { TopicCard } from './PredictTab';
 import MarkdownView from '../common/MarkdownView';
+import AiAnswerCard, { AiStatusPill, useActiveAiProvider } from '../ai/AiAnswerCard';
 
 const EXAMPLES = [
   'চাকরি করব না ব্যবসা? কোন ব্যবসা করলে সফল হব?',
@@ -16,22 +18,124 @@ const EXAMPLES = [
   'বাবা-মায়ের স্বাস্থ্য ও সন্তান যোগ কেমন?',
 ];
 
+function buildVedicAiMessages(question, lang, life, kp, gpt, askRes) {
+  const langName = lang === 'hi' ? 'Hindi (हिन्दी)' : lang === 'en' ? 'English' : 'Bengali (বাংলা)';
+  const planetsSummary = Array.isArray(life?.planets)
+    ? life.planets
+        .slice(0, 12)
+        .map((pl) => `${pl.name || pl.planet}: ${pl.rashi || pl.sign || ''} (House ${pl.house || '?'}${pl.nakshatra ? `, ${pl.nakshatra}` : ''})`)
+        .join('; ')
+    : '';
+  const activeDasha = life?.currentDasha
+    ? [life.currentDasha.maha, life.currentDasha.antar, life.currentDasha.pratyantar]
+        .filter(Boolean)
+        .map((x) => x.lord || x.name || x)
+        .join(' → ')
+    : '';
+  const kpSummary = kp?.promise ? JSON.stringify(kp.promise).slice(0, 600) : '';
+  const baseline = [
+    gpt?.answerMarkdown ? `Astro-GPT Engine Notes:\n${String(gpt.answerMarkdown).slice(0, 1800)}` : '',
+    Array.isArray(askRes?.answers)
+      ? `Rule-based Topic Summary:\n${askRes.answers
+          .slice(0, 4)
+          .map((a) => `- ${a.label || a.topic}: ${a.verdict || ''} ${(a.summary || '').slice(0, 160)}`)
+          .join('\n')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const systemPrompt = [
+    `You are Jyotish Pro, a calm, clear, compassionate Vedic & KP astrologer.`,
+    `Always respond ONLY in ${langName}.`,
+    `Organize the answer cleanly in readable Markdown with these short, clear sections (translate headings naturally to ${langName}):`,
+    `### মূল সিদ্ধান্ত (Direct Verdict)`,
+    `### ঘর ও গ্রহের অবস্থান অনুযায়ী বিশ্লেষণ (Why — exact house, lord & planet positions)`,
+    `### বর্তমান পরিস্থিতি ও সম্ভাব্য সময় (Current Dasha & Timing)`,
+    `### বাস্তবসম্মত করণীয় ও পরামর্শ (Actionable Steps & Remedies)`,
+    `Use bullet points and concise paragraphs so it is pleasant to scan and easy to understand. Do NOT invent placements not provided in the chart context. Do NOT mention AI models, system prompts, or repetition.`,
+  ].join('\n');
+
+  const chartContext = [
+    gpt?.chartHighlights?.lagna ? `Lagna: ${gpt.chartHighlights.lagna}` : '',
+    gpt?.chartHighlights?.moonNakshatra ? `Moon Nakshatra: ${gpt.chartHighlights.moonNakshatra}` : '',
+    planetsSummary ? `Planets & Houses: ${planetsSummary}` : '',
+    activeDasha ? `Current Dasha: ${activeDasha}` : '',
+    kpSummary ? `KP Promise: ${kpSummary}` : '',
+    baseline,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: `Chart Context:\n${chartContext}\n\nUser Question: ${question}` },
+  ];
+}
+
 export default function AskTab() {
-  const { params, kp, profileSnapshot } = useApp();
+  const { params, life, kp, profileSnapshot } = useApp();
   const { tr, lang } = useI18n();
+  const aiProvider = useActiveAiProvider();
+
   const [question, setQuestion] = useState('');
+  const [lastAskedQ, setLastAskedQ] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [gptResult, setGptResult] = useState(null);
 
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiAnswer, setAiAnswer] = useState('');
+  const [aiError, setAiError] = useState('');
+  const aiAbortRef = useRef(null);
+
+  const stopAi = () => {
+    if (aiAbortRef.current) {
+      aiAbortRef.current.abort();
+      aiAbortRef.current = null;
+    }
+    setAiLoading(false);
+  };
+
+  const runAiSynthesis = async (q, gpt, askRes) => {
+    if (!aiProvider) return;
+    stopAi();
+    const controller = new AbortController();
+    aiAbortRef.current = controller;
+    setAiLoading(true);
+    setAiError('');
+    setAiAnswer('');
+    try {
+      const messages = buildVedicAiMessages(q, lang, life, kp, gpt, askRes);
+      const res = await sendAiChatRequest(aiProvider, messages, { signal: controller.signal });
+      if (controller.signal.aborted || res?.aborted) return;
+      if (res && res.ok && res.content) {
+        setAiAnswer(String(res.content).trim());
+      } else {
+        setAiError((res && res.error) || tr('উত্তর তৈরি করা যায়নি।'));
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') {
+        setAiError(e?.message || tr('AI সংযোগে সমস্যা হয়েছে।'));
+      }
+    } finally {
+      if (aiAbortRef.current === controller) aiAbortRef.current = null;
+      setAiLoading(false);
+    }
+  };
+
   const askQuestion = async (overrideQ) => {
     const q = (overrideQ !== undefined ? overrideQ : question).trim();
     if (!q) return;
+    stopAi();
+    setLastAskedQ(q);
     setLoading(true);
     setError('');
     setResult(null);
     setGptResult(null);
+    setAiAnswer('');
+    setAiError('');
     try {
       const p = profileSnapshot || {};
       const [r, gpt] = await Promise.all([
@@ -57,6 +161,9 @@ export default function AskTab() {
         setError((r && r.message) || 'Error');
         return;
       }
+      if (aiProvider) {
+        runAiSynthesis(q, gpt, r);
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -64,11 +171,18 @@ export default function AskTab() {
     }
   };
 
+  const chartBadge = gptResult?.chartHighlights
+    ? [gptResult.chartHighlights.lagna, gptResult.chartHighlights.moonNakshatra].filter(Boolean).join(' · ')
+    : '';
+
   return (
     <div>
       <div className="card">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="card-title mb-0!">{tr('আপনার প্রশ্ন লিখুন')}</h3>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="card-title mb-0!">{tr('আপনার প্রশ্ন লিখুন')}</h3>
+            <AiStatusPill provider={aiProvider} />
+          </div>
           <span className={`text-[11px] ${MUTED}`}>বাংলা / हिन्दी / English</span>
         </div>
         <textarea
@@ -101,7 +215,7 @@ export default function AskTab() {
             </button>
           ))}
         </div>
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             id="btn-ask"
             type="button"
@@ -109,14 +223,28 @@ export default function AskTab() {
             onClick={() => askQuestion()}
             className="btn-primary"
           >
-            {tr('উত্তর জানুন')}
+            {aiProvider ? `✨ ${tr('AI সহ উত্তর জানুন')}` : tr('উত্তর জানুন')}
           </button>
+          {aiLoading && (
+            <button
+              type="button"
+              onClick={stopAi}
+              className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+            >
+              ⏹ {tr('AI থামান')}
+            </button>
+          )}
           {question && (
             <button
               type="button"
               onClick={() => {
+                stopAi();
                 setQuestion('');
+                setLastAskedQ('');
                 setResult(null);
+                setGptResult(null);
+                setAiAnswer('');
+                setAiError('');
                 setError('');
               }}
               className="btn-ghost px-3 py-2 text-xs"
@@ -128,21 +256,34 @@ export default function AskTab() {
       </div>
 
       <div id="ask-out" className="mt-4 space-y-4">
+        {(aiLoading || aiAnswer || aiError) && (
+          <AiAnswerCard
+            loading={aiLoading}
+            error={aiError}
+            answer={aiAnswer}
+            provider={aiProvider}
+            chartBadge={chartBadge}
+            mode="vedic"
+            question={lastAskedQ || question}
+            onStop={stopAi}
+            onRetry={() => runAiSynthesis(lastAskedQ || question, gptResult, result)}
+          />
+        )}
+
         {!loading && gptResult && gptResult.answerMarkdown && (
           <div className="card border-amber-300/80 bg-gradient-to-br from-amber-50/60 to-white dark:border-amber-800/50 dark:from-slate-900 dark:to-slate-950">
-            <div className="mb-2 flex items-center justify-between gap-2 border-b border-amber-200/70 pb-2 dark:border-slate-800">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/70 pb-2 dark:border-slate-800">
               <h4 className="text-sm font-bold text-amber-900 dark:text-amber-300">
                 ✨ {tr('Astro-GPT বিস্তারিত বিশ্লেষণ')}
               </h4>
-              <span className={`text-[11px] ${MUTED}`}>
-                {gptResult.chartHighlights?.lagna} · {gptResult.chartHighlights?.moonNakshatra}
-              </span>
+              <span className={`text-[11px] ${MUTED}`}>{chartBadge}</span>
             </div>
-            <div className="text-xs leading-relaxed">
-              <MarkdownView text={gptResult.answerMarkdown} />
+            <div className="text-sm leading-relaxed text-stone-800 dark:text-slate-100">
+              <MarkdownView content={gptResult.answerMarkdown} />
             </div>
           </div>
         )}
+
         {loading && <div className={`card text-sm ${MUTED}`}>{tr('উত্তর তৈরি হচ্ছে…')}</div>}
         {error && <div className="card text-sm text-rose-700">{tr(error)}</div>}
         {result && !result.answers && !gptResult && (

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useI18n } from '../../context/I18nContext';
+import { sendAiChatRequest } from '../../utils/aiProviders';
+import AiAnswerCard, { AiStatusPill, useActiveAiProvider } from '../ai/AiAnswerCard';
 import { MUTED, STRENGTH_TONE, TONE, VERDICT_TONE } from '../../utils/constants';
 import { BulletList, Chip } from '../common/UiPrimitives';
 import { HouseChips, KpPanelGate, KpPromiseTable, KpRulingPlanetsBlock, KpWinBlock } from './KpShared';
@@ -41,6 +43,52 @@ function matchKw(text, kw) {
     return new RegExp(`\\b${esc}\\b`, 'i').test(text);
   }
   return text.includes(k);
+}
+
+function buildKpAiMessages(question, lang, kp, topicKeys) {
+  const langName = lang === 'hi' ? 'Hindi (हिन्दी)' : lang === 'en' ? 'English' : 'Bengali (বাংলা)';
+  const selected = (topicKeys && topicKeys.length ? topicKeys : Object.keys(kp?.answers || {}).slice(0, 2))
+    .map((k) => kp?.answers?.[k])
+    .filter(Boolean);
+
+  const topicDetails = selected
+    .map((a) => {
+      const p = a.promise || {};
+      const fut = (a.windows?.future || []).slice(0, 3).map((w) => `${w.from} → ${w.to} (${w.strength}, ${w.dasha})`).join(' | ');
+      const reasons = (p.reasons || []).slice(0, 6).join('; ');
+      return [
+        `Topic: ${a.label || a.topic} — Verdict: ${p.verdict || ''}`,
+        `Cusp ${p.cusp} Sub-Lord: ${p.csl} (Star Lord: ${p.cslStar}), Signifies houses: ${(p.signifies || []).join(', ')}`,
+        reasons ? `Reasons: ${reasons}` : '',
+        fut ? `Upcoming Windows: ${fut}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+    })
+    .join('\n\n');
+
+  const rp = kp?.rulingPlanets
+    ? JSON.stringify(kp.rulingPlanets).slice(0, 300)
+    : '';
+
+  const systemPrompt = [
+    `You are Jyotish Pro, a calm, clear KP (Krishnamurti Paddhati) astrologer.`,
+    `Always respond ONLY in ${langName}.`,
+    `Organize the answer cleanly in readable Markdown with these short sections (translate headings naturally to ${langName}):`,
+    `### মূল KP সিদ্ধান্ত (Clear Verdict)`,
+    `### কাস্প সাব-লর্ড ও ঘরের অবস্থান বিশ্লেষণ (Why — Cusp Sub-Lord, Star Lord & Houses)`,
+    `### সম্ভাব্য সময় ও বর্তমান পরিস্থিতি (Dasha Windows & Timing)`,
+    `### বাস্তবসম্মত পরামর্শ (Practical Guidance)`,
+    `Keep it warm, structured, and easy to read. Do NOT invent placements not provided below.`,
+  ].join('\n');
+
+  return [
+    { role: 'system', content: systemPrompt },
+    {
+      role: 'user',
+      content: `KP Chart Data:\n${topicDetails}${rp ? `\n\nRuling Planets: ${rp}` : ''}\n\nUser Question: ${question}`,
+    },
+  ];
 }
 
 function KpTopicCard({ a, open, onToggle }) {
@@ -120,10 +168,51 @@ function KpTopicCard({ a, open, onToggle }) {
 }
 
 export default function KpPredictTab() {
-  const { tr, bn, serverPack } = useI18n();
+  const { tr, bn, lang, serverPack } = useI18n();
+  const aiProvider = useActiveAiProvider();
   const [question, setQuestion] = useState('');
+  const [lastAskedQ, setLastAskedQ] = useState('');
   const [askOut, setAskOut] = useState(null);
   const [openMap, setOpenMap] = useState({ 0: true });
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiAnswer, setAiAnswer] = useState('');
+  const [aiError, setAiError] = useState('');
+  const aiAbortRef = useRef(null);
+
+  const stopAi = () => {
+    if (aiAbortRef.current) {
+      aiAbortRef.current.abort();
+      aiAbortRef.current = null;
+    }
+    setAiLoading(false);
+  };
+
+  const runKpAi = async (kp, q, topics) => {
+    if (!aiProvider) return;
+    stopAi();
+    const controller = new AbortController();
+    aiAbortRef.current = controller;
+    setAiLoading(true);
+    setAiError('');
+    setAiAnswer('');
+    try {
+      const messages = buildKpAiMessages(q, lang, kp, topics);
+      const res = await sendAiChatRequest(aiProvider, messages, { signal: controller.signal });
+      if (controller.signal.aborted || res?.aborted) return;
+      if (res && res.ok && res.content) {
+        setAiAnswer(String(res.content).trim());
+      } else {
+        setAiError((res && res.error) || tr('উত্তর তৈরি করা যায়নি।'));
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') {
+        setAiError(e?.message || tr('AI সংযোগে সমস্যা হয়েছে।'));
+      }
+    } finally {
+      if (aiAbortRef.current === controller) aiAbortRef.current = null;
+      setAiLoading(false);
+    }
+  };
 
   const detectTopics = (kp, q) => {
     const t = normText(q);
@@ -147,7 +236,15 @@ export default function KpPredictTab() {
     const topics = detectTopics(kp, q);
     const deathWords = [...DEATH_WORDS, ...(((serverPack || {}).keywords || {}).death || [])];
     const hasDeath = deathWords.some((w) => normText(q).includes(normText(w)));
+    setLastAskedQ(q);
     setAskOut({ topics, hasDeath });
+    if (aiProvider && !hasDeath) {
+      runKpAi(kp, q, topics);
+    } else {
+      stopAi();
+      setAiAnswer('');
+      setAiError('');
+    }
   };
 
   return (
@@ -165,8 +262,11 @@ export default function KpPredictTab() {
         return (
           <div>
             <div className="card no-print mb-4">
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="card-title mb-0!">{tr('ভবিষ্যতের প্রশ্ন করুন (KP উত্তর)')}</h3>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="card-title mb-0!">{tr('ভবিষ্যতের প্রশ্ন করুন (KP উত্তর)')}</h3>
+                  <AiStatusPill provider={aiProvider} />
+                </div>
                 <span className={`text-[11px] ${MUTED}`}>বাংলা / हिन्दी / English</span>
               </div>
               <textarea
@@ -206,14 +306,27 @@ export default function KpPredictTab() {
                   onClick={() => handleAsk(d)}
                   className="btn-primary"
                 >
-                  {tr('উত্তর জানুন')}
+                  {aiProvider ? `✨ ${tr('AI সহ KP উত্তর জানুন')}` : tr('উত্তর জানুন')}
                 </button>
+                {aiLoading && (
+                  <button
+                    type="button"
+                    onClick={stopAi}
+                    className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+                  >
+                    ⏹ {tr('AI থামান')}
+                  </button>
+                )}
                 {question && (
                   <button
                     type="button"
                     onClick={() => {
+                      stopAi();
                       setQuestion('');
+                      setLastAskedQ('');
                       setAskOut(null);
+                      setAiAnswer('');
+                      setAiError('');
                     }}
                     className="btn-ghost px-3 py-2 text-xs"
                   >
@@ -224,6 +337,19 @@ export default function KpPredictTab() {
 
               {askOut && (
                 <div id="kp-ask-out" className="mt-4">
+                  {(aiLoading || aiAnswer || aiError) && (
+                    <AiAnswerCard
+                      loading={aiLoading}
+                      error={aiError}
+                      answer={aiAnswer}
+                      provider={aiProvider}
+                      chartBadge={tr('KP কাস্প সাব-লর্ড ও দশা')}
+                      mode="kp"
+                      question={lastAskedQ || question}
+                      onStop={stopAi}
+                      onRetry={() => runKpAi(d, lastAskedQ || question, askOut.topics)}
+                    />
+                  )}
                   {askOut.hasDeath && (
                     <div className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                       {tr('মৃত্যু বা আয়ু নিয়ে আমি কোনো ভবিষ্যদ্বাণী করি না।')}

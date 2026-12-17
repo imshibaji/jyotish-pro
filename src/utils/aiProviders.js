@@ -408,3 +408,19 @@ export function saveChatsForKundali(kundaliKey, chats) {
     // ignore
   }
 }
+
+export function isProviderReady(provider) {
+  if (!provider || !String(provider.baseUrl || '').trim()) return false;
+  if (String(provider.apiKey || '').trim()) return true;
+  const preset = String(provider.preset || '').toLowerCase();
+  const base = String(provider.baseUrl || '').toLowerCase();
+  return preset === 'ollama' || preset === 'lmstudio' || /localhost|127\.0\.0\.1/.test(base);
+}
+
+export function getActiveAiProvider(cfgOverride) {
+  const cfg = cfgOverride || loadAiConfig();
+  const providers = Array.isArray(cfg?.providers) ? cfg.providers : [];
+  const active = providers.find((p) => p.id === cfg?.activeProviderId);
+  if (active && isProviderReady(active)) return active;
+  return providers.find((p) => isProviderReady(p)) || null;
+}

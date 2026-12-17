@@ -280,7 +280,7 @@ async function handleMcpRequest(req) {
         return ok({
           protocolVersion: (params && params.protocolVersion) || '2024-11-05',
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'jyotish-astrology-mcp', version: '1.1.33' },
+          serverInfo: { name: 'jyotish-astrology-mcp', version: '1.1.34' },
         });
       case 'ping':
         return ok({});
