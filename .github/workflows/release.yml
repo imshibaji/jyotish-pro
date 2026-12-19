@@ -7,6 +7,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Hosted Jyotish Pro HTTPS API URL for mobile builds (optional, overrides VITE_API_BASE_URL secret)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -17,7 +22,7 @@ concurrency:
 
 jobs:
   test:
-    name: Test & Compile Check
+    name: 1. Test & Compile Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -43,7 +48,7 @@ jobs:
         run: npm run test:ui
 
   build:
-    name: Build Installer (${{ matrix.label }})
+    name: 2. Desktop Build (${{ matrix.label }})
     needs: test
     strategy:
       fail-fast: false
@@ -113,22 +118,201 @@ jobs:
             !release/*-unpacked/**
           if-no-files-found: error
 
-  release:
-    name: Publish Downloadable Release
-    needs: build
+  android-build:
+    name: 3. Mobile Build (Android APK)
+    needs: [test, build]
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download all platform installers
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Accept pre-installed Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
+      - name: Install project dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Capacitor Android packages
+        run: npm install -D @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 --legacy-peer-deps
+
+      - name: Build web bundle (dist/)
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || secrets.VITE_API_BASE_URL || '' }}
+        run: npm run build
+
+      - name: Ensure Android project & sync dist/
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          if [ -d "assets" ]; then
+            npm run mobile:assets || true
+            npx cap sync android
+          fi
+          chmod +x android/gradlew
+
+      - name: Build Android Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jyotish-pro-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios-build:
+    name: 4. Mobile Build (iOS Simulator)
+    needs: [test, android-build]
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install project dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Capacitor iOS packages
+        run: npm install -D @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/assets@3 --legacy-peer-deps
+
+      - name: Build web bundle (dist/)
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || secrets.VITE_API_BASE_URL || '' }}
+        run: npm run build
+
+      - name: Ensure iOS project & sync dist/
+        run: |
+          if [ -d "ios" ] && grep -rq "SceneDelegateProxy" ios/App/App 2>/dev/null; then
+            echo "Detected Capacitor 8+/9+ SceneDelegateProxy in ios/ — regenerating clean Capacitor 7 iOS project..."
+            rm -rf ios
+          fi
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+          if [ -d "assets" ]; then
+            npm run mobile:assets || true
+            npx cap sync ios
+          fi
+
+      - name: Build unsigned iOS app bundle (Simulator / Verification)
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          OUT_DIR="$GITHUB_WORKSPACE/ios-out"
+          LOG_FILE="/tmp/xcodebuild.log"
+          mkdir -p "$OUT_DIR"
+          BUILD_ARGS=(
+            -scheme App
+            -configuration Debug
+            -sdk iphonesimulator
+            -destination 'generic/platform=iOS Simulator'
+            ARCHS=arm64
+            ONLY_ACTIVE_ARCH=YES
+            CODE_SIGNING_ALLOWED=NO
+            CONFIGURATION_BUILD_DIR="$OUT_DIR"
+            build
+          )
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace "${BUILD_ARGS[@]}" > "$LOG_FILE" 2>&1 || {
+              echo "=== XCODEBUILD ERRORS ==="
+              grep -nE "error:|BUILD FAILED|The following build commands failed:" -A 5 "$LOG_FILE" | tail -n 80 || tail -n 80 "$LOG_FILE"
+              exit 65
+            }
+          else
+            xcodebuild -project App.xcodeproj "${BUILD_ARGS[@]}" > "$LOG_FILE" 2>&1 || {
+              echo "=== XCODEBUILD ERRORS ==="
+              grep -nE "error:|BUILD FAILED|The following build commands failed:" -A 5 "$LOG_FILE" | tail -n 80 || tail -n 80 "$LOG_FILE"
+              exit 65
+            }
+          fi
+          tail -n 20 "$LOG_FILE"
+
+      - name: Zip iOS build artifact
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find "$GITHUB_WORKSPACE/ios-out" ios/App -maxdepth 6 -name "App.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: App.app not found after xcodebuild!"
+            ls -la "$GITHUB_WORKSPACE/ios-out" || true
+            exit 1
+          fi
+          APP_DIR=$(dirname "$APP_PATH")
+          APP_NAME=$(basename "$APP_PATH")
+          echo "Found $APP_PATH"
+          cd "$APP_DIR"
+          zip -r "$GITHUB_WORKSPACE/jyotish-pro-ios-simulator.zip" "$APP_NAME"
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jyotish-pro-ios-simulator
+          path: jyotish-pro-ios-simulator.zip
+
+  release:
+    name: 5. Publish Downloadable Release (Available Builds)
+    needs: [test, build, android-build, ios-build]
+    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.test.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all successful Desktop & Mobile artifacts
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           path: artifacts
           merge-multiple: true
 
+      - name: Check available artifacts & build status summary
+        id: check
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          FILES=$(find artifacts -maxdepth 1 -type f \( -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.zip' -o -name '*.apk' -o -name '*.yml' -o -name '*.blockmap' \) | sort)
+          if [ -z "$FILES" ]; then
+            echo "No publishable artifacts found — skipping GitHub Release creation."
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_files=true" >> "$GITHUB_OUTPUT"
+          echo "=== Artifacts to publish ==="
+          echo "$FILES"
+          {
+            echo "### Build Status"
+            echo "- **Tests:** ${{ needs.test.result }}"
+            echo "- **Desktop (Windows / Linux / macOS):** ${{ needs.build.result }}"
+            echo "- **Android APK:** ${{ needs.android-build.result }}"
+            echo "- **iOS Simulator:** ${{ needs.ios-build.result }}"
+            echo ""
+            echo "### Included Files"
+            echo "$FILES" | sed 's|^artifacts/|- `|;s|$|`|'
+          } > /tmp/release-body.md
+
       - name: Determine release tag
+        if: steps.check.outputs.has_files == 'true'
         id: meta
         shell: bash
         run: |
@@ -140,18 +324,22 @@ jobs:
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Create GitHub Release with Installers
+      - name: Create GitHub Release with Available Installers
+        if: steps.check.outputs.has_files == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "Jyotish Desktop ${{ steps.meta.outputs.tag }}"
+          name: "Jyotish Pro ${{ steps.meta.outputs.tag }}"
+          body_path: /tmp/release-body.md
           generate_release_notes: true
           make_latest: true
+          fail_on_unmatched_files: false
           files: |
             artifacts/*.exe
             artifacts/*.AppImage
             artifacts/*.deb
             artifacts/*.dmg
             artifacts/*.zip
+            artifacts/*.apk
             artifacts/*.yml
             artifacts/*.blockmap

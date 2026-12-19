@@ -1,11 +1,6 @@
-name: Build Mobile Apps (Android & iOS)
+name: Build Mobile Apps Only (Manual)
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       api_base_url:
@@ -18,7 +13,7 @@ permissions:
 
 jobs:
   android-build:
-    name: Android APK Build
+    name: 1. Android APK Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -72,15 +67,10 @@ jobs:
           name: jyotish-pro-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Attach APK to GitHub Release (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-          generate_release_notes: true
-
   ios-build:
-    name: iOS Build (macOS Runner)
+    name: 2. iOS Build (macOS Runner)
+    needs: android-build
+    if: ${{ !cancelled() }}
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -171,3 +161,61 @@ jobs:
         with:
           name: jyotish-pro-ios-simulator
           path: jyotish-pro-ios-simulator.zip
+
+  mobile-release:
+    name: 3. Publish Mobile Release (Available Builds)
+    needs: [android-build, ios-build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download successful Mobile artifacts
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Check available Mobile artifacts
+        id: check
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          FILES=$(find artifacts -maxdepth 1 -type f \( -name '*.apk' -o -name '*.zip' \) | sort)
+          if [ -z "$FILES" ]; then
+            echo "No mobile artifacts found — skipping GitHub Release."
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_files=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Mobile Build Status"
+            echo "- **Android APK:** ${{ needs.android-build.result }}"
+            echo "- **iOS Simulator:** ${{ needs.ios-build.result }}"
+            echo ""
+            echo "### Included Files"
+            echo "$FILES" | sed 's|^artifacts/|- `|;s|$|`|'
+          } > /tmp/mobile-release-body.md
+
+      - name: Determine release tag
+        if: steps.check.outputs.has_files == 'true'
+        id: meta
+        shell: bash
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          echo "tag=v${PKG_VER}-mobile.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release (Mobile)
+        if: steps.check.outputs.has_files == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Jyotish Pro Mobile ${{ steps.meta.outputs.tag }}"
+          body_path: /tmp/mobile-release-body.md
+          generate_release_notes: true
+          fail_on_unmatched_files: false
+          files: |
+            artifacts/*.apk
+            artifacts/*.zip

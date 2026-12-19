@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.1.60",
+  "version": "1.1.62",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {

@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.60`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.62`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,12 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.60`)
+## 6. Version Highlights (`v1.0.83 – v1.1.62`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.62`** | Enabled partial/best-effort GitHub Release publishing in `.github/workflows/release.yml` and `mobile-release.yml`: if any OS build (e.g., macOS or Windows) fails, sequential builds continue and all successfully compiled installers/APKs/zips are still published with a per-platform status summary. |
+| **`v1.1.61`** | Unified CI/CD in `.github/workflows/release.yml` into a strict sequential pipeline (`test` → Desktop → Android → iOS → GitHub Release) publishing all Desktop + Mobile (`*.apk`, `jyotish-pro-ios-simulator.zip`) downloads on every `main` and `v*` push; converted `mobile-release.yml` to manual-only (`workflow_dispatch`). |
 | **`v1.1.60`** | Auto-detected and regenerated `ios/` in `.github/workflows/mobile-release.yml` when `SceneDelegateProxy` (Capacitor 8+/9+) is present, fixing `cannot find 'SceneDelegateProxy' in scope` under pinned Capacitor v7. |
 | **`v1.1.59`** | Set `ARCHS=arm64` and `ONLY_ACTIVE_ARCH=YES` for iOS Simulator builds in `.github/workflows/mobile-release.yml` to skip failing `x86_64` `SceneDelegate.swift` compilation on Xcode 26.6, and added filtered `error:` summary output on failure. |
 | **`v1.1.58`** | Pinned Capacitor to stable **`@capacitor/*@7`** in `.github/workflows/mobile-release.yml` (both Android & iOS jobs) to fix Xcode SPM error `no versions of 'capacitor-swift-pm' match the requirement 9.2.0`. |
