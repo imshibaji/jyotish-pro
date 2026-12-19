@@ -51,9 +51,44 @@ function jdToYmd(jd) {
   return { year, month, day };
 }
 
-function lahiriAyanamsa(daysSinceJ2000) {
+function calcAyanamsa(daysSinceJ2000, mode = 'lahiri') {
   const years = daysSinceJ2000 / 365.25;
-  return 23.85675 + 0.013968 * years;
+  const lahiri = 23.85675 + 0.013968 * years;
+  // Standard KP (Krishnamurti) is ~6'02" (0.10055 deg) less than Lahiri
+  return mode === 'kp' ? lahiri - 0.10055 : lahiri;
+}
+
+const VIM_ORDER = ['Ketu', 'Shukra', 'Surya', 'Chandra', 'Mangal', 'Rahu', 'Guru', 'Shani', 'Budha'];
+const VIM_YEARS = { Ketu: 7, Shukra: 20, Surya: 6, Chandra: 10, Mangal: 7, Rahu: 18, Guru: 16, Shani: 19, Budha: 17 };
+const SIGN_LORDS = [
+  'Mangal', 'Shukra', 'Budha', 'Chandra', 'Surya', 'Budha',
+  'Shukra', 'Mangal', 'Guru', 'Shani', 'Shani', 'Guru',
+];
+
+function computeKpLords(siderealLon) {
+  const lon = norm360(siderealLon);
+  const rashiIdx = Math.floor(lon / 30);
+  const signLord = SIGN_LORDS[rashiIdx];
+
+  const nakSpan = 360 / 27; // 13°20'
+  const nakIdx = Math.floor(lon / nakSpan);
+  const starIdx = nakIdx % 9;
+  const starLord = VIM_ORDER[starIdx];
+
+  const posInNak = lon - nakIdx * nakSpan;
+  const totalYears = 120;
+  let acc = 0;
+  let subLord = starLord;
+  for (let i = 0; i < 9; i += 1) {
+    const k = VIM_ORDER[(starIdx + i) % 9];
+    const span = (nakSpan * VIM_YEARS[k]) / totalYears;
+    acc += span;
+    if (posInNak <= acc + 1e-9) {
+      subLord = k;
+      break;
+    }
+  }
+  return { signLord, starLord, subLord };
 }
 
 const PLANET_ORDER = [
@@ -141,9 +176,9 @@ function computeTropicalLongitudes(days) {
   };
 }
 
-function computeSiderealSnapshot(jd) {
+function computeSiderealSnapshot(jd, ayanamsaMode = 'lahiri') {
   const days = jd - J2000_JD;
-  const ayan = lahiriAyanamsa(days);
+  const ayan = calcAyanamsa(days, ayanamsaMode);
   const nowTrop = computeTropicalLongitudes(days);
   const prevTrop = computeTropicalLongitudes(days - 0.5);
   const nextTrop = computeTropicalLongitudes(days + 0.5);
@@ -176,6 +211,7 @@ function computeSiderealSnapshot(jd) {
       nakIndex,
       pada,
       retrograde,
+      kpLords: computeKpLords(lon),
     };
   }
   return { planets, ayanamsa: ayan };
@@ -351,6 +387,14 @@ const UI_TEXT = {
     livePredictions: 'Live Predictions',
     selectedPlanet: 'Selected Planet',
     ayanamsa: 'Lahiri Ayanamsa',
+    ayanamsaKp: 'KP Ayanamsa',
+    lahiriBtn: 'Lahiri',
+    kpBtn: 'KP (Krishnamurti)',
+    kpChainLabel: 'KP Lords (Sign / Star / Sub)',
+    kpVerdictTitle: 'KP Transit Analysis',
+    kpVerdictGood: 'KP Verdict: Supportive — Star Lord {star} (H{sh}) and Sub Lord {sub} (H{bh}) reinforce positive delivery.',
+    kpVerdictMix: 'KP Verdict: Mixed — Star Lord {star} (H{sh}) initiates momentum while Sub Lord {sub} (H{bh}) moderates results.',
+    kpVerdictCaution: 'KP Verdict: Effort-based — Star Lord {star} (H{sh}) and Sub Lord {sub} (H{bh}) call for patience and careful timing.',
     approxNote: 'Clock-synced Lahiri ephemeris supporting deep BCE/CE dates and outer planets (Uranus, Neptune, Pluto); server-synced when online.',
     natalLegend: 'Natal marker',
     transitLegend: 'Vedic graha',
@@ -404,6 +448,14 @@ const UI_TEXT = {
     livePredictions: 'লাইভ ভবিষ্যৎফল',
     selectedPlanet: 'নির্বাচিত গ্রহ',
     ayanamsa: 'লাহিড়ী অয়নাংশ',
+    ayanamsaKp: 'KP অয়নাংশ',
+    lahiriBtn: 'লাহিড়ী',
+    kpBtn: 'KP (কৃষ্ণমূর্তি)',
+    kpChainLabel: 'KP অধিপতি (রাশি / নক্ষত্র / সাব)',
+    kpVerdictTitle: 'KP গোচর বিশ্লেষণ',
+    kpVerdictGood: 'KP মতামত: অনুকূল — স্টার লর্ড {star} ({sh}ম ভাব) ও সাব লর্ড {sub} ({bh}ম ভাব) শুভ ফল নিশ্চিত করছে।',
+    kpVerdictMix: 'KP মতামত: মিশ্র — স্টার লর্ড {star} ({sh}ম ভাব) গতি তৈরি করছে, কিন্তু সাব লর্ড {sub} ({bh}ম ভাব) ফলে ভারসাম্য রাখছে।',
+    kpVerdictCaution: 'KP মতামত: পরিশ্রমসাপেক্ষ — স্টার লর্ড {star} ({sh}ম ভাব) ও সাব লর্ড {sub} ({bh}ম ভাব) ধৈর্য ও সতর্কতার ইঙ্গিত দিচ্ছে।',
     approxNote: 'খ্রিষ্টপূর্বাব্দ/খ্রিষ্টাব্দ তারিখ ও ইউরেনাস-নেপচুন-প্লুটো সহ ঘড়ির কাঁটায় সিঙ্ক করা লাহিড়ী গণনা; অনলাইনে সার্ভার সময়ের সাথে সিঙ্ক থাকে।',
     natalLegend: 'জন্ম চিহ্ন',
     transitLegend: 'বৈদিক গ্রহ',
@@ -457,6 +509,14 @@ const UI_TEXT = {
     livePredictions: 'लाइव भविष्यफल',
     selectedPlanet: 'चयनित ग्रह',
     ayanamsa: 'लाहिड़ी अयनांश',
+    ayanamsaKp: 'KP अयनांश',
+    lahiriBtn: 'लाहिड़ी',
+    kpBtn: 'KP (कृष्णमूर्ति)',
+    kpChainLabel: 'KP स्वामी (राशि / नक्षत्र / सब)',
+    kpVerdictTitle: 'KP गोचर विश्लेषण',
+    kpVerdictGood: 'KP निष्कर्ष: अनुकूल — स्टार लॉर्ड {star} ({sh}वें भाव) और सब लॉर्ड {sub} ({bh}वें भाव) शुभ परिणाम का समर्थन कर रहे हैं।',
+    kpVerdictMix: 'KP निष्कर्ष: मिश्रित — स्टार लॉर्ड {star} ({sh}वें भाव) गति दे रहा है जबकि सब लॉर्ड {sub} ({bh}वें भाव) फल को संतुलित कर रहा है।',
+    kpVerdictCaution: 'KP निष्कर्ष: प्रयास-आधारित — स्टार लॉर्ड {star} ({sh}वें भाव) और सब लॉर्ड {sub} ({bh}वें भाव) धैर्य और सावधानी का संकेत देते हैं।',
     approxNote: 'ईसा पूर्व/ईसवी तिथियों और यूरेनस-नेपच्यून-प्लूटो सहित घड़ी से सिंक लाहिड़ी गणना; ऑनलाइन रहने पर सर्वर समय से सिंक रहता है।',
     natalLegend: 'जन्म चिह्न',
     transitLegend: 'वैदिक ग्रह',
@@ -531,6 +591,7 @@ export default function LiveTransitTimeline({ compact = false }) {
   const [speed, setSpeed] = useState(1);
   const [selectedPlanet, setSelectedPlanet] = useState('Guru');
   const [refMode, setRefMode] = useState('moon');
+  const [ayanamsaMode, setAyanamsaMode] = useState('lahiri'); // 'lahiri' | 'kp'
   const [globalRashiIdx, setGlobalRashiIdx] = useState(0);
   const [clockNowMs, setClockNowMs] = useState(() => Date.now());
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
@@ -668,7 +729,7 @@ export default function LiveTransitTimeline({ compact = false }) {
     : globalRashiIdx;
 
   const currentJd = baseJd + offsetDays;
-  const snapshot = useMemo(() => computeSiderealSnapshot(currentJd), [currentJd]);
+  const snapshot = useMemo(() => computeSiderealSnapshot(currentJd, ayanamsaMode), [currentJd, ayanamsaMode]);
 
   const clockDate = new Date(clockNowMs);
   const liveSec = clockDate.getSeconds();
@@ -761,7 +822,7 @@ export default function LiveTransitTimeline({ compact = false }) {
       const frac = i / (N - 1);
       const off = -maxDays + frac * (maxDays * 2);
       const jd = baseJd + off;
-      const snap = computeSiderealSnapshot(jd);
+      const snap = computeSiderealSnapshot(jd, ayanamsaMode);
       let fav = 0;
       for (const k of VEDIC_PLANETS) {
         const h = ((snap.planets[k].rashi - refSignIdx + 12) % 12) + 1;
@@ -775,10 +836,32 @@ export default function LiveTransitTimeline({ compact = false }) {
       });
     }
     return pts;
-  }, [baseJd, maxDays, refSignIdx]);
+  }, [baseJd, maxDays, refSignIdx, ayanamsaMode]);
 
   const activePlanetData =
     enriched.list.find((p) => p.key === selectedPlanet) || enriched.list[4];
+
+  const activeKpInsight = useMemo(() => {
+    if (!activePlanetData || !activePlanetData.kpLords) return null;
+    const { signLord, starLord, subLord } = activePlanetData.kpLords;
+    const starObj = enriched.list.find((x) => x.key === starLord);
+    const subObj = enriched.list.find((x) => x.key === subLord);
+    const starFav = starObj ? starObj.isFav : false;
+    const subFav = subObj ? subObj.isFav : false;
+    const sh = starObj ? starObj.house : 1;
+    const bh = subObj ? subObj.house : 1;
+    const starName = PLANET_META[starLord] ? PLANET_META[starLord].names[safeLang] : starLord;
+    const subName = PLANET_META[subLord] ? PLANET_META[subLord].names[safeLang] : subLord;
+    const signName = PLANET_META[signLord] ? PLANET_META[signLord].names[safeLang] : signLord;
+    const tpl = starFav && subFav ? copy.kpVerdictGood : starFav || subFav ? copy.kpVerdictMix : copy.kpVerdictCaution;
+    const text = tpl
+      .replace('{star}', starName)
+      .replace('{sh}', String(sh))
+      .replace('{sub}', subName)
+      .replace('{bh}', String(bh));
+    const tone = starFav && subFav ? 'emerald' : starFav || subFav ? 'amber' : 'rose';
+    return { signName, starName, subName, text, tone };
+  }, [activePlanetData, enriched.list, safeLang, copy]);
 
   const SIZE = 420;
   const CX = SIZE / 2;
@@ -848,6 +931,30 @@ export default function LiveTransitTimeline({ compact = false }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-amber-300/60 bg-white/75 p-0.5 text-[11px] font-bold dark:border-amber-500/30 dark:bg-slate-900/70">
+            <button
+              type="button"
+              onClick={() => setAyanamsaMode('lahiri')}
+              className={`rounded-lg px-2.5 py-1 transition ${
+                ayanamsaMode === 'lahiri'
+                  ? 'bg-saffron-600 text-white shadow-sm'
+                  : 'text-stone-700 hover:bg-amber-100 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              {copy.lahiriBtn}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAyanamsaMode('kp')}
+              className={`rounded-lg px-2.5 py-1 transition ${
+                ayanamsaMode === 'kp'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-stone-700 hover:bg-amber-100 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              {copy.kpBtn}
+            </button>
+          </div>
           {life ? (
             <div className="inline-flex rounded-xl border border-amber-300/60 bg-white/70 p-0.5 text-[11px] font-semibold dark:border-amber-500/30 dark:bg-slate-900/70">
               <button
@@ -1135,7 +1242,7 @@ export default function LiveTransitTimeline({ compact = false }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-amber-200/80 bg-white/80 p-3 dark:border-amber-500/20 dark:bg-slate-900/70">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500 dark:text-slate-400">
-                {copy.ayanamsa}: {snapshot.ayanamsa.toFixed(2)}°
+                {ayanamsaMode === 'kp' ? copy.ayanamsaKp : copy.ayanamsa}: {snapshot.ayanamsa.toFixed(2)}°
               </div>
               <div className="mt-1 text-base font-extrabold text-stone-900 sm:text-lg dark:text-white">
                 {fmtJdDate(currentJd, safeLang)}
@@ -1215,6 +1322,22 @@ export default function LiveTransitTimeline({ compact = false }) {
                 </span>
               </div>
               <p className="mt-1.5 leading-relaxed text-stone-700 dark:text-slate-200">{activePlanetData.meaning}</p>
+              {ayanamsaMode === 'kp' && activeKpInsight && (
+                <div
+                  className={`mt-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                    activeKpInsight.tone === 'emerald'
+                      ? 'border-emerald-300/70 bg-emerald-50/90 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200'
+                      : activeKpInsight.tone === 'amber'
+                      ? 'border-amber-300/70 bg-amber-50/90 text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200'
+                      : 'border-rose-300/70 bg-rose-50/90 text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200'
+                  }`}
+                >
+                  <div className="font-bold">
+                    {copy.kpChainLabel}: {activeKpInsight.signName} → {activeKpInsight.starName} → {activeKpInsight.subName}
+                  </div>
+                  <div className="mt-0.5 leading-relaxed">{activeKpInsight.text}</div>
+                </div>
+              )}
               {activePlanetData.overNatal.length > 0 && (
                 <p className="mt-1 font-semibold text-saffron-800 dark:text-amber-300">
                   {copy.conjAlert.replace(

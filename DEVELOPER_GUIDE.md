@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.45`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.50`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.45',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.50',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.45",
+  "version": "1.1.50",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.45`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.50`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -438,6 +438,11 @@ To switch to PostgreSQL or MySQL:
 
 ### 12.5 Complete SPA URL Routing & CI/Auth Fixes (`v1.1.30 – v1.1.33`)
 - **`v1.1.30`**: Added full `ROUTE_MAP` (24 frontend routes) and `ADMIN_ROUTE_MAP` (12 admin routes) in `src/utils/routes.js` with `pushState`/`popstate` sync in `AdminDashboard.jsx`.
+- **`v1.1.50`**: Documented the **`error: invalid source release: 21`** fix (`:capacitor-android:compileDebugJavaWithJavac`) in **`MOBILE_APP_GUIDE.md`** (Prerequisites + Section 8.1 Gradle troubleshooting), noting that Capacitor 7+ / Gradle 8.14.3 requires **JDK 21 (`jbr-21` / `openjdk@21`)** rather than JDK 17.
+- **`v1.1.49`**: Expanded **`MOBILE_APP_GUIDE.md`** with Sections 8 & 9: a complete system-wise **Installation & Deployment Quick-Fix Playbook** (Android Studio & Gradle including `SocketTimeoutException` / manual `file://` fix, APK/AAB & Play Console signing/versionCode issues, iOS/Xcode/CocoaPods & TestFlight/App Store fixes, Windows/macOS/Linux OS-specific gotchas, Runtime/WebView/Offline/CORS fixes) and a 10-point pre-deployment checklist.
+- **`v1.1.48`**: Added **Lahiri / KP (Krishnamurti) Ayanamsa** switching inside `LiveTransitTimeline.jsx` (`calcAyanamsa`, `KP = Lahiri − 0.10055°`). Implemented pure-JS **Sign Lord / Star Lord / Sub Lord** calculation (`computeKpLords` using standard 120-year Vimshottari sub-divisions) across all 12 planets and added live **KP Transit Verdict** insights (`activeKpInsight`) evaluating Star Lord and Sub Lord transit houses in pure `en`/`bn`/`hi` with zero mixed-language leaks.
+- **`v1.1.47`**: Fixed false offline popup and stale cached transit fallback in `src/context/AppContext.jsx`. Removed blind `navigator.onLine` early-returns in `compute()`, `ensureKp()`, and `ensureNumero()` so the app always attempts at least one live server fetch first and falls back to cache only inside the network `catch` block. Prevented server validation errors (`!x.success`) from falsely triggering the `No internet connection` popup. Updated the browser `offline` event listener to probe `/api/horoscope` before marking the app offline.
+- **`v1.1.46`**: Added lightweight, optional standalone mobile app packaging (**Android APK/AAB & iOS via Capacitor**) without duplicating UI code or affecting Web/Server/PWA/Electron builds. Created `capacitor.config.json`, `.env.mobile.example`, and comprehensive **`MOBILE_APP_GUIDE.md`** (architecture, one-time setup, build/release steps, and 12-item troubleshooting matrix covering `sweph`, CORS, cleartext HTTP, JDK 17/Gradle, CocoaPods, SW cache, safe areas, back button, and version sync). Updated `src/api/client.js` with optional `VITE_API_BASE_URL` (defaults to relative `/api/...` when unset) and added `mobile:sync`, `mobile:android`, and `mobile:ios` scripts in `package.json`.
 - **`v1.1.45`**: Removed the sweeping second-hand needle from `LiveTransitTimeline.jsx` (keeping the 60-second clock bezel ticks, center live clock readout, outer planets, BCE/CE Julian Day jump, and green favorability trend graph). Fixed mobile viewport overflow in the Birth Details form (`Sidebar.jsx`: `grid-cols-1 sm:grid-cols-2` for gender/date, `grid-cols-1 sm:grid-cols-3` for lat/lng/tz, `w-full min-w-0 max-w-full` inputs), `PlaceSearchField.jsx` (`min-w-0 flex-1` inside flex row), `App.jsx` (explicit `grid-cols-1` before `lg:grid-cols-[330px_minmax(0,1fr)]`, `w-full min-w-0` sidebar wrapper, `overflow-x-hidden` shell), and `LiveTransitTimeline.jsx` (`grid-cols-1` main split and `grid-cols-2 sm:grid-cols-3 md:grid-cols-4` planet grid).
 - **`v1.1.44`**: Enhanced `LiveTransitTimeline.jsx` with outer modern planets (**Uranus**, **Neptune**, **Pluto**) featuring J2000.0 geocentric orbital computation, dashed outer rings on the wheel, 12-planet grid (`grid-cols-3 sm:grid-cols-4`), retrograde detection, and pure trilingual (`en`/`bn`/`hi`) house-based meanings. Replaced epoch-timestamp math with **Astronomical Julian Day (`ymdToJd`/`jdToYmd`)** supporting deep **BCE & CE** historical/future date jumps (e.g., `3000 BCE`, `500 CE`, `1700 CE`, `2000 CE`) with instant Nakshatra, Pada, and retrograde updates. Added a 25-point interactive **Live Favorability Trend Graph** highlighting favorable periods in green (`≥60%`), mixed in amber, and challenging in rose, clickable to jump directly along the timeline. Preserved all prior fixes (`Primary` tab first, stacked `ModeTabs` UI, hidden `SubTabs` for Primary, `0.25×`–`2×` clock-synced speed).
 - **`v1.1.43`**: Fixed `ModeTabs.jsx` to always position `primary` immediately before `classic` even when legacy saved `siteSettings.modeMenu` omits `primary`, and redesigned mode tab buttons as clean equal-height 2-line stacked cards (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-5`) so labels wrap cleanly without crowding. Hid the redundant single-tab bar in `SubTabs.jsx` when `activeMode === 'primary'`. In `LiveTransitTimeline.jsx`, replaced speeds `[1, 2, 4]` with calmer `[0.25, 0.5, 0.75, 1, 2]` (removing `4×`), slowed base `daysPerSec`, added 60-second clock bezel ticks, a sweeping live second-hand needle, a center `HH:MM:SS` live clock readout, and server time sync via `/api/horoscope` with graceful local fallback.

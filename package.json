@@ -1,6 +1,6 @@
 {
   "name": "jyotish-pro",
-  "version": "1.1.45",
+  "version": "1.1.50",
   "description": "Vedic Astrology Desktop App (Electron + Vite + React)",
   "main": "main.js",
   "author": {
@@ -20,7 +20,10 @@
     "mcp": "node server/mcp.js",
     "start:web": "npm run build && node server/server.js",
     "db:migrate": "node server/db/cli.js migrate",
-    "db:seed": "node server/db/cli.js seed"
+    "db:seed": "node server/db/cli.js seed",
+    "mobile:sync": "npm run build && npx cap sync",
+    "mobile:android": "npx cap open android",
+    "mobile:ios": "npx cap open ios"
   },
   "dependencies": {
     "country-state-city": "^3.2.1",

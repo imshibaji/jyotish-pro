@@ -302,37 +302,8 @@ export function AppProvider({ children }) {
       const base = buildBaseParams(d);
       const cacheKey = makeChartCacheKey(d, lang);
       const cached = readChartCache(cacheKey);
-      const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-      setIsOnline(online);
       setParams(base);
       setProfileSnapshot(d);
-
-      if (!online) {
-        if (cached && cached.life) {
-          setLife(cached.life);
-          setPred(cached.pred || null);
-          setAsk(cached.ask || null);
-          setKp(cached.kp || null);
-          setNumero(cached.numero || null);
-          setUsingCachedData({
-            asOf: cached.asOf || cached.life?.transits?.asOf || '',
-            updatedAt: cached.updatedAt,
-          });
-          setOfflinePopup({
-            message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
-            hasCache: true,
-            asOf: cached.asOf || cached.life?.transits?.asOf || '',
-          });
-          setChartMode('natal');
-          setShowRashiExplorer(false);
-          return;
-        }
-        setOfflinePopup({
-          message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না।'),
-          hasCache: false,
-          asOf: '',
-        });
-      }
 
       setLoading(true);
       try {
@@ -341,31 +312,18 @@ export function AppProvider({ children }) {
           getJSON('prediction', base),
           postJSON('ask', { ...base, topics: 'all', status: d.status, marriageDate: d.marriageDate }),
         ]);
-        const bad = [lifeRes, predRes, askRes].find((x) => !x.success);
+        const bad = [lifeRes, predRes, askRes].find((x) => !x || !x.success);
         if (bad) {
-          if (cached && cached.life) {
-            setLife(cached.life);
-            setPred(cached.pred || null);
-            setAsk(cached.ask || null);
-            setKp(cached.kp || null);
-            setNumero(cached.numero || null);
-            setUsingCachedData({
-              asOf: cached.asOf || cached.life?.transits?.asOf || '',
-              updatedAt: cached.updatedAt,
-            });
-            setOfflinePopup({
-              message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
-              hasCache: true,
-              asOf: cached.asOf || cached.life?.transits?.asOf || '',
-            });
-            return;
-          }
-          setFormError(tr(bad.message || 'গণনা করা যায়নি।'));
-          if (bad.ambiguous || /Multiple places|একাধিক জায়গা/.test(bad.message || '')) {
+          // Server responded — connection is live, so surface the real server message instead of falsely showing Offline
+          setIsOnline(true);
+          setOfflinePopup(null);
+          setFormError(tr((bad && bad.message) || 'গণনা করা যায়নি।'));
+          if (bad && (bad.ambiguous || /Multiple places|একাধিক জায়গা/.test(bad.message || ''))) {
             setPlaceTrigger((c) => c + 1);
           }
           return;
         }
+        setIsOnline(true);
         setLife(lifeRes);
         setPred(predRes);
         setAsk(askRes);
@@ -433,6 +391,7 @@ export function AppProvider({ children }) {
         setChartMode('natal');
         setShowRashiExplorer(false);
       } catch (e) {
+        setIsOnline(false);
         if (cached && cached.life) {
           setLife(cached.life);
           setPred(cached.pred || null);
@@ -460,7 +419,17 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const handleOffline = () => {
+    const handleOffline = async () => {
+      try {
+        const probe = await fetch('/api/horoscope', { cache: 'no-store' });
+        if (probe.ok) {
+          setIsOnline(true);
+          setOfflinePopup(null);
+          return;
+        }
+      } catch {
+        // Truly unreachable
+      }
       setIsOnline(false);
       setOfflinePopup({
         message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে ফলাফল দেখা যাবে।'),
@@ -563,11 +532,7 @@ export function AppProvider({ children }) {
     const p = profileSnapshot || {};
     const cacheKey = makeChartCacheKey(p, lang);
     const cached = readChartCache(cacheKey);
-    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    if (!online && cached && cached.kp) {
-      setKp(cached.kp);
-      return cached.kp;
-    }
+    // Always try live server first; fall back to cached KP only on network error
     setKpLoading(true);
     setKpError(null);
     const promise = (async () => {
@@ -605,11 +570,7 @@ export function AppProvider({ children }) {
     const p = profileSnapshot || form;
     const cacheKey = makeChartCacheKey(p, lang);
     const cached = readChartCache(cacheKey);
-    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    if (!online && cached && cached.numero) {
-      setNumero(cached.numero);
-      return cached.numero;
-    }
+    // Always try live server first; fall back to cached Numerology only on network error
     setNumeroLoading(true);
     setNumeroError(null);
     const promise = (async () => {

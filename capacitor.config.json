@@ -1,0 +1,18 @@
+{
+  "appId": "com.shibaji.jyotish",
+  "appName": "Jyotish Pro",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "android": {
+    "backgroundColor": "#1d160b",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#1d160b",
+    "contentInset": "automatic"
+  }
+}

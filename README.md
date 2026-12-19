@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.45`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.50`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,15 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.45`)
+## 6. Version Highlights (`v1.0.83 – v1.1.50`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.50`** | Added **`error: invalid source release: 21`** (`:capacitor-android:compileDebugJavaWithJavac`) root-cause & JDK 21 fix instructions to **`MOBILE_APP_GUIDE.md`** (updated prerequisites & Section 8.1 Gradle troubleshooting matrix for Capacitor + Gradle 8.14.3). |
+| **`v1.1.49`** | Expanded **`MOBILE_APP_GUIDE.md`** with a comprehensive system-wise **Installation & Deployment Quick-Fix Playbook** covering Android Studio/Gradle (including `gradle-8.14.3-all.zip` timeout fixes), APK/AAB & Play Store errors, iOS/Xcode/CocoaPods & App Store errors, Windows/macOS/Linux host OS issues, Runtime/Networking/Offline fixes, and a 10-point pre-deployment checklist. |
+| **`v1.1.48`** | Added **Lahiri / KP (Krishnamurti) Ayanamsa** toggle to `LiveTransitTimeline.jsx` (`KP = Lahiri − 0.10055°`) with real-time **Sign Lord → Star Lord → Sub Lord** calculation (Vimshottari 120-year proportions) and live **KP Transit Verdict** predictions in pure `en`/`bn`/`hi`. |
+| **`v1.1.47`** | Fixed false `No internet connection` popup / stale cached transit fallback in `src/context/AppContext.jsx`: app now always attempts a live fetch for Kundali, Transits, KP, and Numerology before falling back to cache, verifies the browser `offline` event with a quick `/api/horoscope` probe, and surfaces real server errors instead of mislabeling them as offline. |
+| **`v1.1.46`** | Added optional standalone mobile app support (**Android APK/AAB & iOS via Capacitor**) sharing the exact same `dist/` UI with zero duplication: `capacitor.config.json`, `.env.mobile.example`, `VITE_API_BASE_URL` support in `src/api/client.js`, non-invasive `mobile:sync`/`mobile:android`/`mobile:ios` npm scripts, and complete troubleshooting guide in **`MOBILE_APP_GUIDE.md`**. |
 | **`v1.1.45`** | Removed the sweeping second-hand needle from `LiveTransitTimeline.jsx` while keeping all outer planets, BCE/CE jump, and green favorability trend graph; fixed mobile horizontal overflow across the Birth Details form (`Sidebar.jsx`), `PlaceSearchField.jsx` (`min-w-0 flex-1`), `App.jsx` (`grid-cols-1`, `overflow-x-hidden`), and `LiveTransitTimeline.jsx` planet/layout grids. |
 | **`v1.1.44`** | Upgraded `LiveTransitTimeline.jsx` with outer planets (**Uranus, Neptune, Pluto**) including orbital rings, retrograde status, and house-based trilingual astrological interpretations; switched ephemeris to **Julian Day (JD)** math with a **Historical / Future Date Jump bar (`BCE` / `CE`)** supporting years like `3000 BCE` and `1700 CE` with full Nakshatra & Pada readouts; and added a clickable **Live Favorability Trend Graph** highlighting favorable periods in green (`≥60%`) synced to the slider cursor. |
 | **`v1.1.43`** | Fixed `ModeTabs.jsx` ordering so **Primary (`প্রাথমিক`)** always appears right before Vedic Astrology even with legacy saved `modeMenu` configs; redesigned mode tabs with clean 2-line stacked responsive buttons; removed redundant single-item `Live Transit Timeline` sub-tab bar for Primary mode; updated timeline animation speeds to **`0.25×`–`2×`** (removed `4×`) with calmer motion; added 60-second clock bezel ticks, sweeping live second hand, center `HH:MM:SS` readout, and optional server time sync (`/api/horoscope`). |
