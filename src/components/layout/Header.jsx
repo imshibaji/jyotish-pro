@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getCapturedBugs } from '../../utils/bugTracker';
 import { promptPwaInstall, subscribePwaInstall } from '../../utils/pwa';
 import { DEFAULT_HEADER_MENU, mergeMenuConfig, pickSiteI18n } from '../../utils/menuConfig';
@@ -11,6 +11,22 @@ export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpen
   const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [canInstallPwa, setCanInstallPwa] = useState(false);
+  const headerBarRef = useRef(null);
+  const [headerHeight, setHeaderHeight] = useState(64);
+
+  useEffect(() => {
+    const el = headerBarRef.current;
+    if (!el) return;
+    const measure = () => setHeaderHeight(Math.ceil(el.getBoundingClientRect().height));
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   useEffect(() => subscribePwaInstall(setCanInstallPwa), []);
 
@@ -232,7 +248,12 @@ export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpen
   );
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-[#d9bd78]/75 bg-[#f8eed8]/72 shadow-sm backdrop-blur-xl dark:border-amber-700/40 dark:bg-[#1c1505]/75">
+    <>
+    <header
+      ref={headerBarRef}
+      className="no-print fixed top-0 left-0 right-0 z-40 border-b border-[#d9bd78]/80 bg-[#f8eed8]/92 shadow-sm backdrop-blur-xl dark:border-amber-700/45 dark:bg-[#1c1505]/92"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
       <div className="mx-auto flex w-full max-w-[1500px] items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         {!aiOpen && !contactOpen && (
           <button
@@ -332,11 +353,17 @@ export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpen
           id="mobile-menu-drawer"
           className="border-t border-[#d9bd78]/75 bg-[#f8eed8]/88 px-3 py-3 shadow-lg backdrop-blur-xl lg:hidden dark:border-amber-700/45 dark:bg-[#1c1505]/88"
         >
-          <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="mx-auto grid max-h-[calc(100dvh-76px)] max-w-[1500px] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
             {renderMenuItems(true)}
           </div>
         </div>
       )}
     </header>
+    <div
+      className="no-print w-full shrink-0"
+      style={{ height: `${headerHeight}px` }}
+      aria-hidden="true"
+    />
+    </>
   );
 }

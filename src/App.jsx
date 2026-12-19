@@ -583,7 +583,7 @@ function MainWorkspace() {
     printMode === 'kp' && kp ? kp.disclaimer : ask ? ask.disclaimer : '';
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <Header
         aiOpen={aiOpen}
         contactOpen={contactOpen}

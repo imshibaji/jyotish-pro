@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.63`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.64`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.63',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.64',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.63",
+  "version": "1.1.64",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.63`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.64`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -444,6 +444,7 @@ To switch to PostgreSQL or MySQL:
 - **`v1.1.61`**: Unified `.github/workflows/release.yml` into a sequential pipeline (`test` → `build` Desktop → `android-build` → `ios-build` → `release`) that automatically attaches Windows, Linux, macOS, Android (`*.apk`), and iOS Simulator (`*.zip`) files to GitHub Releases on every `main` push and `v*` tag. Switched `.github/workflows/mobile-release.yml` to manual-only (`workflow_dispatch`) to avoid parallel duplicate runs.
 - **`v1.1.62`**: Updated `.github/workflows/release.yml` and `.github/workflows/mobile-release.yml` for **partial/best-effort release publishing**: added `!cancelled()` guards so Android, iOS, and Release still run sequentially even when one Desktop OS or mobile platform fails (as long as tests pass), plus `continue-on-error: true` artifact downloads, `fail_on_unmatched_files: false`, and an automated per-platform build status summary in the Release notes.
 - **`v1.1.63`**: Converted `.github/workflows/release.yml` so **all 5 platforms** (Windows, Linux, macOS, Android, and iOS) build **in parallel** immediately after `test` (and Android/iOS build in parallel in `mobile-release.yml`), while keeping partial/best-effort GitHub Release creation containing only the platforms that succeeded.
+- **`v1.1.64`**: Locked the top navigation bar with `fixed top-0 left-0 right-0 z-40` and `env(safe-area-inset-top)` inside `src/components/layout/Header.jsx` (with a `ResizeObserver`-measured spacer so zero content hides behind the header, and scrollable mobile menu drawer). Switched `html`, `body`, and root wrapper from `overflow-x: hidden` to `overflow-x: clip` in `src/index.css` and `src/App.jsx` so scrolling works smoothly on iOS/Android WebViews and desktop.
 - **`v1.1.57`**: Fixed GitHub Actions `ios-build` failure (`cd: ios/App/build/Build/Products/Debug-iphonesimulator: No such file or directory`) in `.github/workflows/mobile-release.yml`: removed silent `| tee` pipe masking, added `set -euo pipefail`, `-destination 'generic/platform=iOS Simulator'`, explicit `CONFIGURATION_BUILD_DIR=$GITHUB_WORKSPACE/ios-out`, and dynamic `find` lookup for `App.app`.
 - **`v1.1.56`**: Fixed GitHub Actions `android-build` failure (`Warning: Failed to find package 'tools'` from `android-actions/setup-android@v3` on cmdline-tools 16.0) by removing the deprecated action and accepting licenses on the pre-installed `ubuntu-latest` Android SDK directly.
 - **`v1.1.55`**: Added `branches: [main]` trigger to `.github/workflows/mobile-release.yml` so both Android APK and iOS Simulator builds run automatically on every push to `main` (while GitHub Release asset attachment remains scoped to `v*` tags). Updated **`MOBILE_APP_GUIDE.md`** Section 12.
