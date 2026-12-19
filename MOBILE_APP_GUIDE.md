@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.50`) — Standalone Mobile App Developer Guide (Android & iOS)
+# Jyotish Pro (`v1.1.54`) — Standalone Mobile App Developer Guide (Android & iOS)
 
 This guide explains how to package **Jyotish Pro** as an installable standalone mobile app (**Android APK/AAB** and **iOS IPA/TestFlight**) using **Capacitor**, as an **additional target** alongside Web, Server, PWA, and Electron Desktop—without duplicating UI code or disturbing existing desktop/server builds.
 
@@ -135,7 +135,7 @@ npm run mobile:ios
 | 9 | **Notch / Status bar overlaps header** on iPhone/Android | Missing safe-area viewport inset handling on edge-to-edge screens. | Ensure `viewport-fit=cover` is in `index.html` and `contentInset: "automatic"` remains in `capacitor.config.json`. Add `env(safe-area-inset-top)` padding only if needed. |
 | 10 | **Hardware back button closes app immediately** on Android | Capacitor WebView does not map Android back button to browser history automatically unless configured. | Optionally install `@capacitor/app` and add a lightweight listener calling `window.history.back()` when history exists, otherwise `App.exitApp()`. |
 | 11 | **iOS CocoaPods install fails** | Outdated Ruby/Pods repo on macOS. | Run `cd ios/App && pod repo update && pod install` and retry `npx cap sync ios`. |
-| 12 | **Version mismatch** between app & Play Store / App Store | `package.json` bumped, but native build numbers weren't incremented. | Update `versionName`/`versionCode` in `android/app/build.gradle` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in Xcode to match `package.json` (`1.1.50`). |
+| 12 | **Version mismatch** between app & Play Store / App Store | `package.json` bumped, but native build numbers weren't incremented. | Update `versionName`/`versionCode` in `android/app/build.gradle` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in Xcode to match `package.json` (`1.1.54`). |
 
 ---
 
@@ -233,3 +233,67 @@ Use this section as a fast lookup whenever a build, installation, signing, or de
 8. Confirm `android:usesCleartextTraffic` is **false/removed** before Play Store upload.
 9. Back up your Android upload `.jks` keystore and passwords securely outside Git.
 10. Run a quick smoke test on a physical Android/iOS device before releasing to Play Store / TestFlight.
+
+---
+
+## 10. Custom Mobile App Icon & Splash Screen
+
+Pre-generated source assets from `build/icon.png` are ready inside `assets/`:
+- `assets/icon-only.png` (`1024×1024` RGB — main app icon)
+- `assets/icon-foreground.png` (`1024×1024` RGBA — Android adaptive foreground, 66% safe-zone padded)
+- `assets/icon-background.png` (`1024×1024` RGB — `#1d160b` dark saffron background)
+- `assets/splash.png` (`2732×2732` RGB — light parchment splash `#fbf5e6`)
+- `assets/splash-dark.png` (`2732×2732` RGB — dark `#1d160b` splash)
+
+### Generate Native Android & iOS Icons (One Command)
+After running `npx cap add android` (and/or `npx cap add ios`):
+
+```bash
+npm install -D @capacitor/assets
+npm run mobile:assets
+npm run mobile:sync
+```
+
+This automatically populates all Android `mipmap-*` adaptive icons, Play Store icons, iOS `AppIcon.appiconset`, and splash screens. To change the logo later, replace the files in `assets/` and re-run `npm run mobile:assets`.
+
+---
+
+## 11. Mobile Auto-Update via GitHub Releases (`v1.1.53+`)
+
+Unlike Electron Desktop (`electron-updater`), Android and iOS security policies do **not** allow silent background APK/IPA replacement. Instead, **Jyotish Pro `v1.1.53`** implements an **automatic GitHub Releases checker** directly inside `UpdateBanner` (`src/App.jsx`):
+
+### How It Works Automatically
+1. When the mobile app opens (`!window.desktop`), it silently queries:
+   `https://api.github.com/repos/imshibaji/jyotish-pro/releases/latest`
+2. It compares the release tag (`vX.Y.Z`) against `APP_META.version`.
+3. If a newer version is published on GitHub, the bottom-right **`UpdateBanner`** pops up automatically.
+4. Tapping **Download & Install** opens the direct **`.apk` asset URL** (if attached to the release) or the GitHub Release page so the user can install the update in one tap.
+
+### How to Publish an Auto-Update Release
+1. Bump version in `package.json`, `src/config/appMeta.js`, and Android `build.gradle`.
+2. Build signed `app-release.apk` (Android Studio → **Build → Generate Signed Bundle / APK**).
+3. Create a GitHub Release tagged `v1.1.54` (matching `package.json`) and attach **`app-release.apk`** as a release asset.
+4. Existing mobile users automatically see the update banner the next time they open the app online.
+
+> **Optional OTA UI Updates (no APK rebuild):** For pure React/CSS changes without native plugin updates, you can optionally integrate **Capgo (`@capgo/capacitor-updater`)** to push live JS bundles over the air (note: Google Play & Apple App Store guidelines allow JS/HTML/CSS OTA updates that don't fundamentally alter app behavior).
+
+---
+
+## 12. GitHub Actions Cloud Build (Android & iOS)
+
+A ready-to-use cloud build workflow is included at **`.github/workflows/mobile-release.yml`**.
+
+### What It Builds Automatically
+- **Android (`ubuntu-latest`)**: Installs Node 22 + Java 21 + Android SDK, runs `npm run build` + `npx cap sync android` + `npm run mobile:assets`, builds `app-debug.apk`, uploads it as an Actions Artifact, and **attaches it automatically to the GitHub Release** on every `v*` tag push (so the `v1.1.53` mobile auto-update banner picks it up immediately!).
+- **iOS (`macos-latest`)**: Installs Node 22 + Capacitor iOS, syncs `dist/` and `assets/`, builds an **unsigned** `App.app` Simulator bundle (`CODE_SIGNING_ALLOWED=NO`), and uploads `jyotish-pro-ios-simulator.zip` as an artifact. *(Physical iPhone / TestFlight / App Store `.ipa` requires your Apple Developer signing certificates & provisioning profile configured as GitHub Secrets.)*
+
+### How to Trigger
+1. **Manual Run:** Go to **GitHub → Actions → Build Mobile Apps (Android & iOS) → Run workflow** (optionally enter your hosted HTTPS `api_base_url`).
+2. **Automatic Release on Tag Push:**
+   ```bash
+   git tag v1.1.54
+   git push origin v1.1.54
+   ```
+3. **Optional GitHub Repository Secret:**
+   - Go to **Settings → Secrets and variables → Actions → New repository secret**
+   - Name: `VITE_API_BASE_URL` → Value: `https://your-live-jyotish-server.com`

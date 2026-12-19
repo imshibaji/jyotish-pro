@@ -87,3 +87,17 @@
 .print-all aside { display: none !important; }
 .print-all #layout { display: block !important; }
 @media print { .no-print { display: none !important; } }
+
+/* Seamless mobile status bar & navigation bar safe-area blending */
+html, body {
+  background-color: #fbf5e6;
+}
+html.dark, html.dark body {
+  background-color: #1d160b;
+}
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}

@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.50`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.54`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,14 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.50`)
+## 6. Version Highlights (`v1.0.83 – v1.1.54`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.54`** | Added **GitHub Actions cloud mobile build workflow** (`.github/workflows/mobile-release.yml`) to build **Android APK** (`ubuntu-latest`, auto-attached to GitHub Releases on `v*` tags) and **iOS Simulator bundle** (`macos-latest`, unsigned) automatically, plus Section 12 in **`MOBILE_APP_GUIDE.md`**. |
+| **`v1.1.53`** | Added **automatic GitHub Releases update checker** for Mobile (Capacitor) & Web inside `UpdateBanner` (`src/App.jsx`): automatically compares the latest GitHub Release tag against `APP_META.version` and offers one-tap direct `.apk` download without affecting Electron's `electron-updater`. Documented release workflow & OTA options in **`MOBILE_APP_GUIDE.md`** (Section 11). |
+| **`v1.1.52`** | Blended mobile status bar & navigation bar seamlessly with active Light/Dark theme (`#fbf5e6` / `#1d160b`): added `viewport-fit=cover`, dynamic `<meta name="theme-color">` syncing in `index.html` & `ThemeContext.jsx`, `env(safe-area-inset-*)` padding in `src/index.css`, and Capacitor `StatusBar` plugin config in `capacitor.config.json`. |
+| **`v1.1.51`** | Generated custom Capacitor mobile app icon & splash screen assets in `assets/` (`icon-only.png`, adaptive `icon-foreground.png`/`icon-background.png`, `splash.png`, `splash-dark.png`) from `build/icon.png`; added `mobile:assets` script in `package.json` and Section 10 in **`MOBILE_APP_GUIDE.md`**. |
 | **`v1.1.50`** | Added **`error: invalid source release: 21`** (`:capacitor-android:compileDebugJavaWithJavac`) root-cause & JDK 21 fix instructions to **`MOBILE_APP_GUIDE.md`** (updated prerequisites & Section 8.1 Gradle troubleshooting matrix for Capacitor + Gradle 8.14.3). |
 | **`v1.1.49`** | Expanded **`MOBILE_APP_GUIDE.md`** with a comprehensive system-wise **Installation & Deployment Quick-Fix Playbook** covering Android Studio/Gradle (including `gradle-8.14.3-all.zip` timeout fixes), APK/AAB & Play Store errors, iOS/Xcode/CocoaPods & App Store errors, Windows/macOS/Linux host OS issues, Runtime/Networking/Offline fixes, and a 10-point pre-deployment checklist. |
 | **`v1.1.48`** | Added **Lahiri / KP (Krishnamurti) Ayanamsa** toggle to `LiveTransitTimeline.jsx` (`KP = Lahiri − 0.10055°`) with real-time **Sign Lord → Star Lord → Sub Lord** calculation (Vimshottari 120-year proportions) and live **KP Transit Verdict** predictions in pure `en`/`bn`/`hi`. |

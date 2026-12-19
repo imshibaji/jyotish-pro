@@ -256,7 +256,39 @@ function UpdateBanner() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.desktop) return;
+    if (typeof window === 'undefined') return;
+    if (!window.desktop) {
+      // Mobile (Capacitor) / Web: auto-check latest GitHub Release against APP_META.version
+      const isNewer = (latest, current) => {
+        const a = String(latest || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+        const b = String(current || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+          if ((a[i] || 0) > (b[i] || 0)) return true;
+          if ((a[i] || 0) < (b[i] || 0)) return false;
+        }
+        return false;
+      };
+      const repoPath = (APP_META.githubRepoUrl || '').replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+      if (!repoPath) return;
+      let cancelled = false;
+      fetch(`https://api.github.com/repos/${repoPath}/releases/latest`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((rel) => {
+          if (cancelled || !rel || !rel.tag_name) return;
+          const latestVer = String(rel.tag_name).replace(/^v/i, '');
+          if (!isNewer(latestVer, APP_META.version)) return;
+          const assets = Array.isArray(rel.assets) ? rel.assets : [];
+          const apkAsset = assets.find((a) => a && /\.apk$/i.test(a.name || ''));
+          setDismissed(false);
+          setUpd({
+            status: 'fallback-available',
+            version: latestVer,
+            releaseUrl: (apkAsset && apkAsset.browser_download_url) || rel.html_url || `${APP_META.githubRepoUrl}/releases/latest`,
+          });
+        })
+        .catch(() => {});
+      return () => { cancelled = true; };
+    }
     const handleData = (data) => {
       if (!data) return;
       if (['available', 'progress', 'downloaded', 'fallback-available'].includes(data.status)) {
@@ -373,6 +405,7 @@ function UpdateBanner() {
             onClick={() => {
               const url = upd.releaseUrl || `${APP_META.githubRepoUrl}/releases/latest`;
               if (window.desktop?.openExternal) window.desktop.openExternal(url);
+              else window.open(url, '_blank', 'noopener,noreferrer');
             }}
             className="btn-primary w-full py-1.5 text-xs"
           >

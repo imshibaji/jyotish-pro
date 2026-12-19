@@ -12,7 +12,13 @@ export function ThemeProvider({ children }) {
   });
 
   useEffect(() => {
+    const bgHex = dark ? '#1d160b' : '#fbf5e6';
     document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.style.backgroundColor = bgHex;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      m.removeAttribute('media');
+      m.setAttribute('content', bgHex);
+    });
     try {
       localStorage.setItem('jyotish.theme', dark ? 'dark' : 'light');
     } catch {

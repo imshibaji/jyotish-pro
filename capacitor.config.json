@@ -14,5 +14,12 @@
   "ios": {
     "backgroundColor": "#1d160b",
     "contentInset": "automatic"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#1d160b",
+      "style": "DARK"
+    }
   }
 }
