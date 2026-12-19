@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Jyotish Pro</string>
+    <string name="title_activity_main">Jyotish Pro</string>
+    <string name="package_name">com.shibaji.jyotish</string>
+    <string name="custom_url_scheme">com.shibaji.jyotish</string>
+</resources>
