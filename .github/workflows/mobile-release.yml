@@ -68,9 +68,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios-build:
-    name: 2. iOS Build (macOS Runner)
-    needs: android-build
-    if: ${{ !cancelled() }}
+    name: 1. iOS Build (macOS Runner)
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -163,7 +161,7 @@ jobs:
           path: jyotish-pro-ios-simulator.zip
 
   mobile-release:
-    name: 3. Publish Mobile Release (Available Builds)
+    name: 2. Publish Mobile Release (Successful Builds Only)
     needs: [android-build, ios-build]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest

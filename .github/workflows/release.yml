@@ -119,9 +119,8 @@ jobs:
           if-no-files-found: error
 
   android-build:
-    name: 3. Mobile Build (Android APK)
-    needs: [test, build]
-    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    name: 2. Mobile Build (Android APK)
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -176,9 +175,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios-build:
-    name: 4. Mobile Build (iOS Simulator)
-    needs: [test, android-build]
-    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    name: 2. Mobile Build (iOS Simulator)
+    needs: test
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -271,7 +269,7 @@ jobs:
           path: jyotish-pro-ios-simulator.zip
 
   release:
-    name: 5. Publish Downloadable Release (Available Builds)
+    name: 3. Publish Downloadable Release (Successful Builds Only)
     needs: [test, build, android-build, ios-build]
     runs-on: ubuntu-latest
     if: ${{ !cancelled() && needs.test.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
