@@ -19,6 +19,7 @@ window.LOCALES.bn = {
         calculate: 'গণনা করুন',
         savedCharts: 'সংরক্ষিত কুণ্ডলী',
         save: 'সংরক্ষণ',
+        modePrimary: 'প্রাথমিক',
         modeClassic: 'বৈদিক অ্যাস্ট্রোলজি',
         modeKp: 'KP অ্যাস্ট্রোলজি',
         modeNumero: 'সংখ্যাতত্ত্ব',
@@ -26,6 +27,7 @@ window.LOCALES.bn = {
         emptyTitle: 'আপনার কুণ্ডলী তৈরি করুন',
         loading: 'কুণ্ডলী, দশা ও গোচর গণনা চলছে…',
         tabs: {
+          'primary-timeline': 'লাইভ গোচর টাইমলাইন',
           chart: 'কুণ্ডলী', varga: 'বর্গ কুণ্ডলী', 'vedic-extra': 'চন্দ্র, চলিত ও পঞ্জিকা',
           ashtakavarga: 'অষ্টবর্গ, শডবল ও মৈত্রী', houses: '১২ ভাব', planets: 'গ্রহ ও যোগ',
           dasha: 'দশা', transit: 'গোচর', predict: 'সম্পূর্ণ ভবিষ্যৎফল', ask: 'প্রশ্ন করুন',

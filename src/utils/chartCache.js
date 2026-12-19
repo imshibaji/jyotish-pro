@@ -6,7 +6,7 @@ function normTime(t) {
   return t.length === 5 ? `${t}:00` : t;
 }
 
-export function makeChartCacheKey(d = {}, lang = 'bn') {
+export function makeChartCacheKey(d = {}, lang = 'en') {
   const date = (d.date || '').trim();
   const time = normTime((d.time || '').trim());
   const lat = d.lat != null ? String(d.lat).trim() : '';
@@ -15,7 +15,7 @@ export function makeChartCacheKey(d = {}, lang = 'bn') {
   const locPart = lat && lng ? `${lat},${lng}` : place;
   const status = (d.status || '').trim().toLowerCase();
   const marriageDate = (d.marriageDate || '').trim();
-  return [date, time, locPart, status, marriageDate, lang || 'bn'].join('|');
+  return [date, time, locPart, status, marriageDate, lang || 'en'].join('|');
 }
 
 function loadStore() {

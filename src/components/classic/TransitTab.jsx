@@ -66,9 +66,9 @@ export default function TransitTab() {
           {tr('শুভ গ্রহ')} {P.favorableCount}
         </p>
         <BulletList items={P.alerts} />
-        <details className="mt-3 rounded-lg border border-stone-200 p-2 dark:border-slate-700">
-          <summary className="cursor-pointer text-xs font-semibold">{tr('প্রতিটি গ্রহের গোচর-ফল')}</summary>
-          <div className="mt-2 space-y-2">
+        <div className="mt-3 rounded-lg border border-stone-200 p-2.5 dark:border-slate-700">
+          <h4 className="mb-2 text-xs font-semibold">{tr('প্রতিটি গ্রহের গোচর-ফল')}</h4>
+          <div className="space-y-2">
             {P.details.map((d) => (
               <div key={d.planet} className="text-sm">
                 <b>{bn(d.planet)}</b>{' '}
@@ -78,7 +78,7 @@ export default function TransitTab() {
               </div>
             ))}
           </div>
-        </details>
+        </div>
       </div>
 
       <div className="card">

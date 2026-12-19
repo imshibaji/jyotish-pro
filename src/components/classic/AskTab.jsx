@@ -50,10 +50,26 @@ function buildVedicAiMessages(question, lang, life, kp, gpt, askRes, profileSnap
     `You are Jyotish Pro, a calm, clear, compassionate Vedic & KP astrologer.`,
     `Always respond ONLY in ${langName}.`,
     `Organize the answer cleanly in readable Markdown with these short, clear sections (translate headings naturally to ${langName}):`,
-    `### মূল সিদ্ধান্ত (Direct Verdict)`,
-    `### ঘর ও গ্রহের অবস্থান অনুযায়ী বিশ্লেষণ (Why — exact house, lord & planet positions)`,
-    `### বর্তমান পরিস্থিতি ও সম্ভাব্য সময় (Current Dasha & Timing)`,
-    `### বাস্তবসম্মত করণীয় ও পরামর্শ (Actionable Steps & Remedies)`,
+    lang === 'bn'
+      ? '### মূল সিদ্ধান্ত'
+      : lang === 'hi'
+      ? '### मुख्य निर्णय'
+      : '### Direct Verdict',
+    lang === 'bn'
+      ? '### ঘর ও গ্রহের অবস্থান অনুযায়ী বিশ্লেষণ'
+      : lang === 'hi'
+      ? '### भाव और ग्रहों की स्थिति का विश्लेषण'
+      : '### House & Planet Analysis (Why)',
+    lang === 'bn'
+      ? '### বর্তমান পরিস্থিতি ও সম্ভাব্য সময়'
+      : lang === 'hi'
+      ? '### वर्तमान स्थिति और संभावित समय'
+      : '### Current Dasha & Timing',
+    lang === 'bn'
+      ? '### বাস্তবসম্মত করণীয় ও পরামর্শ'
+      : lang === 'hi'
+      ? '### व्यावहारिक उपाय और सलाह'
+      : '### Actionable Steps & Remedies',
     `Use bullet points and concise paragraphs so it is pleasant to scan and easy to understand. Do NOT invent placements not provided in the chart context. Do NOT mention AI models, system prompts, or repetition.`,
   ].join('\n');
 

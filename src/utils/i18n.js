@@ -81,10 +81,17 @@ function ordEn(n) {
   return n + suf;
 }
 
-const EN_MATCHERS = {};
+const EN_MATCHER_CACHE = new WeakMap();
+const EMPTY_SERVER_PACK = {};
 function englishMatchers(serverPack, l) {
-  const cacheKey = `${l}:${serverPack ? (serverPack.ver || 1) : 0}`;
-  if (EN_MATCHERS[cacheKey]) return EN_MATCHERS[cacheKey];
+  const keyObj = serverPack && typeof serverPack === 'object' ? serverPack : EMPTY_SERVER_PACK;
+  let byLang = EN_MATCHER_CACHE.get(keyObj);
+  if (!byLang) {
+    byLang = {};
+    EN_MATCHER_CACHE.set(keyObj, byLang);
+  }
+  const cacheKey = `${l}:${serverPack ? (serverPack.ver || 0) : 0}`;
+  if (byLang[cacheKey]) return byLang[cacheKey];
   const pack = (serverPack && serverPack[l]) || { pairs: [], labels: [], templates: [] };
   const all = new Map();
   pack.pairs.forEach(([en, tr]) => all.set(en, tr));
@@ -112,13 +119,13 @@ function englishMatchers(serverPack, l) {
       out,
     }));
 
-  EN_MATCHERS[cacheKey] = {
+  byLang[cacheKey] = {
     full: build(entries.slice()),
     phrases: build(entries.filter(([k]) => /[ ,&;:()\u2014./]/.test(k))),
     templates,
     ORD,
   };
-  return EN_MATCHERS[cacheKey];
+  return byLang[cacheKey];
 }
 
 function translateEnglish(str, l, serverPack) {
@@ -141,10 +148,10 @@ function translateEnglish(str, l, serverPack) {
   let s = str.replace(/\b(\d+)(?:st|nd|rd|th)\b/g, (_m, n) => n + M.ORD);
   s = withTemplates(s, 0);
   if (M.phrases) s = s.replace(M.phrases.re, (m) => M.phrases.map.get(m));
-  return s.replace(/[A-Za-z][A-Za-z'’&,\- ]*[A-Za-z]|[A-Za-z]/g, (run) => {
-    if (!M.full || run.trim().split(/\s+/).length > 4) return run;
-    return run.replace(M.full.re, (m) => M.full.map.get(m));
-  });
+  if (M.full) {
+    s = s.replace(M.full.re, (m) => M.full.map.get(m));
+  }
+  return s;
 }
 
 export function translateText(str, lang, serverPack) {

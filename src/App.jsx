@@ -13,6 +13,7 @@ import PrintHeader from './components/layout/PrintHeader';
 import ModeTabs from './components/layout/ModeTabs';
 import SubTabs from './components/layout/SubTabs';
 import RashiTransitExplorer from './components/common/RashiTransitExplorer';
+import LiveTransitTimeline from './components/primary/LiveTransitTimeline';
 import BugReportModal from './components/modals/BugReportModal';
 import UpdateCheckModal from './components/modals/UpdateCheckModal';
 import AdminLoginModal, { ADMIN_TOKEN_KEY } from './components/modals/AdminLoginModal';
@@ -49,6 +50,7 @@ import NumeroMatchTab from './components/numerology/NumeroMatchTab';
 import MatchMainTab from './components/matchmaking/MatchMainTab';
 
 const PANEL_COMPONENTS = {
+  'primary-timeline': LiveTransitTimeline,
   chart: ChartTab,
   varga: VargaTab,
   'vedic-extra': VedicExtraTab,
@@ -548,7 +550,7 @@ function MainWorkspace() {
     printMode === 'kp' && kp ? kp.disclaimer : ask ? ask.disclaimer : '';
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-hidden">
       <Header
         aiOpen={aiOpen}
         contactOpen={contactOpen}
@@ -615,10 +617,10 @@ function MainWorkspace() {
         <div
           id="layout"
           className={`mx-auto grid w-full max-w-[1500px] flex-1 gap-3 p-2.5 sm:gap-4 sm:p-4 ${
-            sidebarOpen ? 'lg:grid-cols-[330px_minmax(0,1fr)]' : 'grid-cols-1'
+            sidebarOpen ? 'grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)]' : 'grid-cols-1'
           }`}
         >
-          <div className={sidebarOpen ? '' : 'hidden'}>
+          <div className={sidebarOpen ? 'w-full min-w-0 max-w-full' : 'hidden'}>
             <Sidebar />
           </div>
 
@@ -657,6 +659,7 @@ function MainWorkspace() {
                     )}
                   </section>
                 )}
+                <LiveTransitTimeline />
                 <RashiTransitExplorer />
               </div>
             )}

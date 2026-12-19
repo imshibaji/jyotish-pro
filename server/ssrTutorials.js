@@ -12,12 +12,12 @@ function escHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function pickText(obj, lang = 'bn') {
+function pickText(obj, lang = 'en') {
   if (!obj || typeof obj !== 'object') return String(obj || '');
   return obj[lang] || obj.en || obj.bn || obj.hi || '';
 }
 
-function renderSsrHtml({ baseHtml, modules, activeLesson, lang = 'bn', origin = '', reqPath = '/tutorials' }) {
+function renderSsrHtml({ baseHtml, modules, activeLesson, lang = 'en', origin = '', reqPath = '/tutorials' }) {
   const titleText = activeLesson
     ? `${pickText(activeLesson.title, lang)} — Jyotish Pro`
     : lang === 'bn'
@@ -131,10 +131,10 @@ function loadBaseHtml(staticDir) {
     .replace(/(href|src)="\.\//g, '$1="/');
 }
 
-function renderPageSsrHtml({ origin, baseHtml, page, allPages = [], lang = 'bn' }) {
+function renderPageSsrHtml({ origin, baseHtml, page, allPages = [], lang = 'en' }) {
   if (!page) return baseHtml;
-  const l = lang === 'hi' || lang === 'en' ? lang : 'bn';
-  const loc = (page.i18n && (page.i18n[l] || page.i18n.bn || page.i18n.en)) || {};
+  const l = lang === 'bn' || lang === 'hi' ? lang : 'en';
+  const loc = (page.i18n && (page.i18n[l] || page.i18n.en || page.i18n.bn)) || {};
   const title = loc.seoTitle || loc.heading || 'Jyotish Pro';
   const desc = loc.metaDesc || loc.body || '';
   const canonicalUrl = `${origin}${page.routePath || '/'}`;

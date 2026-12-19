@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.39`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.45`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.39',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.45',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.39",
+  "version": "1.1.45",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.39`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.45`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -438,6 +438,12 @@ To switch to PostgreSQL or MySQL:
 
 ### 12.5 Complete SPA URL Routing & CI/Auth Fixes (`v1.1.30 – v1.1.33`)
 - **`v1.1.30`**: Added full `ROUTE_MAP` (24 frontend routes) and `ADMIN_ROUTE_MAP` (12 admin routes) in `src/utils/routes.js` with `pushState`/`popstate` sync in `AdminDashboard.jsx`.
+- **`v1.1.45`**: Removed the sweeping second-hand needle from `LiveTransitTimeline.jsx` (keeping the 60-second clock bezel ticks, center live clock readout, outer planets, BCE/CE Julian Day jump, and green favorability trend graph). Fixed mobile viewport overflow in the Birth Details form (`Sidebar.jsx`: `grid-cols-1 sm:grid-cols-2` for gender/date, `grid-cols-1 sm:grid-cols-3` for lat/lng/tz, `w-full min-w-0 max-w-full` inputs), `PlaceSearchField.jsx` (`min-w-0 flex-1` inside flex row), `App.jsx` (explicit `grid-cols-1` before `lg:grid-cols-[330px_minmax(0,1fr)]`, `w-full min-w-0` sidebar wrapper, `overflow-x-hidden` shell), and `LiveTransitTimeline.jsx` (`grid-cols-1` main split and `grid-cols-2 sm:grid-cols-3 md:grid-cols-4` planet grid).
+- **`v1.1.44`**: Enhanced `LiveTransitTimeline.jsx` with outer modern planets (**Uranus**, **Neptune**, **Pluto**) featuring J2000.0 geocentric orbital computation, dashed outer rings on the wheel, 12-planet grid (`grid-cols-3 sm:grid-cols-4`), retrograde detection, and pure trilingual (`en`/`bn`/`hi`) house-based meanings. Replaced epoch-timestamp math with **Astronomical Julian Day (`ymdToJd`/`jdToYmd`)** supporting deep **BCE & CE** historical/future date jumps (e.g., `3000 BCE`, `500 CE`, `1700 CE`, `2000 CE`) with instant Nakshatra, Pada, and retrograde updates. Added a 25-point interactive **Live Favorability Trend Graph** highlighting favorable periods in green (`≥60%`), mixed in amber, and challenging in rose, clickable to jump directly along the timeline. Preserved all prior fixes (`Primary` tab first, stacked `ModeTabs` UI, hidden `SubTabs` for Primary, `0.25×`–`2×` clock-synced speed).
+- **`v1.1.43`**: Fixed `ModeTabs.jsx` to always position `primary` immediately before `classic` even when legacy saved `siteSettings.modeMenu` omits `primary`, and redesigned mode tab buttons as clean equal-height 2-line stacked cards (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-5`) so labels wrap cleanly without crowding. Hid the redundant single-tab bar in `SubTabs.jsx` when `activeMode === 'primary'`. In `LiveTransitTimeline.jsx`, replaced speeds `[1, 2, 4]` with calmer `[0.25, 0.5, 0.75, 1, 2]` (removing `4×`), slowed base `daysPerSec`, added 60-second clock bezel ticks, a sweeping live second-hand needle, a center `HH:MM:SS` live clock readout, and server time sync via `/api/horoscope` with graceful local fallback.
+- **`v1.1.42`**: Added the new **Primary** (`প্রাথমিক` / `प्राथमिक`) mode tab right before Vedic Astrology (`classic`) in `menuConfig.js`, `ModeTabs.jsx` (5-column responsive grid), `constants.js`, `routes.js` (`/primary`), `AppContext.jsx`, and all three locale files (`en.js`, `bn.js`, `hi.js`). Created `src/components/primary/LiveTransitTimeline.jsx` with a pure-JS Lahiri sidereal orbital ephemeris, smooth animated SVG zodiac wheel, interactive timeline slider (`±30 Days`, `±1 Year`, `±5 Years`, `±12 Years`), Play/Pause auto-animation (`1×`/`2×`/`4×`), live favorability meter, Sade Sati / Dhaiya / Jupiter / Saturn highlights, and clickable 9-planet detail panel. Rendered prominently on the initial landing screen (`!life`) with a selectable Rashi filter, and anchored to the native's natal Moon/Lagna with natal planet ghost markers when a birth chart is loaded. Verified pure EN/BN/HI localization with zero mixed-language leaks.
+- **`v1.1.41`**: Removed the collapsible `<details>`/`<summary>` UI in Vedic `TransitTab.jsx` so per-planet transit results remain expanded and directly visible; fixed mixed-language chart hover popovers (`NorthChart.jsx` `Good দিক` / `अच्छा দিক` → explicit `en`/`hi`/`bn` labels without double-translating; `NumeroMainTab.jsx` `NUM_QUICK_INFO` converted to explicit `{ en, bn, hi }` objects eliminating all 18 leaks); and added 28 missing `tr()` translations across `AiAnswerCard`, `AiChatView`, `AskTab`, `KpPredictTab`, `NorthChart`, `UserAuthModal`, and `NumeroMainTab` into `src/locales/en.js` and `src/locales/hi.js` (verified 0 Bengali leaks in EN and HI modes).
+- **`v1.1.40`**: Fixed end-to-end multi-language (`en` base, `bn`, `hi`) switching across frontend and backend: removed the 4-word translation cutoff and switched `englishMatchers` to `WeakMap` caching in `src/utils/i18n.js`; updated `document.title` and `apple-mobile-web-app-title` directly in `I18nContext.jsx` and `index.html`; standardized remaining `bn` defaults to `en` in `chartCache.js`, `ageTimeline.js`, `AppContext.jsx`, `server/server.js` (`handleAstroGpt`, `handlePageSsr`), and `server/ssrTutorials.js`; fixed 25 corrupted single-word Bengali mappings (`illness`, `business`, `government`, `wedding`, `spouse`, `foreign`, `exam`, `degree`, `land`, etc.) in `server/locales/bn.js`; and localized hardcoded strings/prompt headings in `NorthChart.jsx`, `AskTab.jsx`, `KpPredictTab.jsx`, `NumeroMainTab.jsx`, and `Sidebar.jsx`.
 - **`v1.1.39`**: Added shared `src/utils/ageTimeline.js` (`parseBirthDate`, `computeAgeInfo`, `buildAgeWisePhases`, `buildAgePromptContext`, `buildAgeTimelineHtml`) wired into `AiChatView.jsx`, `AskTab.jsx`, `KpPredictTab.jsx`, and `PdfBookMaker.jsx` so every future prediction anchors strictly to exact DOB-calculated age and renders an age-wise Past/Present/Future roadmap inside PDF books.
 - **`v1.1.38`**: Optimized `src/utils/aiScriptGate.js` & `src/utils/aiProviders.js` with compact `[LANG:bn/hi]` system directives, zero-token local glossary replacements (`LOCAL_GLOSSARY_BN`/`LOCAL_GLOSSARY_HI`), paragraph-level selective rewriting (`extractImpureParagraphs` / `buildSelectiveRewriteMessages` / `mergeRewrittenParagraphs`), calibrated `0.88` threshold, and optional `rewriteModel`/`rewriteProvider` routing.
 - **`v1.1.37`**: Added app-wide `src/utils/aiScriptGate.js` (`detectTargetLang`, `injectStrictScriptDirective`, `stripThinkingAndLeakage`, `evaluateScriptPurity`, `buildRewriteMessages`) wired into `sendAiChatRequest` in `src/utils/aiProviders.js` to enforce strict Bengali/Hindi script purity with automatic single-pass Editor Rewriting across Astro-GPT Chat, Vedic AskTab, KP PredictTab, and PDF Book Maker.

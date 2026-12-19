@@ -76,10 +76,26 @@ function buildKpAiMessages(question, lang, kp, topicKeys, life, profileSnapshot)
     `You are Jyotish Pro, a calm, clear KP (Krishnamurti Paddhati) astrologer.`,
     `Always respond ONLY in ${langName}.`,
     `Organize the answer cleanly in readable Markdown with these short sections (translate headings naturally to ${langName}):`,
-    `### মূল KP সিদ্ধান্ত (Clear Verdict)`,
-    `### কাস্প সাব-লর্ড ও ঘরের অবস্থান বিশ্লেষণ (Why — Cusp Sub-Lord, Star Lord & Houses)`,
-    `### সম্ভাব্য সময় ও বর্তমান পরিস্থিতি (Dasha Windows & Timing)`,
-    `### বাস্তবসম্মত পরামর্শ (Practical Guidance)`,
+    lang === 'bn'
+      ? '### মূল KP সিদ্ধান্ত'
+      : lang === 'hi'
+      ? '### मुख्य KP निर्णय'
+      : '### Clear KP Verdict',
+    lang === 'bn'
+      ? '### কাস্প সাব-লর্ড ও ঘরের অবস্থান বিশ্লেষণ'
+      : lang === 'hi'
+      ? '### कस्प सब-लॉर्ड और भाव विश्लेषण'
+      : '### Cusp Sub-Lord, Star Lord & House Analysis',
+    lang === 'bn'
+      ? '### সম্ভাব্য সময় ও বর্তমান পরিস্থিতি'
+      : lang === 'hi'
+      ? '### संभावित समय और वर्तमान स्थिति'
+      : '### Dasha Windows & Timing',
+    lang === 'bn'
+      ? '### বাস্তবসম্মত পরামর্শ'
+      : lang === 'hi'
+      ? '### व्यावहारिक मार्गदर्शन'
+      : '### Practical Guidance',
     `Keep it warm, structured, and easy to read. Do NOT invent placements not provided below.`,
   ].join('\n');
 

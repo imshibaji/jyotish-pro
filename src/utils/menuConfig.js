@@ -10,6 +10,7 @@ export const DEFAULT_HEADER_MENU = [
 ];
 
 export const DEFAULT_MODE_MENU = [
+  { id: 'primary', labelBn: 'প্রাথমিক', labelEn: 'Primary', labelHi: 'प्राथमिक', visible: true },
   { id: 'classic', labelBn: 'বৈদিক জ্যোতিষ (পরাশরী)', labelEn: 'Vedic Astrology (Parashari)', labelHi: 'वैदिक ज्योतिष (पाराशरी)', visible: true },
   { id: 'kp', labelBn: 'KP জ্যোতিষ (কৃষ্ণমূর্তি)', labelEn: 'KP System (Krishnamurti)', labelHi: 'KP पद्धति (कृष्णमूर्ति)', visible: true },
   { id: 'numero', labelBn: 'সংখ্যাতত্ত্ব (নিউমেরোলজি)', labelEn: 'Numerology', labelHi: 'अंकज्योतिष', visible: true },

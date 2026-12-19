@@ -17,15 +17,51 @@ export function NumeroGate({ children }) {
 }
 
 const NUM_QUICK_INFO = {
-  1: { planet: 'সূর্য (Sun)', good: 'নেতৃত্ব, আত্মবিশ্বাস ও কর্মক্ষেত্রে অগ্রগতি।', bad: 'অনুপস্থিত বা অতিরিক্ত হলে অহং বা আত্মসন্দেহ।' },
-  2: { planet: 'চন্দ্র (Moon)', good: 'সংবেদনশীলতা, অন্তর্দৃষ্টি ও সম্পর্ক মাধুর্য।', bad: 'অভাবে মানসিক অস্থিরতা বা সিদ্ধান্তহীনতা।' },
-  3: { planet: 'বৃহস্পতি (Jupiter)', good: 'জ্ঞান, সৃজনশীলতা, পরিবার ও শিক্ষা যোগ।', bad: 'অভাবে পরিকল্পনায় ঘাটতি বা মনোযোগ কম।' },
-  4: { planet: 'রাহু (Rahu)', good: 'শৃঙ্খলা, বাস্তববুদ্ধি ও সংগঠিত কর্মদক্ষতা।', bad: 'অভাবে কাজে বিশৃঙ্খলা বা ধৈর্যের অভাব।' },
-  5: { planet: 'বুধ (Mercury)', good: 'ভারসাম্য, ব্যবসা, যোগাযোগ ও দ্রুত মানিয়ে নেওয়া।', bad: 'অভাবে স্থিতিশীলতা ও আত্মপ্রকাশে বাধা।' },
-  6: { planet: 'শুক্র (Venus)', good: 'পরিবার, বিলাস-সুখ, কলা ও সহায়ক নেটওয়ার্ক।', bad: 'অভাবে ঘরোয়া সুখ বা অর্থ সঞ্চয়ে চাপ।' },
-  7: { planet: 'কেতু (Ketu)', good: 'গবেষণা, বিশ্লেষণ, আধ্যাত্মিকতা ও সূক্ষ্ম দৃষ্টি।', bad: 'অভাবে গভীর বিশ্লেষণে অনীহা বা একাকীত্ব।' },
-  8: { planet: 'শনি (Saturn)', good: 'ধন-সম্পদ, বিচারবুদ্ধি, অধ্যবসায় ও স্থায়িত্ব।', bad: 'অভাবে আর্থিক শৃঙ্খলা ও ধৈর্যে ঘাটতি।' },
-  9: { planet: 'মঙ্গল (Mars)', good: 'উদ্যম, মানবতা, সাহস ও লক্ষ্য পূরণের শক্তি।', bad: 'অভাবে উদ্যম কমে যাওয়া বা কাজ শেষ করতে দেরি।' },
+  1: {
+    planet: { en: 'Sun (Surya)', bn: 'সূর্য (Sun)', hi: 'सूर्य (Sun)' },
+    good: { en: 'Leadership, self-confidence, and career progress.', bn: 'নেতৃত্ব, আত্মবিশ্বাস ও কর্মক্ষেত্রে অগ্রগতি।', hi: 'नेतृत्व, आत्मविश्वास और करियर में प्रगति।' },
+    bad: { en: 'If missing or excessive, may cause ego clashes or self-doubt.', bn: 'অনুপস্থিত বা অতিরিক্ত হলে অহং বা আত্মসন্দেহ।', hi: 'अनुपस्थित या अधिक होने पर अहं या आत्मसंदेह।' },
+  },
+  2: {
+    planet: { en: 'Moon (Chandra)', bn: 'চন্দ্র (Moon)', hi: 'चंद्र (Moon)' },
+    good: { en: 'Sensitivity, intuition, and warm relationships.', bn: 'সংবেদনশীলতা, অন্তর্দৃষ্টি ও সম্পর্ক মাধুর্য।', hi: 'संवेदनशीलता, अंतर्ज्ञान और मधुर संबंध।' },
+    bad: { en: 'When missing, emotional restlessness or indecision.', bn: 'অভাবে মানসিক অস্থিরতা বা সিদ্ধান্তহীনতা।', hi: 'अभाव में मानसिक अस्थिरता या अनिर्णय।' },
+  },
+  3: {
+    planet: { en: 'Jupiter (Guru)', bn: 'বৃহস্পতি (Jupiter)', hi: 'बृहस्पति (Jupiter)' },
+    good: { en: 'Wisdom, creativity, family harmony, and learning.', bn: 'জ্ঞান, সৃজনশীলতা, পরিবার ও শিক্ষা যোগ।', hi: 'ज्ञान, रचनात्मकता, परिवार और शिक्षा योग।' },
+    bad: { en: 'When missing, weak planning or scattered focus.', bn: 'অভাবে পরিকল্পনায় ঘাটতি বা মনোযোগ কম।', hi: 'अभाव में योजना की कमी या एकाग्रता में गिरावट।' },
+  },
+  4: {
+    planet: { en: 'Rahu', bn: 'রাহু (Rahu)', hi: 'राहु (Rahu)' },
+    good: { en: 'Discipline, practicality, and organized execution.', bn: 'শৃঙ্খলা, বাস্তববুদ্ধি ও সংগঠিত কর্মদক্ষতা।', hi: 'अनुशासन, व्यावहारिकता और संगठित कार्यक्षमता।' },
+    bad: { en: 'When missing, disorder in work or lack of patience.', bn: 'অভাবে কাজে বিশৃঙ্খলা বা ধৈর্যের অভাব।', hi: 'अभाव में काम में अव्यवस्था या धैर्य की कमी।' },
+  },
+  5: {
+    planet: { en: 'Mercury (Budha)', bn: 'বুধ (Mercury)', hi: 'बुध (Mercury)' },
+    good: { en: 'Balance, business sense, communication, and adaptability.', bn: 'ভারসাম্য, ব্যবসা, যোগাযোগ ও দ্রুত মানিয়ে নেওয়া।', hi: 'संतुलन, व्यापार, संवाद और शीघ्र अनुकूलन।' },
+    bad: { en: 'When missing, instability or hurdles in self-expression.', bn: 'অভাবে স্থিতিশীলতা ও আত্মপ্রকাশে বাধা।', hi: 'अभाव में अस्थिरता या अभिव्यक्ति में बाधा।' },
+  },
+  6: {
+    planet: { en: 'Venus (Shukra)', bn: 'শুক্র (Venus)', hi: 'शुक्र (Venus)' },
+    good: { en: 'Family comfort, arts, luxury, and a supportive network.', bn: 'পরিবার, বিলাস-সুখ, কলা ও সহায়ক নেটওয়ার্ক।', hi: 'परिवार, सुख-सुविधा, कला और सहायक संपर्क।' },
+    bad: { en: 'When missing, pressure on domestic harmony or savings.', bn: 'অভাবে ঘরোয়া সুখ বা অর্থ সঞ্চয়ে চাপ।', hi: 'अभाव में पारिवारिक सुख या बचत पर दबाव।' },
+  },
+  7: {
+    planet: { en: 'Ketu', bn: 'কেতু (Ketu)', hi: 'केतु (Ketu)' },
+    good: { en: 'Research, analysis, spirituality, and keen insight.', bn: 'গবেষণা, বিশ্লেষণ, আধ্যাত্মিকতা ও সূক্ষ্ম দৃষ্টি।', hi: 'शोध, विश्लेषण, आध्यात्मिकता और सूक्ष्म दृष्टि।' },
+    bad: { en: 'When missing, reluctance toward deep reflection or loneliness.', bn: 'অভাবে গভীর বিশ্লেষণে অনীহা বা একাকীত্ব।', hi: 'अभाव में गहन विश्लेषण से दूरी या अकेलापन।' },
+  },
+  8: {
+    planet: { en: 'Saturn (Shani)', bn: 'শনি (Saturn)', hi: 'शनि (Saturn)' },
+    good: { en: 'Wealth, judgment, perseverance, and stability.', bn: 'ধন-সম্পদ, বিচারবুদ্ধি, অধ্যবসায় ও স্থায়িত্ব।', hi: 'धन-संपत्ति, विवेक, दृढ़ता और स्थिरता।' },
+    bad: { en: 'When missing, gaps in financial discipline or patience.', bn: 'অভাবে আর্থিক শৃঙ্খলা ও ধৈর্যে ঘাটতি।', hi: 'अभाव में आर्थिक अनुशासन और धैर्य की कमी।' },
+  },
+  9: {
+    planet: { en: 'Mars (Mangal)', bn: 'মঙ্গল (Mars)', hi: 'मंगल (Mars)' },
+    good: { en: 'Energy, humanitarianism, courage, and determination.', bn: 'উদ্যম, মানবতা, সাহস ও লক্ষ্য পূরণের শক্তি।', hi: 'उत्साह, मानवता, साहस और लक्ष्य प्राप्ति की शक्ति।' },
+    bad: { en: 'When missing, lower drive or delays finishing tasks.', bn: 'অভাবে উদ্যম কমে যাওয়া বা কাজ শেষ করতে দেরি।', hi: 'अभाव में उत्साह की कमी या कार्य पूर्ण करने में देरी।' },
+  },
 };
 
 export function Grid3x3({ layout, countsMap, title }) {
@@ -38,11 +74,12 @@ export function Grid3x3({ layout, countsMap, title }) {
     e.stopPropagation();
     if (!selectedNum || typeof window === 'undefined') return;
     const status = selCount > 0 ? `${selCount} বার উপস্থিত` : 'অনুপস্থিত (Missing)';
+    const tTitle = tr(title);
     const q = lang === 'en'
-      ? `In Numerology (${title}), my number ${selectedNum} is ${selCount > 0 ? `present ${selCount} times` : 'missing'}. What are the good/bad effects and remedies?`
+      ? `In Numerology (${tTitle}), my number ${selectedNum} is ${selCount > 0 ? `present ${selCount} times` : 'missing'}. What are the good/bad effects and remedies?`
       : lang === 'hi'
-      ? `अंकज्योतिष (${title}) में मेरा अंक ${selectedNum} (${selCount > 0 ? `${selCount} बार` : 'अनुपस्थित'}) मेरे जीवन पर क्या शुभ-अशुभ प्रभाव डालता है और उपाय क्या हैं?`
-      : `নিউমেরোলজিতে (${title}) আমার ${selectedNum} নম্বরটি ${status}—এর ভালো-মন্দ প্রভাব ও প্রতিকার বিস্তারিত বলুন।`;
+      ? `अंकज्योतिष (${tTitle}) में मेरा अंक ${selectedNum} (${selCount > 0 ? `${selCount} बार` : 'अनुपस्थित'}) मेरे जीवन पर क्या शुभ-अशुभ प्रभाव डालता है और उपाय क्या हैं?`
+      : `নিউমেরোলজিতে (${tTitle}) আমার ${selectedNum} নম্বরটি ${status}—এর ভালো-মন্দ প্রভাব ও প্রতিকার বিস্তারিত বলুন।`;
     window.dispatchEvent(new CustomEvent('jyotish:ask-ai', { detail: { question: q } }));
   };
 
@@ -79,10 +116,12 @@ export function Grid3x3({ layout, countsMap, title }) {
           <div className="flex items-start justify-between gap-2 border-b border-amber-200/80 pb-1.5 dark:border-slate-700">
             <div>
               <div className="font-extrabold text-amber-900 dark:text-amber-200">
-                {tr('সংখ্যা')} {selectedNum} · {tr(info.planet)}
+                {lang === 'en' ? 'Number' : lang === 'hi' ? 'अंक' : 'সংখ্যা'} {selectedNum} · {info.planet[lang] || info.planet.en}
               </div>
               <div className="text-[10px] font-semibold text-stone-600 dark:text-slate-400">
-                {selCount > 0 ? `${tr('উপস্থিত')}: ${selCount} ${tr('বার')}` : tr('অনুপস্থিত (Missing)')}
+                {selCount > 0
+                  ? (lang === 'en' ? `Present: ${selCount} ${selCount === 1 ? 'time' : 'times'}` : lang === 'hi' ? `उपस्थित: ${selCount} बार` : `উপস্থিত: ${selCount} বার`)
+                  : (lang === 'en' ? 'Missing' : lang === 'hi' ? 'अनुपस्थित' : 'অনুপস্থিত (Missing)')}
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -105,10 +144,10 @@ export function Grid3x3({ layout, countsMap, title }) {
           </div>
           <div className="mt-1.5 space-y-1 text-[11px]">
             <div className="text-emerald-800 dark:text-emerald-300">
-              <strong>✓ {tr('ভালো')}:</strong> {tr(info.good)}
+              <strong>✓ {lang === 'en' ? 'Good' : lang === 'hi' ? 'शुभ' : 'ভালো'}:</strong> {info.good[lang] || info.good.en}
             </div>
             <div className="text-rose-800 dark:text-rose-300">
-              <strong>⚠ {tr('সতর্কতা')}:</strong> {tr(info.bad)}
+              <strong>⚠ {lang === 'en' ? 'Caution' : lang === 'hi' ? 'सावधानी' : 'সতর্কতা'}:</strong> {info.bad[lang] || info.bad.en}
             </div>
           </div>
         </div>

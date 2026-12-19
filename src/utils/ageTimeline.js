@@ -98,7 +98,7 @@ export function computeAgeInfo(birthDate, now = new Date()) {
   };
 }
 
-export function buildAgeWisePhases(life, profileSnapshot, lang = 'bn', now = new Date()) {
+export function buildAgeWisePhases(life, profileSnapshot, lang = 'en', now = new Date()) {
   const dob = parseBirthDate(life, profileSnapshot);
   const ageInfo = computeAgeInfo(dob, now);
   if (!ageInfo) return { ageInfo: null, phases: [] };
@@ -176,7 +176,7 @@ export function buildAgeWisePhases(life, profileSnapshot, lang = 'bn', now = new
 /**
  * Compact DOB + Age-Wise Past/Present/Future context string to inject into AI prompts.
  */
-export function buildAgePromptContext(life, profileSnapshot, lang = 'bn', now = new Date()) {
+export function buildAgePromptContext(life, profileSnapshot, lang = 'en', now = new Date()) {
   const { ageInfo, phases } = buildAgeWisePhases(life, profileSnapshot, lang, now);
   if (!ageInfo) return '';
 
@@ -200,7 +200,7 @@ export function buildAgePromptContext(life, profileSnapshot, lang = 'bn', now = 
 /**
  * Print-ready HTML block showing Age-Wise Life Prediction Roadmap for PdfBookMaker.jsx.
  */
-export function buildAgeTimelineHtml(life, profileSnapshot, lang = 'bn', tx = (s) => s, esc = (s) => s) {
+export function buildAgeTimelineHtml(life, profileSnapshot, lang = 'en', tx = (s) => s, esc = (s) => s) {
   const { ageInfo, phases } = buildAgeWisePhases(life, profileSnapshot, lang);
   if (!ageInfo || !phases.length) return '';
 

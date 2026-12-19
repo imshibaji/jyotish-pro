@@ -69,6 +69,7 @@ export const TOPIC_TITLE = {
 };
 
 export const TABS = [
+  ['primary-timeline', 'প্রাথমিক টাইমলাইন', 'primary'],
   ['chart', 'কুণ্ডলী', 'classic'],
   ['varga', 'বর্গ কুণ্ডলী', 'classic'],
   ['vedic-extra', 'চন্দ্র, চলিত ও পঞ্জিকা', 'classic'],

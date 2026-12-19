@@ -20,7 +20,16 @@ export function I18nProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = translateText('জ্যোতিষ — বৈদিক কুণ্ডলী ও ভবিষ্যৎফল', lang, serverPack);
+    const titles = {
+      en: 'Jyotish — Vedic Kundali & Predictions',
+      bn: 'জ্যোতিষ — বৈদিক কুণ্ডলী ও ভবিষ্যৎফল',
+      hi: 'ज्योतिष — वैदिक कुंडली एवं भविष्यफल',
+    };
+    document.title = titles[lang] || titles.en;
+    const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleMeta) {
+      appleMeta.setAttribute('content', lang === 'bn' ? 'জ্যোতিষ' : lang === 'hi' ? 'ज्योतिष' : 'Jyotish');
+    }
   }, [lang, serverPack]);
 
   useEffect(() => {

@@ -42,7 +42,7 @@ export default function Sidebar() {
     }
     addProfile({
       id: String(Date.now()),
-      label: (form.name || '').trim() || form.place || form.date || 'জাতক',
+      label: (form.name || '').trim() || form.place || form.date || tr('জাতক'),
       ...form,
     });
   };
@@ -75,10 +75,10 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="no-print space-y-4 lg:self-start">
+    <aside className="no-print w-full min-w-0 max-w-full space-y-4 lg:self-start">
       <form
         id="form"
-        className="card space-y-3"
+        className="card w-full min-w-0 max-w-full space-y-3 overflow-hidden"
         autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
@@ -109,21 +109,21 @@ export default function Sidebar() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="min-w-0">
             <label className="label" htmlFor="gender">{t('gender')}</label>
-            <select id="gender" className="input" value={form.gender} onChange={updateField('gender')}>
+            <select id="gender" className="input w-full min-w-0 max-w-full" value={form.gender} onChange={updateField('gender')}>
               <option value="male">{t('male')}</option>
               <option value="female">{t('female')}</option>
               <option value="">{t('unspecified')}</option>
             </select>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="label" htmlFor="date">{t('birthDate')}</label>
             <input
               id="date"
               type="date"
-              className="input"
+              className="input w-full min-w-0 max-w-full"
               required
               value={form.date}
               onChange={updateField('date')}
@@ -137,7 +137,7 @@ export default function Sidebar() {
             id="time"
             type="time"
             step="1"
-            className="input"
+            className="input w-full min-w-0 max-w-full"
             required
             value={form.time}
             onChange={updateField('time')}
@@ -162,18 +162,18 @@ export default function Sidebar() {
           <summary className="cursor-pointer text-xs font-semibold text-stone-600 dark:text-slate-300">
             {tr('উন্নত: সরাসরি অক্ষাংশ/দ্রাঘিমাংশ')}
           </summary>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            <div>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="min-w-0">
               <label className="label" htmlFor="lat">{tr('অক্ষাংশ')}</label>
-              <input id="lat" className="input" inputMode="decimal" placeholder="22.8667" value={form.lat} onChange={updateField('lat')} />
+              <input id="lat" className="input w-full min-w-0" inputMode="decimal" placeholder="22.8667" value={form.lat} onChange={updateField('lat')} />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="label" htmlFor="lng">{tr('দ্রাঘিমাংশ')}</label>
-              <input id="lng" className="input" inputMode="decimal" placeholder="88.4167" value={form.lng} onChange={updateField('lng')} />
+              <input id="lng" className="input w-full min-w-0" inputMode="decimal" placeholder="88.4167" value={form.lng} onChange={updateField('lng')} />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="label" htmlFor="tz">Time zone</label>
-              <input id="tz" className="input" placeholder="Asia/Kolkata" value={form.tz} onChange={updateField('tz')} />
+              <input id="tz" className="input w-full min-w-0" placeholder="Asia/Kolkata" value={form.tz} onChange={updateField('tz')} />
             </div>
           </div>
           <p className={`mt-1 text-xs ${MUTED}`}>

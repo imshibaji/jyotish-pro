@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { RASHI_BN } from '../../utils/constants';
+import { RASHI_BN, RASHI_EN } from '../../utils/constants';
 import { useI18n } from '../../context/I18nContext';
 
 const PLANET_ABBR_BN = { Lagna: 'ল', Surya: 'সূ', Chandra: 'চ', Mangal: 'ম', Budha: 'বু', Guru: 'গু', Shukra: 'শু', Shani: 'শ', Rahu: 'রা', Ketu: 'কে' };
 const PLANET_ABBR_EN = { Lagna: 'As', Surya: 'Su', Chandra: 'Mo', Mangal: 'Ma', Budha: 'Me', Guru: 'Ju', Shukra: 'Ve', Shani: 'Sa', Rahu: 'Ra', Ketu: 'Ke' };
 const PLANET_ABBR_HI = { Lagna: 'ल', Surya: 'सू', Chandra: 'चं', Mangal: 'मं', Budha: 'बु', Guru: 'गु', Shukra: 'शु', Shani: 'श', Rahu: 'रा', Ketu: 'के' };
 const PLANET_BN = { Lagna: 'লগ্ন', Surya: 'সূর্য', Chandra: 'চন্দ্র', Mangal: 'মঙ্গল', Budha: 'বুধ', Guru: 'বৃহস্পতি', Shukra: 'শুক্র', Shani: 'শনি', Rahu: 'রাহু', Ketu: 'কেতু' };
+const PLANET_HI = { Lagna: 'लग्न', Surya: 'सूर्य', Chandra: 'चंद्र', Mangal: 'मंगल', Budha: 'बुध', Guru: 'बृहस्पति', Shukra: 'शुक्र', Shani: 'शनि', Rahu: 'राहु', Ketu: 'केतु' };
+const RASHI_HI = ['मेष', 'वृषभ', 'मिथुन', 'कर्क', 'सिंह', 'कन्या', 'तुला', 'वृश्चिक', 'धनु', 'मकर', 'कुंभ', 'मीन'];
 const BENEFIC = ['Guru', 'Shukra', 'Budha', 'Chandra'];
 
 const HOUSE_QUICK_META = {
@@ -68,7 +70,7 @@ const NorthChart = React.memo(function NorthChart({
   planets = [],
   houseInfo = {},
   houseSigns = null,
-  label = 'নর্থ ইন্ডিয়ান কুণ্ডলী',
+  label = 'North Indian Kundali',
   interactive = true,
 }) {
   const { lang, tr } = useI18n();
@@ -89,29 +91,56 @@ const NorthChart = React.memo(function NorthChart({
     if (!selectedHouse) return null;
     const h = selectedHouse;
     const rashiNo = (houseSigns && houseSigns[h]) || (((lagnaRashi - 1 + h - 1) % 12) + 1);
-    const rashiName = RASHI_BN[rashiNo - 1] || `Rashi ${rashiNo}`;
+    const rashiList = lang === 'bn' ? RASHI_BN : lang === 'hi' ? RASHI_HI : RASHI_EN;
+    const planetMap = lang === 'bn' ? PLANET_BN : lang === 'hi' ? PLANET_HI : null;
+    const pLabel = (name) => (planetMap && planetMap[name]) || name;
+    const rashiName = rashiList[rashiNo - 1] || `Sign ${rashiNo}`;
     const list = byHouse[h] || [];
     const benefics = list.filter((p) => BENEFIC.includes(p.name));
     const malefics = list.filter((p) => !BENEFIC.includes(p.name));
     const isDusthana = [6, 8, 12].includes(h);
     const meta = HOUSE_QUICK_META[h] || {};
-    const domain = meta[lang] || meta.bn || '';
+    const domain = meta[lang] || meta.en || '';
 
     const goodNote =
-      benefics.length > 0
-        ? `${benefics.map((p) => PLANET_BN[p.name] || p.name).join(', ')} শুভ প্রভাব এই ভাবে উন্নতি ও সহযোগিতা আনে।`
+      lang === 'en'
+        ? benefics.length > 0
+          ? `${benefics.map((p) => pLabel(p.name)).join(', ')} bring favorable support and progress to this house.`
+          : !isDusthana
+          ? `Favorable house ${h} influences (${domain}) bring steady growth and opportunities.`
+          : `Patience and discipline help overcome challenges associated with house ${h}.`
+        : lang === 'hi'
+        ? benefics.length > 0
+          ? `${benefics.map((p) => pLabel(p.name)).join(', ')} का शुभ प्रभाव इस भाव में उन्नति और सहयोग लाता है।`
+          : !isDusthana
+          ? `भाव ${h} के शुभ प्रभाव (${domain}) से स्थिर प्रगति और अवसर बनते हैं।`
+          : `धैर्य और अनुशासन से भाव ${h} की बाधाओं पर विजय मिलती है।`
+        : benefics.length > 0
+        ? `${benefics.map((p) => pLabel(p.name)).join(', ')} শুভ প্রভাব এই ভাবে উন্নতি ও সহযোগিতা আনে।`
         : !isDusthana
         ? `${h}ম ভাবের শুভ প্রভাবে (${domain}) স্থির অগ্রগতি ও সুযোগ তৈরি হয়।`
         : `ধৈর্য ও শৃঙ্খলার সাথে চললে ${h}ম ভাবের বাধা জয়ে সাহায্য করে।`;
 
     const badNote =
-      malefics.length > 0
-        ? `${malefics.map((p) => PLANET_BN[p.name] || p.name).join(', ')} থাকার কারণে এই ক্ষেত্রে চাপ বা পরীক্ষা আসতে পারে।`
+      lang === 'en'
+        ? malefics.length > 0
+          ? `${malefics.map((p) => pLabel(p.name)).join(', ')} may create pressure or tests in this area.`
+          : isDusthana
+          ? `Since house ${h} is a Dusthana, avoid unnecessary risks and stress.`
+          : `Minor delays may occur if the house lord is weak; keep consistent effort.`
+        : lang === 'hi'
+        ? malefics.length > 0
+          ? `${malefics.map((p) => pLabel(p.name)).join(', ')} की उपस्थिति से इस क्षेत्र में दबाव या परीक्षा आ सकती है।`
+          : isDusthana
+          ? `दुःस्थान (भाव ${h}) होने के कारण अनावश्यक जोखिम और तनाव से बचें।`
+          : `भाव स्वामी की कमज़ोरी से थोड़ा विलंब हो सकता है; निरंतर प्रयास रखें।`
+        : malefics.length > 0
+        ? `${malefics.map((p) => pLabel(p.name)).join(', ')} থাকার কারণে এই ক্ষেত্রে চাপ বা পরীক্ষা আসতে পারে।`
         : isDusthana
         ? `দুঃস্থান (${h}ম ভাব) হওয়ায় অপ্রয়োজনীয় ঝুঁকি ও চাপ এড়িয়ে চলা ভালো।`
         : `ভাবপতির দুর্বলতায় সামান্য বিলম্ব হতে পারে; নিয়মিত প্রচেষ্টা রাখুন।`;
 
-    const pNames = list.map((p) => PLANET_BN[p.name] || p.name).join(', ');
+    const pNames = list.map((p) => pLabel(p.name)).join(', ');
     const askPrompt =
       lang === 'en'
         ? `Analyze House ${h} (${rashiName}${pNames ? `, planets: ${pNames}` : ''}) in my chart—what are the good results, risks, Varga (D9/D10) & KP Significator indications?`
@@ -145,11 +174,16 @@ const NorthChart = React.memo(function NorthChart({
           const rashiNo = (houseSigns && houseSigns[h]) || (((lagnaRashi - 1 + h - 1) % 12) + 1);
           const isLagna = h === 1;
           const isSelected = selectedHouse === h;
+          const rashiListTip = lang === 'bn' ? RASHI_BN : lang === 'hi' ? RASHI_HI : RASHI_EN;
+          const planetMapTip = lang === 'bn' ? PLANET_BN : lang === 'hi' ? PLANET_HI : null;
+          const pTip = byHouse[h].map((p) => (planetMapTip && planetMapTip[p.name]) || p.name).join(', ');
           const tip =
             houseInfo[h] ||
-            `${h}ম ভাব · ${RASHI_BN[rashiNo - 1]} রাশি${
-              byHouse[h].length ? ` · ${byHouse[h].map((p) => PLANET_BN[p.name] || p.name).join(', ')}` : ''
-            }`;
+            (lang === 'en'
+              ? `House ${h} · ${rashiListTip[rashiNo - 1]}${pTip ? ` · ${pTip}` : ''}`
+              : lang === 'hi'
+              ? `भाव ${h} · ${rashiListTip[rashiNo - 1]} राशि${pTip ? ` · ${pTip}` : ''}`
+              : `${h}ম ভাব · ${rashiListTip[rashiNo - 1]} রাশি${pTip ? ` · ${pTip}` : ''}`);
 
           return (
             <polygon
@@ -259,10 +293,10 @@ const NorthChart = React.memo(function NorthChart({
           <div className="flex items-start justify-between gap-2 border-b border-amber-200/80 pb-1.5 dark:border-slate-700">
             <div>
               <div className="font-extrabold text-amber-900 dark:text-amber-200">
-                {activeData.h}ম ভাব · {activeData.rashiName} রাশি
+                {lang === 'en' ? `House ${activeData.h} · ${activeData.rashiName}` : lang === 'hi' ? `भाव ${activeData.h} · ${activeData.rashiName} राशि` : `${activeData.h}ম ভাব · ${activeData.rashiName} রাশি`}
               </div>
               <div className="text-[11px] text-stone-600 dark:text-slate-400">
-                {tr(activeData.domain)}
+                {activeData.domain}
                 {activeData.pNames ? ` · ${activeData.pNames}` : ''}
               </div>
             </div>
@@ -270,11 +304,11 @@ const NorthChart = React.memo(function NorthChart({
               <button
                 type="button"
                 onClick={handleAskAi}
-                title={tr('এই ভাব নিয়ে Astro-GPT-তে চ্যাট করুন')}
+                title={lang === 'en' ? 'Chat about this house in Astro-GPT' : lang === 'hi' ? 'इस भाव के बारे में Astro-GPT में चैट करें' : 'এই ভাব নিয়ে Astro-GPT-তে চ্যাট করুন'}
                 className="flex items-center gap-1 rounded-full bg-saffron-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-saffron-700"
               >
                 <span>❓</span>
-                <span>{tr('জিজ্ঞাসা করুন')}</span>
+                <span>{lang === 'en' ? 'Ask' : lang === 'hi' ? 'पूछें' : 'জিজ্ঞাসা করুন'}</span>
               </button>
               <button
                 type="button"
@@ -287,10 +321,10 @@ const NorthChart = React.memo(function NorthChart({
           </div>
           <div className="mt-1.5 space-y-1 text-[11px]">
             <div className="text-emerald-800 dark:text-emerald-300">
-              <strong>✓ {tr('ভালো দিক')}:</strong> {tr(activeData.goodNote)}
+              <strong>✓ {lang === 'en' ? 'Good Points' : lang === 'hi' ? 'शुभ पक्ष' : 'ভালো দিক'}:</strong> {activeData.goodNote}
             </div>
             <div className="text-rose-800 dark:text-rose-300">
-              <strong>⚠ {tr('সতর্কতা')}:</strong> {tr(activeData.badNote)}
+              <strong>⚠ {lang === 'en' ? 'Caution' : lang === 'hi' ? 'सावधानी' : 'সতর্কতা'}:</strong> {activeData.badNote}
             </div>
           </div>
         </div>

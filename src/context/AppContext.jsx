@@ -106,6 +106,7 @@ export function AppProvider({ children }) {
   const [activeMode, setActiveMode] = useState('classic');
   const [activeTab, setActiveTab] = useState('chart');
   const [lastTabByMode, setLastTabByMode] = useState({
+    primary: 'primary-timeline',
     classic: 'chart',
     kp: 'kp-chart',
     numero: 'numero-main',
@@ -405,7 +406,7 @@ export function AppProvider({ children }) {
           );
         });
         if (!alreadySaved) {
-          const displayName = (d.name || '').trim() || locMeta.name || 'জাতক';
+          const displayName = (d.name || '').trim() || locMeta.name || (lang === 'bn' ? 'জাতক' : lang === 'hi' ? 'जातक' : 'Native');
           const entry = {
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
             label: displayName,
@@ -641,7 +642,7 @@ export function AppProvider({ children }) {
   const setTab = useCallback(
     (id, skipUrl = false) => {
       const entry = TABS.find(([tid]) => tid === id);
-      const group = entry ? entry[2] : id.startsWith('kp-') ? 'kp' : 'classic';
+      const group = entry ? entry[2] : id === 'primary-timeline' ? 'primary' : id.startsWith('kp-') ? 'kp' : 'classic';
       setActiveMode(group);
       setActiveTab(id);
       setLastTabByMode((prev) => ({ ...prev, [group]: id }));
@@ -657,10 +658,12 @@ export function AppProvider({ children }) {
 
   const setMode = useCallback(
     (mode) => {
-      const validMode = mode === 'kp' || mode === 'numero' || mode === 'match' ? mode : 'classic';
+      const validMode = mode === 'primary' || mode === 'kp' || mode === 'numero' || mode === 'match' ? mode : 'classic';
       setActiveMode(validMode);
       const fallback =
-        validMode === 'kp'
+        validMode === 'primary'
+          ? 'primary-timeline'
+          : validMode === 'kp'
           ? 'kp-chart'
           : validMode === 'numero'
           ? 'numero-main'

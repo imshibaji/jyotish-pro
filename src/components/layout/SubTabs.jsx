@@ -9,6 +9,11 @@ export default function SubTabs() {
 
   const visibleTabs = TABS.filter(([, , group]) => group === activeMode);
 
+  // Hide redundant single-item sub-tab bar for Primary mode
+  if (activeMode === 'primary' || visibleTabs.length <= 1) {
+    return null;
+  }
+
   return (
     <nav
       id="tabs"

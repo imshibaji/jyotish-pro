@@ -1,5 +1,6 @@
 export const ROUTE_MAP = [
   { path: '/', view: 'app', mode: 'classic', tab: 'chart', slug: 'home', label: 'হোম ও ড্যাশবোর্ড' },
+  { path: '/primary', view: 'app', mode: 'primary', tab: 'primary-timeline', slug: 'primary', label: 'প্রাথমিক গোচর টাইমলাইন' },
   { path: '/vedic/chart', view: 'app', mode: 'classic', tab: 'chart', slug: 'vedic-chart', label: 'বৈদিক জন্ম ছক' },
   { path: '/vedic/varga', view: 'app', mode: 'classic', tab: 'varga', slug: 'vedic-varga', label: 'ষোড়শবর্গ (১৬ বর্গ)' },
   { path: '/vedic/vargas', view: 'app', mode: 'classic', tab: 'varga', slug: 'vedic-vargas', label: 'ষোড়শবর্গ (১৬ বর্গ)' },

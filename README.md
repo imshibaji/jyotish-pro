@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.39`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.45`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,16 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.39`)
+## 6. Version Highlights (`v1.0.83 – v1.1.45`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.45`** | Removed the sweeping second-hand needle from `LiveTransitTimeline.jsx` while keeping all outer planets, BCE/CE jump, and green favorability trend graph; fixed mobile horizontal overflow across the Birth Details form (`Sidebar.jsx`), `PlaceSearchField.jsx` (`min-w-0 flex-1`), `App.jsx` (`grid-cols-1`, `overflow-x-hidden`), and `LiveTransitTimeline.jsx` planet/layout grids. |
+| **`v1.1.44`** | Upgraded `LiveTransitTimeline.jsx` with outer planets (**Uranus, Neptune, Pluto**) including orbital rings, retrograde status, and house-based trilingual astrological interpretations; switched ephemeris to **Julian Day (JD)** math with a **Historical / Future Date Jump bar (`BCE` / `CE`)** supporting years like `3000 BCE` and `1700 CE` with full Nakshatra & Pada readouts; and added a clickable **Live Favorability Trend Graph** highlighting favorable periods in green (`≥60%`) synced to the slider cursor. |
+| **`v1.1.43`** | Fixed `ModeTabs.jsx` ordering so **Primary (`প্রাথমিক`)** always appears right before Vedic Astrology even with legacy saved `modeMenu` configs; redesigned mode tabs with clean 2-line stacked responsive buttons; removed redundant single-item `Live Transit Timeline` sub-tab bar for Primary mode; updated timeline animation speeds to **`0.25×`–`2×`** (removed `4×`) with calmer motion; added 60-second clock bezel ticks, sweeping live second hand, center `HH:MM:SS` readout, and optional server time sync (`/api/horoscope`). |
+| **`v1.1.42`** | Added **Primary (`প্রাথমিক` / `प्राथमिक`)** mode tab right before Vedic Astrology (Parashari) and a new animated **`LiveTransitTimeline.jsx`** wheel with interactive timeline slider (`±30 Days` to `±12 Years`), Play/Pause animation (`1×`/`2×`/`4×`), live favorability score, Sade Sati/Dhaiya alerts, and real-time transit predictions. Works both on initial app open (with selectable Rashi) and overlaid on a native's birth chart (Moon/Lagna anchor + natal planet markers), 100% pure trilingual (`en`/`bn`/`hi`). |
+| **`v1.1.41`** | Removed collapsible `<details>` wrapper in Vedic `TransitTab.jsx` so per-planet transit results display directly; eliminated all mixed-language leaks on hover/popovers (`NorthChart.jsx` `Good দিক` → pure `Good Points` / `शुभ पक्ष` / `ভালো দিক`, `NumeroMainTab.jsx` `NUM_QUICK_INFO` trilingual object) and added 28 missing `tr()` keys to `src/locales/en.js` and `src/locales/hi.js` (0 leaked Bengali strings in EN/HI). |
+| **`v1.1.40`** | Fixed end-to-end i18n switching (`en` base → `bn` / `hi`): removed 4-word cutoff & added `WeakMap` cache in `src/utils/i18n.js`, standardized all default fallbacks to `en` (`index.html`, `I18nContext.jsx`, `chartCache.js`, `ageTimeline.js`, `AppContext.jsx`, `server/server.js`, `server/ssrTutorials.js`), corrected 25 corrupted Bengali single-word mappings in `server/locales/bn.js`, and localized `NorthChart.jsx`, `AskTab.jsx`, `KpPredictTab.jsx`, `NumeroMainTab.jsx`, and `Sidebar.jsx`. |
 | **`v1.1.39`** | Added DOB-based `src/utils/ageTimeline.js` across Astro-GPT Chat, Vedic `AskTab`, KP `KpPredictTab`, and PDF Book Maker (`Current Age` profile row + color-coded `Past → Present → Future` Age-Wise Life Prediction Roadmap table + AI age context). |
 | **`v1.1.38`** | Token-optimized `aiScriptGate.js` & `aiProviders.js`: compact 1-line `[LANG:bn/hi]` directive, zero-token local glossary pre-pass, and paragraph-level selective rewriting (`<<<P_n>>>` markers) plus optional `rewriteModel` support. |
 | **`v1.1.37`** | Added global `src/utils/aiScriptGate.js` Script Gate & Editor Rewriter pipeline inside `sendAiChatRequest` (`aiProviders.js`) so ALL AI chats, Vedic/KP Q&A, and PDF books strictly enforce pure Bengali/Hindi script and auto-rewrite mixed-script leaks. |

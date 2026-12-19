@@ -383,7 +383,7 @@ function createApp(opts = {}) {
       const natal = computeChart(toJD(birth), loc.latitude, loc.longitude);
       const timeline = dashaTimeline(natal.bodies.Chandra.lon, birth);
       const question = src.question || '';
-      const lang = normalizeLang(src.lang || req.headers['x-lang'] || 'bn');
+      const lang = normalizeLang(src.lang || req.headers['x-lang'] || 'en');
       const kpData = src.kp || null;
       const dbRules = await tutorialDb.getAllPredictionRules().catch(() => []);
       const gpt = answerAstroGpt({
@@ -1562,7 +1562,7 @@ function createApp(opts = {}) {
       const clean = (req.path || '/').replace(/\/+$/, '') || '/';
       const page = allPages.find((p) => p.routePath === clean) || allPages[0];
       const origin = `${req.protocol}://${req.get('host')}`;
-      const lang = normalizeLang(req.query.lang || 'bn');
+      const lang = normalizeLang(req.query.lang || 'en');
       const html = renderPageSsrHtml({ origin, baseHtml, page, allPages, lang });
       res.type('text/html; charset=utf-8').send(html);
     } catch {

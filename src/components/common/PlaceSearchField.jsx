@@ -80,11 +80,11 @@ export default function PlaceSearchField({
   };
 
   return (
-    <div>
-      <div className="flex gap-2">
+    <div className="w-full min-w-0">
+      <div className="flex min-w-0 gap-2">
         <input
           id={inputId}
-          className="input"
+          className="input min-w-0 flex-1"
           value={value}
           placeholder={tr(placeholder)}
           required={required}
