@@ -119,12 +119,33 @@ jobs:
         run: |
           set -euo pipefail
           OUT_DIR="$GITHUB_WORKSPACE/ios-out"
+          LOG_FILE="/tmp/xcodebuild.log"
           mkdir -p "$OUT_DIR"
+          BUILD_ARGS=(
+            -scheme App
+            -configuration Debug
+            -sdk iphonesimulator
+            -destination 'generic/platform=iOS Simulator'
+            ARCHS=arm64
+            ONLY_ACTIVE_ARCH=YES
+            CODE_SIGNING_ALLOWED=NO
+            CONFIGURATION_BUILD_DIR="$OUT_DIR"
+            build
+          )
           if [ -d "App.xcworkspace" ]; then
-            xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$OUT_DIR" build
+            xcodebuild -workspace App.xcworkspace "${BUILD_ARGS[@]}" > "$LOG_FILE" 2>&1 || {
+              echo "=== XCODEBUILD ERRORS ==="
+              grep -nE "error:|BUILD FAILED|The following build commands failed:" -A 5 "$LOG_FILE" | tail -n 80 || tail -n 80 "$LOG_FILE"
+              exit 65
+            }
           else
-            xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$OUT_DIR" build
+            xcodebuild -project App.xcodeproj "${BUILD_ARGS[@]}" > "$LOG_FILE" 2>&1 || {
+              echo "=== XCODEBUILD ERRORS ==="
+              grep -nE "error:|BUILD FAILED|The following build commands failed:" -A 5 "$LOG_FILE" | tail -n 80 || tail -n 80 "$LOG_FILE"
+              exit 65
+            }
           fi
+          tail -n 20 "$LOG_FILE"
 
       - name: Zip iOS build artifact
         run: |
