@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.57`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.58`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,11 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.57`)
+## 6. Version Highlights (`v1.0.83 – v1.1.58`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.58`** | Pinned Capacitor to stable **`@capacitor/*@7`** in `.github/workflows/mobile-release.yml` (both Android & iOS jobs) to fix Xcode SPM error `no versions of 'capacitor-swift-pm' match the requirement 9.2.0`. |
 | **`v1.1.57`** | Fixed GitHub Actions iOS artifact step (`No such file or directory` for `Debug-iphonesimulator`) by adding `set -euo pipefail`, `-destination 'generic/platform=iOS Simulator'`, explicit `CONFIGURATION_BUILD_DIR`, and dynamic `App.app` lookup in `.github/workflows/mobile-release.yml`. |
 | **`v1.1.56`** | Fixed GitHub Actions Android build error `Warning: Failed to find package 'tools'` by replacing `android-actions/setup-android@v3` with direct pre-installed SDK license acceptance in `.github/workflows/mobile-release.yml`. |
 | **`v1.1.55`** | Enabled automatic **Android APK & iOS builds on every push to `main`** inside `.github/workflows/mobile-release.yml` (keeps GitHub Release attachment scoped to `v*` tags). |

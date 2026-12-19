@@ -43,7 +43,7 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Install Capacitor Android packages
-        run: npm install -D @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets --legacy-peer-deps
+        run: npm install -D @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 --legacy-peer-deps
 
       - name: Build web bundle (dist/)
         env:
@@ -96,7 +96,7 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Install Capacitor iOS packages
-        run: npm install -D @capacitor/core @capacitor/cli @capacitor/ios @capacitor/assets --legacy-peer-deps
+        run: npm install -D @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/assets@3 --legacy-peer-deps
 
       - name: Build web bundle (dist/)
         env:
