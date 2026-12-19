@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.54`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.55`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,11 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.54`)
+## 6. Version Highlights (`v1.0.83 – v1.1.55`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.55`** | Enabled automatic **Android APK & iOS builds on every push to `main`** inside `.github/workflows/mobile-release.yml` (keeps GitHub Release attachment scoped to `v*` tags). |
 | **`v1.1.54`** | Added **GitHub Actions cloud mobile build workflow** (`.github/workflows/mobile-release.yml`) to build **Android APK** (`ubuntu-latest`, auto-attached to GitHub Releases on `v*` tags) and **iOS Simulator bundle** (`macos-latest`, unsigned) automatically, plus Section 12 in **`MOBILE_APP_GUIDE.md`**. |
 | **`v1.1.53`** | Added **automatic GitHub Releases update checker** for Mobile (Capacitor) & Web inside `UpdateBanner` (`src/App.jsx`): automatically compares the latest GitHub Release tag against `APP_META.version` and offers one-tap direct `.apk` download without affecting Electron's `electron-updater`. Documented release workflow & OTA options in **`MOBILE_APP_GUIDE.md`** (Section 11). |
 | **`v1.1.52`** | Blended mobile status bar & navigation bar seamlessly with active Light/Dark theme (`#fbf5e6` / `#1d160b`): added `viewport-fit=cover`, dynamic `<meta name="theme-color">` syncing in `index.html` & `ThemeContext.jsx`, `env(safe-area-inset-*)` padding in `src/index.css`, and Capacitor `StatusBar` plugin config in `capacitor.config.json`. |
