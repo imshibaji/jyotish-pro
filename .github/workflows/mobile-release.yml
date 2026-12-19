@@ -105,6 +105,10 @@ jobs:
 
       - name: Ensure iOS project & sync dist/
         run: |
+          if [ -d "ios" ] && grep -rq "SceneDelegateProxy" ios/App/App 2>/dev/null; then
+            echo "Detected Capacitor 8+/9+ SceneDelegateProxy in ios/ — regenerating clean Capacitor 7 iOS project..."
+            rm -rf ios
+          fi
           if [ ! -d "ios" ]; then
             npx cap add ios
           fi

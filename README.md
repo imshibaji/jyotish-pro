@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.59`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.60`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,11 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.59`)
+## 6. Version Highlights (`v1.0.83 – v1.1.60`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.60`** | Auto-detected and regenerated `ios/` in `.github/workflows/mobile-release.yml` when `SceneDelegateProxy` (Capacitor 8+/9+) is present, fixing `cannot find 'SceneDelegateProxy' in scope` under pinned Capacitor v7. |
 | **`v1.1.59`** | Set `ARCHS=arm64` and `ONLY_ACTIVE_ARCH=YES` for iOS Simulator builds in `.github/workflows/mobile-release.yml` to skip failing `x86_64` `SceneDelegate.swift` compilation on Xcode 26.6, and added filtered `error:` summary output on failure. |
 | **`v1.1.58`** | Pinned Capacitor to stable **`@capacitor/*@7`** in `.github/workflows/mobile-release.yml` (both Android & iOS jobs) to fix Xcode SPM error `no versions of 'capacitor-swift-pm' match the requirement 9.2.0`. |
 | **`v1.1.57`** | Fixed GitHub Actions iOS artifact step (`No such file or directory` for `Debug-iphonesimulator`) by adding `set -euo pipefail`, `-destination 'generic/platform=iOS Simulator'`, explicit `CONFIGURATION_BUILD_DIR`, and dynamic `App.app` lookup in `.github/workflows/mobile-release.yml`. |
