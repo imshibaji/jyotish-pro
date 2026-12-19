@@ -36,8 +36,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept pre-installed Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Install project dependencies
         run: npm install --legacy-peer-deps
@@ -117,16 +117,29 @@ jobs:
       - name: Build unsigned iOS app bundle (Simulator / Verification)
         working-directory: ios/App
         run: |
+          set -euo pipefail
+          OUT_DIR="$GITHUB_WORKSPACE/ios-out"
+          mkdir -p "$OUT_DIR"
           if [ -d "App.xcworkspace" ]; then
-            xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO -derivedDataPath build | tee xcodebuild.log
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$OUT_DIR" build
           else
-            xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO -derivedDataPath build | tee xcodebuild.log
+            xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$OUT_DIR" build
           fi
 
       - name: Zip iOS build artifact
         run: |
-          cd ios/App/build/Build/Products/Debug-iphonesimulator
-          zip -r "$GITHUB_WORKSPACE/jyotish-pro-ios-simulator.zip" App.app
+          set -euo pipefail
+          APP_PATH=$(find "$GITHUB_WORKSPACE/ios-out" ios/App -maxdepth 6 -name "App.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: App.app not found after xcodebuild!"
+            ls -la "$GITHUB_WORKSPACE/ios-out" || true
+            exit 1
+          fi
+          APP_DIR=$(dirname "$APP_PATH")
+          APP_NAME=$(basename "$APP_PATH")
+          echo "Found $APP_PATH"
+          cd "$APP_DIR"
+          zip -r "$GITHUB_WORKSPACE/jyotish-pro-ios-simulator.zip" "$APP_NAME"
 
       - name: Upload iOS artifact
         uses: actions/upload-artifact@v4

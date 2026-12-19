@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.55`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.57`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.55',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.57',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.55",
+  "version": "1.1.57",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.55`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.57`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -438,6 +438,8 @@ To switch to PostgreSQL or MySQL:
 
 ### 12.5 Complete SPA URL Routing & CI/Auth Fixes (`v1.1.30 – v1.1.33`)
 - **`v1.1.30`**: Added full `ROUTE_MAP` (24 frontend routes) and `ADMIN_ROUTE_MAP` (12 admin routes) in `src/utils/routes.js` with `pushState`/`popstate` sync in `AdminDashboard.jsx`.
+- **`v1.1.57`**: Fixed GitHub Actions `ios-build` failure (`cd: ios/App/build/Build/Products/Debug-iphonesimulator: No such file or directory`) in `.github/workflows/mobile-release.yml`: removed silent `| tee` pipe masking, added `set -euo pipefail`, `-destination 'generic/platform=iOS Simulator'`, explicit `CONFIGURATION_BUILD_DIR=$GITHUB_WORKSPACE/ios-out`, and dynamic `find` lookup for `App.app`.
+- **`v1.1.56`**: Fixed GitHub Actions `android-build` failure (`Warning: Failed to find package 'tools'` from `android-actions/setup-android@v3` on cmdline-tools 16.0) by removing the deprecated action and accepting licenses on the pre-installed `ubuntu-latest` Android SDK directly.
 - **`v1.1.55`**: Added `branches: [main]` trigger to `.github/workflows/mobile-release.yml` so both Android APK and iOS Simulator builds run automatically on every push to `main` (while GitHub Release asset attachment remains scoped to `v*` tags). Updated **`MOBILE_APP_GUIDE.md`** Section 12.
 - **`v1.1.54`**: Added **`.github/workflows/mobile-release.yml`** for automated cloud builds on `v*` tag pushes and `workflow_dispatch`: `android-build` (`ubuntu-latest`, Node 22, Java 21, Android SDK, Capacitor sync + icon assets, builds APK & attaches to GitHub Release) and `ios-build` (`macos-latest`, Capacitor iOS, unsigned `App.app` simulator bundle artifact). Documented triggers and `VITE_API_BASE_URL` secret setup in **`MOBILE_APP_GUIDE.md`** (Section 12).
 - **`v1.1.53`**: Extended `UpdateBanner` in `src/App.jsx` with a **GitHub Releases auto-update checker** for Mobile/Web (`!window.desktop`). Queries `api.github.com/repos/imshibaji/jyotish-pro/releases/latest`, performs semver comparison against `APP_META.version`, selects attached `.apk` release asset URLs automatically, and opens the direct download link via `window.open` when Electron `openExternal` is absent. Added Section 11 to **`MOBILE_APP_GUIDE.md`** explaining GitHub APK releases and optional OTA JS updates (`@capgo/capacitor-updater`).

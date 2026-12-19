@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.55`) — Standalone Mobile App Developer Guide (Android & iOS)
+# Jyotish Pro (`v1.1.57`) — Standalone Mobile App Developer Guide (Android & iOS)
 
 This guide explains how to package **Jyotish Pro** as an installable standalone mobile app (**Android APK/AAB** and **iOS IPA/TestFlight**) using **Capacitor**, as an **additional target** alongside Web, Server, PWA, and Electron Desktop—without duplicating UI code or disturbing existing desktop/server builds.
 
@@ -135,7 +135,7 @@ npm run mobile:ios
 | 9 | **Notch / Status bar overlaps header** on iPhone/Android | Missing safe-area viewport inset handling on edge-to-edge screens. | Ensure `viewport-fit=cover` is in `index.html` and `contentInset: "automatic"` remains in `capacitor.config.json`. Add `env(safe-area-inset-top)` padding only if needed. |
 | 10 | **Hardware back button closes app immediately** on Android | Capacitor WebView does not map Android back button to browser history automatically unless configured. | Optionally install `@capacitor/app` and add a lightweight listener calling `window.history.back()` when history exists, otherwise `App.exitApp()`. |
 | 11 | **iOS CocoaPods install fails** | Outdated Ruby/Pods repo on macOS. | Run `cd ios/App && pod repo update && pod install` and retry `npx cap sync ios`. |
-| 12 | **Version mismatch** between app & Play Store / App Store | `package.json` bumped, but native build numbers weren't incremented. | Update `versionName`/`versionCode` in `android/app/build.gradle` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in Xcode to match `package.json` (`1.1.55`). |
+| 12 | **Version mismatch** between app & Play Store / App Store | `package.json` bumped, but native build numbers weren't incremented. | Update `versionName`/`versionCode` in `android/app/build.gradle` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in Xcode to match `package.json` (`1.1.57`). |
 
 ---
 
