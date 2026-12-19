@@ -7,6 +7,23 @@ const API_BASE = (() => {
   }
 })();
 
+export function hasApiBase() {
+  return Boolean(API_BASE);
+}
+
+export function isNativeCapacitor() {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
+      return Boolean(window.Capacitor.isNativePlatform());
+    }
+    const proto = String(window.location?.protocol || '');
+    return proto === 'capacitor:' || proto === 'ionic:';
+  } catch {
+    return false;
+  }
+}
+
 export function apiUrl(path) {
   const cleanPath = String(path || '').replace(/^\/+/, '');
   return API_BASE ? `${API_BASE}/api/${cleanPath}` : `/api/${cleanPath}`;
@@ -18,6 +35,33 @@ export function cleanParams(obj) {
   );
 }
 
+export async function safeParseJSON(res, url = '') {
+  const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+  if (contentType.includes('application/json')) {
+    return res.json();
+  }
+  const text = await res.text().catch(() => '');
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      // fall through to structured error
+    }
+  }
+  const isHtml = /^<!doctype html|^<html/i.test(trimmed) || contentType.includes('text/html');
+  return {
+    success: false,
+    code: isHtml ? 'HTML_RESPONSE' : 'INVALID_JSON',
+    status: res.status,
+    error: isHtml && !API_BASE && isNativeCapacitor()
+      ? 'Mobile API server URL (VITE_API_BASE_URL) is not configured for this build. Set your hosted HTTPS backend URL in GitHub Secrets and rebuild.'
+      : isHtml
+        ? `Server returned HTML instead of JSON (${res.status || 'unknown'})${url ? ` for ${url}` : ''}.`
+        : `Unexpected non-JSON response (${res.status || 'unknown'}).`,
+  };
+}
+
 export async function getJSON(path, params = {}, signal) {
   const qs = new URLSearchParams(cleanParams(params)).toString();
   const base = apiUrl(path);
@@ -26,15 +70,16 @@ export async function getJSON(path, params = {}, signal) {
     headers: { 'x-lang': 'en' },
     signal,
   });
-  return res.json();
+  return safeParseJSON(res, url);
 }
 
 export async function postJSON(path, body = {}, signal) {
-  const res = await fetch(apiUrl(path), {
+  const url = apiUrl(path);
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-lang': 'en' },
     body: JSON.stringify(cleanParams(body)),
     signal,
   });
-  return res.json();
+  return safeParseJSON(res, url);
 }

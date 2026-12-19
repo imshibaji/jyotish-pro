@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { getJSON, postJSON } from '../api/client';
+import { apiUrl, getJSON, postJSON } from '../api/client';
 import { TABS } from '../utils/constants';
 import { pathForTab } from '../utils/routes';
 import { makeChartCacheKey, readChartCache, writeChartCache } from '../utils/chartCache';
@@ -53,8 +53,8 @@ export function AppProvider({ children }) {
   const [cmsPages, setCmsPages] = useState([]);
 
   const refreshSiteSettings = useCallback(() => {
-    fetch('/api/site-settings', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
+    fetch(apiUrl('site-settings'), { cache: 'no-store' })
+      .then((r) => (r.ok && String(r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((d) => {
         if (d && d.success && d.settings) setSiteSettings(d.settings);
       })
@@ -62,8 +62,8 @@ export function AppProvider({ children }) {
   }, []);
 
   const refreshCmsPages = useCallback(() => {
-    fetch('/api/cms-pages', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
+    fetch(apiUrl('cms-pages'), { cache: 'no-store' })
+      .then((r) => (r.ok && String(r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((d) => {
         if (d && d.success && Array.isArray(d.pages)) setCmsPages(d.pages);
       })
@@ -421,8 +421,8 @@ export function AppProvider({ children }) {
     if (typeof window === 'undefined') return;
     const handleOffline = async () => {
       try {
-        const probe = await fetch('/api/horoscope', { cache: 'no-store' });
-        if (probe.ok) {
+        const probe = await fetch(apiUrl('horoscope'), { cache: 'no-store' });
+        if (probe.ok && String(probe.headers.get('content-type') || '').includes('application/json')) {
           setIsOnline(true);
           setOfflinePopup(null);
           return;

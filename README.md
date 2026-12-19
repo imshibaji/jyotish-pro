@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.64`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.65`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,11 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.64`)
+## 6. Version Highlights (`v1.0.83 – v1.1.65`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.65`** | Fixed `Unexpected token '<', "<!doctype "... is not valid JSON` on mobile by adding safe content-type JSON parsing in `src/api/client.js`, routing core `/api/*` fetches through `apiUrl()`, and upgrading mobile `UpdateBanner` with periodic/foreground GitHub Release checks, OS notification support, and one-time Android APK auto-download prompt. |
 | **`v1.1.64`** | Fixed app header (`position: fixed`) with safe-area top blending and automatic height spacer in `Header.jsx`, plus `overflow-x: clip` in `index.css`/`App.jsx`, so the header stays locked while page content scrolls smoothly on mobile and desktop. |
 | **`v1.1.63`** | Switched `.github/workflows/release.yml` and `mobile-release.yml` to **parallel builds** across Windows, Linux, macOS, Android, and iOS simultaneously (all running right after `test`), while preserving partial/best-effort GitHub Release publishing with only the successfully built artifacts. |
 | **`v1.1.62`** | Enabled partial/best-effort GitHub Release publishing in `.github/workflows/release.yml` and `mobile-release.yml`: if any OS build (e.g., macOS or Windows) fails, sequential builds continue and all successfully compiled installers/APKs/zips are still published with a per-platform status summary. |

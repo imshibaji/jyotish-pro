@@ -1,3 +1,4 @@
+import { apiUrl } from '../api/client';
 const DEVICE_ID_KEY = 'jyotish.deviceId.v1';
 export const USER_TOKEN_KEY = 'jyotish.userToken.v1';
 
@@ -42,7 +43,7 @@ export function trackUsage(payload = {}) {
       (window.desktop ? 'Desktop' : 'Web') +
       (navigator.platform ? ` (${navigator.platform})` : '');
 
-    fetch('/api/track', {
+    fetch(apiUrl('track'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -258,10 +258,10 @@ function UpdateBanner() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (!window.desktop) {
-      // Mobile (Capacitor) / Web: auto-check latest GitHub Release against APP_META.version
+      // Mobile (Capacitor) / Web: check latest GitHub Release on launch, foreground, and every 30 min
       const isNewer = (latest, current) => {
-        const a = String(latest || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-        const b = String(current || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+        const a = String(latest || '').replace(/^v/i, '').split(/[.-]/).filter((p) => /^\d+$/.test(p)).map((n) => parseInt(n, 10) || 0);
+        const b = String(current || '').replace(/^v/i, '').split(/[.-]/).filter((p) => /^\d+$/.test(p)).map((n) => parseInt(n, 10) || 0);
         for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
           if ((a[i] || 0) > (b[i] || 0)) return true;
           if ((a[i] || 0) < (b[i] || 0)) return false;
@@ -271,23 +271,62 @@ function UpdateBanner() {
       const repoPath = (APP_META.githubRepoUrl || '').replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
       if (!repoPath) return;
       let cancelled = false;
-      fetch(`https://api.github.com/repos/${repoPath}/releases/latest`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((rel) => {
-          if (cancelled || !rel || !rel.tag_name) return;
-          const latestVer = String(rel.tag_name).replace(/^v/i, '');
-          if (!isNewer(latestVer, APP_META.version)) return;
-          const assets = Array.isArray(rel.assets) ? rel.assets : [];
-          const apkAsset = assets.find((a) => a && /\.apk$/i.test(a.name || ''));
-          setDismissed(false);
-          setUpd({
-            status: 'fallback-available',
-            version: latestVer,
-            releaseUrl: (apkAsset && apkAsset.browser_download_url) || rel.html_url || `${APP_META.githubRepoUrl}/releases/latest`,
-          });
-        })
-        .catch(() => {});
-      return () => { cancelled = true; };
+      const checkRelease = () => {
+        fetch(`https://api.github.com/repos/${repoPath}/releases/latest`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((rel) => {
+            if (cancelled || !rel || !rel.tag_name) return;
+            const latestVer = String(rel.tag_name).replace(/^v/i, '');
+            if (!isNewer(latestVer, APP_META.version)) return;
+            const assets = Array.isArray(rel.assets) ? rel.assets : [];
+            const apkAsset = assets.find((a) => a && /\.apk$/i.test(a.name || ''));
+            const apkUrl = (apkAsset && apkAsset.browser_download_url) || '';
+            const releaseUrl = apkUrl || rel.html_url || `${APP_META.githubRepoUrl}/releases/latest`;
+            setDismissed(false);
+            setUpd({
+              status: 'fallback-available',
+              version: latestVer,
+              releaseUrl,
+              hasApk: Boolean(apkUrl),
+            });
+            // Show native browser/WebView notification if permitted
+            try {
+              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                const notifiedKey = 'jyotish.lastNotifiedVer';
+                if (localStorage.getItem(notifiedKey) !== latestVer) {
+                  localStorage.setItem(notifiedKey, latestVer);
+                  new Notification(`Jyotish Pro v${latestVer}`, {
+                    body: apkUrl
+                      ? 'New mobile update is ready to download and install.'
+                      : 'A new version is available on GitHub Releases.',
+                  });
+                }
+              }
+            } catch {}
+            // Auto-trigger APK download once per new version if enabled (Android prompts user to tap Install)
+            try {
+              const autoEnabled = localStorage.getItem('jyotish.autoInstallUpdate') !== 'false';
+              const lastPrompted = localStorage.getItem('jyotish.lastPromptedApkVer');
+              if (autoEnabled && apkUrl && lastPrompted !== latestVer) {
+                localStorage.setItem('jyotish.lastPromptedApkVer', latestVer);
+                const isAndroid = /android/i.test(navigator.userAgent || '');
+                if (isAndroid) {
+                  window.open(apkUrl, '_blank', 'noopener,noreferrer');
+                }
+              }
+            } catch {}
+          })
+          .catch(() => {});
+      };
+      checkRelease();
+      const timer = setInterval(checkRelease, 30 * 60 * 1000);
+      const onVis = () => { if (document.visibilityState === 'visible') checkRelease(); };
+      document.addEventListener('visibilitychange', onVis);
+      return () => {
+        cancelled = true;
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange', onVis);
+      };
     }
     const handleData = (data) => {
       if (!data) return;
@@ -399,7 +438,15 @@ function UpdateBanner() {
       )}
 
       {upd.status === 'fallback-available' && (
-        <div className="mt-2.5">
+        <div className="mt-2.5 space-y-2">
+          <label className="flex cursor-pointer items-center gap-2 text-[11px] text-stone-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={autoInstall}
+              onChange={(e) => toggleAutoInstall(e.target.checked)}
+            />
+            <span>{tr('নতুন ভার্সন এলে অটো-ডাউনলোড (Android APK)')}</span>
+          </label>
           <button
             type="button"
             onClick={() => {

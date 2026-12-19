@@ -1,3 +1,4 @@
+import { apiUrl } from '../api/client';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { DICT, localizeName, translateText } from '../utils/i18n';
 
@@ -34,8 +35,8 @@ export function I18nProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/i18n.json')
-      .then((r) => (r.ok ? r.json() : null))
+    fetch(apiUrl('i18n.json'))
+      .then((r) => (r.ok && String(r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
       .then((data) => {
         if (active && data) {
           window.I18N_SERVER = data;
@@ -61,8 +62,8 @@ export function I18nProvider({ children }) {
     }
 
     const onRulesUpdated = () => {
-      fetch('/api/i18n.json')
-        .then((r) => (r.ok ? r.json() : null))
+      fetch(apiUrl('i18n.json'))
+        .then((r) => (r.ok && String(r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
         .then((data) => {
           if (active && data) {
             window.I18N_SERVER = data;
