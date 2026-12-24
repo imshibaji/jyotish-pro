@@ -24,7 +24,7 @@ import AiChatView from './components/ai/AiChatView';
 import ContactView from './components/contact/ContactView';
 import MantraSplash from './components/common/MantraSplash';
 import AdminDashboard from './components/admin/AdminDashboard';
-import { matchRoute } from './utils/routes';
+import { matchRoute, buildKundaliSlug, kundaliPath } from './utils/routes';
 
 import ChartTab from './components/classic/ChartTab';
 import VargaTab from './components/classic/VargaTab';
@@ -509,7 +509,8 @@ function MainWorkspace() {
   });
   const [adminAuthChecked, setAdminAuthChecked] = useState(false);
   const { t, tr } = useI18n();
-  const { life, ask, kp, kpHorary, loading, activeTab, setTab, printMode, showRashiExplorer, setShowRashiExplorer, sidebarOpen, setSidebarOpen } = useApp();
+  const { life, ask, kp, kpHorary, loading, activeTab, setTab, printMode, showRashiExplorer, setShowRashiExplorer, sidebarOpen, setSidebarOpen, profiles, activeKundaliSlug, viewingHome, setViewingHome, compute } = useApp();
+  const autoLoadedSlugRef = React.useRef('');
 
   useEffect(() => {
     if (!activeTab) return;
@@ -579,18 +580,39 @@ function MainWorkspace() {
       } else if (matched.view === 'rashi') {
         setContactOpen(false);
         setAiOpen(false);
-        setShowRashiExplorer(true);
+        setShowRashiExplorer(false);
+        setViewingHome(true);
+      } else if (matched.view === 'kundali') {
+        setContactOpen(false);
+        setAiOpen(false);
+        setShowRashiExplorer(false);
+        setViewingHome(false);
+        const slug = matched.slug || '';
+        if (slug && slug !== activeKundaliSlug && autoLoadedSlugRef.current !== slug) {
+          const target = (profiles || []).find(
+            (item) => buildKundaliSlug(item) === slug || String(item.id || '').toLowerCase() === slug.toLowerCase()
+          );
+          if (target) {
+            autoLoadedSlugRef.current = slug;
+            compute(target);
+          }
+        }
       } else if (matched.view === 'app') {
         setContactOpen(false);
         setAiOpen(false);
         setShowRashiExplorer(false);
-        if (matched.tab) setTab(matched.tab, true);
+        if (matched.path === '/') {
+          setViewingHome(true);
+        } else {
+          setViewingHome(false);
+          if (matched.tab) setTab(matched.tab, true);
+        }
       }
     };
     applyRoute();
     window.addEventListener('popstate', applyRoute);
     return () => window.removeEventListener('popstate', applyRoute);
-  }, [adminAuth.token, adminAuthChecked, setTab, setShowRashiExplorer]);
+  }, [adminAuth.token, adminAuthChecked, setTab, setShowRashiExplorer, setViewingHome, profiles, activeKundaliSlug, compute]);
 
   useEffect(() => {
     const onAskAi = (e) => {
@@ -642,8 +664,20 @@ function MainWorkspace() {
           setContactOpen(false);
           setAdminOpen(false);
           setShowRashiExplorer(false);
+          setViewingHome(true);
           if (typeof window !== 'undefined' && window.location.pathname !== '/') {
             window.history.pushState({}, '', '/');
+          }
+        }}
+        onOpenKundali={() => {
+          setAiOpen(false);
+          setContactOpen(false);
+          setAdminOpen(false);
+          setShowRashiExplorer(false);
+          setViewingHome(false);
+          const nextUrl = kundaliPath();
+          if (typeof window !== 'undefined' && window.location.pathname !== nextUrl) {
+            window.history.pushState({}, '', nextUrl);
           }
         }}
         onOpenBug={() => setBugOpen(true)}
@@ -652,17 +686,19 @@ function MainWorkspace() {
           setAdminOpen(false);
           setContactOpen((v) => {
             const next = !v;
-            if (typeof window !== 'undefined') window.history.pushState({}, '', next ? '/consultation' : '/');
+            const fallback = life && !viewingHome ? kundaliPath() : '/';
+            if (typeof window !== 'undefined') window.history.pushState({}, '', next ? '/consultation' : fallback);
             return next;
           });
         }}
         onOpenAi={() => {
           if (life) {
-              setContactOpen(false);
+            setContactOpen(false);
             setAdminOpen(false);
             setAiOpen((v) => {
               const next = !v;
-              if (typeof window !== 'undefined') window.history.pushState({}, '', next ? '/ai-astrologer' : '/');
+              const fallback = viewingHome ? '/' : kundaliPath();
+              if (typeof window !== 'undefined') window.history.pushState({}, '', next ? '/ai-astrologer' : fallback);
               return next;
             });
           }
@@ -715,7 +751,7 @@ function MainWorkspace() {
               </div>
             )}
 
-            {!loading && (!life || showRashiExplorer) && (
+            {!loading && (!life || viewingHome || showRashiExplorer) && (
               <div className="space-y-4">
                 {!life && (
                   <section id="empty" className="card py-6 text-center">
@@ -739,12 +775,12 @@ function MainWorkspace() {
                     )}
                   </section>
                 )}
-                <LiveTransitTimeline />
+                <LiveTransitTimeline key="home-transit" forceGeneric={true} />
                 <RashiTransitExplorer />
               </div>
             )}
 
-            {!loading && life && !showRashiExplorer && (
+            {!loading && life && !viewingHome && !showRashiExplorer && (
               <div id="results" className="w-full space-y-4">
                 <PrintHeader />
                 <NativeSummaryBanner />

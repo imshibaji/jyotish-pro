@@ -46,8 +46,45 @@ export function pathForTab(tabId) {
   return found ? found.path : '/';
 }
 
+export function buildKundaliSlug(profileOrMeta) {
+  const p = profileOrMeta || {};
+  const rawName = String(p.name || p.label || '').trim();
+  const asciiName = rawName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/[\s-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 36);
+  const baseName = asciiName || 'kundali';
+  const idPart = String(p.id || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  if (idPart) return `${baseName}-${idPart}`;
+  const datePart = String(p.date || '').replace(/[^0-9]/g, '');
+  const timePart = String(p.time || '').replace(/[^0-9]/g, '').slice(0, 4);
+  if (datePart) return `${baseName}-${datePart}${timePart ? `-${timePart}` : ''}`;
+  return baseName;
+}
+
+export function kundaliPath() {
+  return '/kundali';
+}
+
+export function matchKundaliRoute(pathname) {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/kundali') return { path: '/kundali', view: 'kundali', slug: '', mode: 'classic', tab: 'chart', label: 'কুণ্ডলী দেখুন' };
+  const m = clean.match(/^\/kundali\/([^/]+)$/);
+  if (m) {
+    let decoded = m[1];
+    try { decoded = decodeURIComponent(m[1]); } catch {}
+    return { path: clean, view: 'kundali', slug: decoded, mode: 'classic', tab: 'chart', label: 'কুণ্ডলী দেখুন' };
+  }
+  return null;
+}
+
 export function matchRoute(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  const k = matchKundaliRoute(clean);
+  if (k) return k;
   return ROUTE_MAP.find((r) => r.path === clean) || null;
 }
 

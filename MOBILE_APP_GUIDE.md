@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.65`) — Standalone Mobile App Developer Guide (Android & iOS)
+# Jyotish Pro (`v1.1.78`) — Standalone Mobile App Developer Guide (Android & iOS)
 
 This guide explains how to package **Jyotish Pro** as an installable standalone mobile app (**Android APK/AAB** and **iOS IPA/TestFlight**) using **Capacitor**, as an **additional target** alongside Web, Server, PWA, and Electron Desktop—without duplicating UI code or disturbing existing desktop/server builds.
 
@@ -135,7 +135,7 @@ npm run mobile:ios
 | 9 | **Notch / Status bar overlaps header** on iPhone/Android | Missing safe-area viewport inset handling on edge-to-edge screens. | Ensure `viewport-fit=cover` is in `index.html` and `contentInset: "automatic"` remains in `capacitor.config.json`. Add `env(safe-area-inset-top)` padding only if needed. |
 | 10 | **Hardware back button closes app immediately** on Android | Capacitor WebView does not map Android back button to browser history automatically unless configured. | Optionally install `@capacitor/app` and add a lightweight listener calling `window.history.back()` when history exists, otherwise `App.exitApp()`. |
 | 11 | **iOS CocoaPods install fails** | Outdated Ruby/Pods repo on macOS. | Run `cd ios/App && pod repo update && pod install` and retry `npx cap sync ios`. |
-| 12 | **Version mismatch** between app & Play Store / App Store | `package.json` bumped, but native build numbers weren't incremented. | Update `versionName`/`versionCode` in `android/app/build.gradle` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in Xcode to match `package.json` (`1.1.65`). |
+| 12 | **Version mismatch** between app & Play Store / App Store | `package.json` bumped, but native build numbers weren't incremented. | Update `versionName`/`versionCode` in `android/app/build.gradle` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in Xcode to match `package.json` (`1.1.78`). |
 
 ---
 
@@ -298,3 +298,47 @@ A ready-to-use cloud build workflow is included at **`.github/workflows/mobile-r
 3. **Optional GitHub Repository Secret:**
    - Go to **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `VITE_API_BASE_URL` → Value: `https://your-live-jyotish-server.com`
+---
+
+## 13. Installing & Distributing on iPad / iPhone (Without Public App Store)
+
+> **Important Note on CI Artifact:** The `jyotish-pro-ios-simulator.zip` produced by GitHub Actions is built with `-sdk iphonesimulator` and `CODE_SIGNING_ALLOWED=NO`. It runs **only inside the macOS Xcode Simulator** and **cannot be installed directly on a physical iPad or iPhone**.
+
+Use any of the four options below to install Jyotish Pro on a real iPad/iPhone without publishing publicly to the App Store:
+
+| Option | Apple Developer Account | Expiry / Renewal | Best For |
+| --- | --- | --- | --- |
+| **1. Mac + Xcode (USB)** | Free Apple ID (or Paid \$99/yr) | 7 days (Free) / 1 year (Paid) | Fastest direct install on your own iPad |
+| **2. AltStore / Sideloadly (`.ipa`)** | Free Apple ID | 7 days (AltStore auto-refreshes on same Wi-Fi) | Installing from Windows or Mac without Xcode |
+| **3. Ad Hoc / TestFlight (`.ipa`)** | Paid Apple Developer (\$99/yr) | 1 year (Ad Hoc) / 90 days per build (TestFlight) | Sharing with up to 100 devices (Ad Hoc) or private link + auto-updates (TestFlight) |
+| **4. Safari PWA (Add to Home Screen)** | None needed | Never expires | Instant full-screen app with automatic web updates |
+
+### Option 1: Direct Install via Mac + Xcode (Free & Fastest)
+1. Build and open the iOS project on your Mac:
+   ```bash
+   npm run build && npx cap sync ios && npx cap open ios
+   ```
+2. Connect your iPad via USB and tap **Trust This Computer** on the iPad.
+3. In Xcode: select the **App** target → **Signing & Capabilities** → enable **Automatically manage signing** → select your **Apple ID (Personal Team)**.
+4. Select your connected **iPad** as the run destination and click **Run (▶)**.
+5. On the iPad (first time only):
+   - Enable **Settings → Privacy & Security → Developer Mode** (the iPad will restart).
+   - Open **Settings → General → VPN & Device Management** and tap **Trust** on your Apple ID profile.
+6. *Note:* Builds signed with a free Apple ID expire after **7 days**; reconnect and click **Run (▶)** in Xcode to refresh.
+
+### Option 2: Sideload an `.ipa` with AltStore or Sideloadly (Windows / Mac)
+1. Export an `iphoneos` `.ipa` archive (from Xcode: **Product → Archive → Distribute App → Debugging/Custom**, or via CI with signing certificates).
+2. Install **AltStore** or **Sideloadly** on your computer and connect your iPad.
+3. Load the `.ipa` and sign it with your Apple ID.
+4. AltStore can automatically refresh the 7-day signature over the same Wi-Fi network.
+
+### Option 3: Private Distribution via TestFlight or Ad Hoc (Paid Apple Developer — \$99/yr)
+- **Ad Hoc:** Register up to **100** iPad/iPhone UDIDs in your Apple Developer portal, build a signed Ad Hoc `.ipa` valid for **1 year**, and install via Finder, Apple Configurator, or an OTA manifest link.
+- **TestFlight (Private):** Upload your signed build to App Store Connect **without** submitting it to the public App Store. Invite testers via link or email—they receive **one-tap updates** directly through TestFlight.
+- **CI/CD Automation:** Store your Apple signing certificate (`.p12`), certificate password, and provisioning profile (`.mobileprovision`) as **GitHub Actions Secrets** to produce signed `.ipa` files automatically in the cloud.
+
+### Option 4: Instant Zero-Certificate Install (iPad Safari PWA)
+1. Host the Jyotish Pro web app on HTTPS.
+2. Open the URL in **Safari** on your iPad.
+3. Tap **Share → Add to Home Screen**.
+4. Launches full-screen with your app icon and receives updates automatically—no Xcode, certificates, or 7-day re-signing required.

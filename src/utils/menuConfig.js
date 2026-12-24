@@ -5,7 +5,7 @@ export const DEFAULT_HEADER_MENU = [
   { id: 'mask', labelBn: 'নাম লুকান / দেখান', labelEn: 'Mask / Show Names', labelHi: 'नाम छिपाएँ / दिखाएँ', visible: true },
   { id: 'account', labelBn: 'অ্যাকাউন্ট', labelEn: 'Account', labelHi: 'खाता', visible: false },
   { id: 'lang', labelBn: 'ভাষা নির্বাচন', labelEn: 'Language Selector', labelHi: 'भाषा चयन', visible: true },
-  { id: 'rashi', labelBn: '১২ রাশির গোচর', labelEn: '12 Rashi Transit', labelHi: '12 राशि गोचर', visible: true },
+  { id: 'rashi', labelBn: 'কুণ্ডলী দেখুন', labelEn: 'View Kundali', labelHi: 'कुंडली देखें', visible: true },
   { id: 'theme', labelBn: 'থিম (দিন/রাত)', labelEn: 'Theme Toggle', labelHi: 'थीम (दिन/रात)', visible: true },
 ];
 

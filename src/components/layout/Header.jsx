@@ -7,7 +7,7 @@ import { useI18n } from '../../context/I18nContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 
-export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpenAccount, onGoHome, onOpenAi, onCloseAi, onOpenContact, onOpenBug }) {
+export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpenAccount, onGoHome, onOpenKundali, onOpenAi, onCloseAi, onOpenContact, onOpenBug }) {
   const [bugCount, setBugCount] = useState(() => getCapturedBugs().length);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [canInstallPwa, setCanInstallPwa] = useState(false);
@@ -51,6 +51,7 @@ export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpen
     life,
     showRashiExplorer,
     setShowRashiExplorer,
+    viewingHome,
     sidebarOpen,
     setSidebarOpen,
     maskNames,
@@ -193,21 +194,32 @@ export default function Header({ aiOpen, contactOpen, adminOpen, appUser, onOpen
                   <option value="hi">हिन्दी</option>
                 </select>
               );
-            case 'rashi':
+            case 'rashi': {
               if (!life) return null;
+              const isKundaliActive = !aiOpen && !contactOpen && !adminOpen && !viewingHome && !showRashiExplorer;
               return (
                 <button
                   key="rashi"
+                  id={mobile ? 'btn-view-kundali-mobile' : 'btn-view-kundali'}
                   type="button"
                   onClick={runAndClose(() => {
                     if (aiOpen) onCloseAi?.();
-                                        setShowRashiExplorer((v) => !v);
+                    if (onOpenKundali) {
+                      onOpenKundali();
+                    } else {
+                      setShowRashiExplorer(false);
+                    }
                   })}
-                  className={`btn-ghost py-1.5 text-xs ${mobile ? 'w-full justify-center' : 'py-1'} ${!aiOpen && showRashiExplorer ? 'border-saffron-500 text-saffron-700 dark:text-saffron-400' : ''}`}
+                  className={`btn-ghost py-1.5 text-xs font-semibold ${mobile ? 'w-full justify-center' : 'py-1'} ${
+                    isKundaliActive
+                      ? 'border-saffron-500 bg-saffron-50 text-saffron-700 dark:border-saffron-500 dark:bg-saffron-950/50 dark:text-saffron-300'
+                      : ''
+                  }`}
                 >
-                  {showRashiExplorer ? tr('কুণ্ডলী দেখুন') : labelOf(item, tr('১২ রাশির গোচর'))}
+                  {tr('কুণ্ডলী দেখুন')}
                 </button>
               );
+            }
             case 'theme':
               return (
                 <button

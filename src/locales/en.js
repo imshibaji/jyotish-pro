@@ -1511,6 +1511,8 @@ window.LOCALES.en = {
     ["বর্তমান গোচর, KP ভাব-চলিত চার্ট", "Current Transit, KP Bhava-Chalit Chart"],
     ["ইন্টারনেট কানেকশন নেই", "No Internet Connection"],
     ["ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।", "No internet connection — transit will not update. Showing last saved results from cache."],
+    ["মোবাইল অ্যাপে API সার্ভার URL (VITE_API_BASE_URL) সেট করা নেই — GitHub Secrets/Variables-এ সেট করে রিবিল্ড করুন। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।", "Mobile API server URL (VITE_API_BASE_URL) is not set — configure it in GitHub Secrets/Variables and rebuild. Showing last saved results from cache."],
+    ["সার্ভার থেকে গোচর ডেটা পাওয়া যায়নি — সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।", "Could not fetch transit data from the server — showing last saved results from cache."],
     ["ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে ফলাফল দেখা যাবে।", "No internet connection — transit will not update. Saved results can be viewed from cache."],
     ["ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না।", "No internet connection — transit will not update."],
     ["ইন্টারনেট সংযোগ ফিরে এসেছে — সার্ভার থেকে লেটেস্ট গোচর আপডেট নেওয়া হয়েছে ✓", "Internet restored — latest transit update fetched from server ✓"],

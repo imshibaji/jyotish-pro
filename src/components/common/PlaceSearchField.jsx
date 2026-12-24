@@ -28,22 +28,101 @@ export default function PlaceSearchField({
     setMsg({ type: 'info', text: tr('খুঁজছি…') });
     setCandidates([]);
     try {
-      const r = await getJSON('place', { city: q });
-      if (!r.success) {
-        setMsg({ type: 'err', text: tr(r.message || 'জায়গা পাওয়া যায়নি।') });
+      let r = null;
+      let list = [];
+      let isAmbiguous = false;
+      let backendFailed = false;
+
+      // 1. Primary: Backend API (/api/place or VITE_API_BASE_URL/api/place)
+      try {
+        r = await getJSON('place', { city: q });
+        if (r && r.success) {
+          list =
+            r.candidates && r.candidates.length
+              ? r.candidates
+              : r.location
+              ? [r.location]
+              : [];
+          isAmbiguous = Boolean(r.ambiguous);
+        } else if (r && (r.code === 'HTML_RESPONSE' || r.code === 'INVALID_JSON')) {
+          backendFailed = true;
+        }
+      } catch {
+        backendFailed = true;
+        r = null;
+      }
+
+      // 2. Online Fallback #1: Open-Meteo Geocoding API (HTTPS, CORS-friendly, no key)
+      if (!list.length && (backendFailed || !r || !r.success)) {
+        try {
+          const omUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
+          const omRes = await fetch(omUrl);
+          if (omRes.ok) {
+            const omData = await omRes.json();
+            if (Array.isArray(omData?.results) && omData.results.length > 0) {
+              list = omData.results.map((item) => ({
+                name: item.name || q,
+                state: item.admin1 || item.admin2 || '',
+                country: item.country || item.country_code || '',
+                latitude: item.latitude,
+                longitude: item.longitude,
+                timezone: item.timezone || 'UTC',
+              }));
+              isAmbiguous = list.length > 1;
+              r = { success: true, ambiguous: isAmbiguous, candidates: list };
+            }
+          }
+        } catch {
+          // continue to secondary fallback
+        }
+      }
+
+      // 3. Online Fallback #2: OpenStreetMap Nominatim (HTTPS, CORS-friendly, no key)
+      if (!list.length && (backendFailed || !r || !r.success)) {
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`;
+          const nomRes = await fetch(nomUrl, { headers: { Accept: 'application/json' } });
+          if (nomRes.ok) {
+            const nomData = await nomRes.json();
+            if (Array.isArray(nomData) && nomData.length > 0) {
+              list = nomData.map((item) => {
+                const addr = item.address || {};
+                const country = addr.country || '';
+                const tzGuess = /india/i.test(country)
+                  ? 'Asia/Kolkata'
+                  : /bangladesh/i.test(country)
+                  ? 'Asia/Dhaka'
+                  : 'UTC';
+                return {
+                  name: item.name || addr.city || addr.town || addr.village || q,
+                  state: addr.state || addr.county || '',
+                  country,
+                  latitude: Number(item.lat),
+                  longitude: Number(item.lon),
+                  timezone: tzGuess,
+                };
+              });
+              isAmbiguous = list.length > 1;
+              r = { success: true, ambiguous: isAmbiguous, candidates: list };
+            }
+          }
+        } catch {
+          // handled gracefully below
+        }
+      }
+
+      if (!r || !r.success || !list.length) {
+        const errText = backendFailed
+          ? tr('জায়গা খোঁজা যায়নি — ইন্টারনেট কানেকশন বা সার্ভার URL (VITE_API_BASE_URL) চেক করুন।')
+          : tr((r && (r.message || r.error)) || 'জায়গা পাওয়া যায়নি।');
+        setMsg({ type: 'err', text: errText });
         return;
       }
-      const list =
-        r.candidates && r.candidates.length
-          ? r.candidates
-          : r.location
-          ? [r.location]
-          : [];
       if (!list.length) {
         setMsg({ type: 'err', text: tr('জায়গা পাওয়া যায়নি।') });
         return;
       }
-      if (list.length === 1 && !r.ambiguous) {
+      if (list.length === 1 && !isAmbiguous) {
         const c = list[0];
         const label = [c.name, c.state, c.country].filter(Boolean).join(', ');
         onPickPlace({ label, lat: c.latitude, lng: c.longitude, tz: c.timezone });
@@ -59,7 +138,7 @@ export default function PlaceSearchField({
       });
       setCandidates(list);
     } catch (e) {
-      setMsg({ type: 'err', text: `${tr('অনুসন্ধান করা গেল না: ')}${e.message}` });
+      setMsg({ type: 'err', text: tr('জায়গা খোঁজা যায়নি — ইন্টারনেট কানেকশন বা সার্ভার URL চেক করুন।') });
     }
   }, [value, compact, onPickPlace, tr]);
 

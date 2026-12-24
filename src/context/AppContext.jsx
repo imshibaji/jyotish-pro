@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { apiUrl, getJSON, postJSON } from '../api/client';
+import { apiUrl, getJSON, postJSON, hasApiBase, isNativeCapacitor } from '../api/client';
 import { TABS } from '../utils/constants';
-import { pathForTab } from '../utils/routes';
+import { pathForTab, kundaliPath } from '../utils/routes';
 import { makeChartCacheKey, readChartCache, writeChartCache } from '../utils/chartCache';
 import { trackUsage } from '../utils/deviceTracker';
 import { useI18n } from './I18nContext';
@@ -116,6 +116,8 @@ export function AppProvider({ children }) {
   const [activeVarga, setActiveVarga] = useState('D9');
   const [printMode, setPrintMode] = useState(null);
   const [showRashiExplorer, setShowRashiExplorer] = useState(false);
+  const [activeKundaliSlug, setActiveKundaliSlug] = useState('');
+  const [viewingHome, setViewingHome] = useState(false);
   const [sidebarOpen, setSidebarOpenState] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_KEY) === 'true';
@@ -352,7 +354,7 @@ export function AppProvider({ children }) {
         const normTime = d.time && d.time.length === 5 ? `${d.time}:00` : (d.time || '');
         const normName = (d.name || '').trim().toLowerCase();
         const normPlace = (d.place || locMeta.name || '').trim().toLowerCase();
-        const alreadySaved = curProfiles.some((x) => {
+        const matchedSaved = curProfiles.find((x) => {
           const xTime = x.time && x.time.length === 5 ? `${x.time}:00` : (x.time || '');
           const xName = (x.name || '').trim().toLowerCase();
           const xPlace = (x.place || '').trim().toLowerCase();
@@ -363,7 +365,8 @@ export function AppProvider({ children }) {
             (xPlace === normPlace || (d.lat && x.lat === d.lat && x.lng === d.lng))
           );
         });
-        if (!alreadySaved) {
+        let resolvedProfile = matchedSaved;
+        if (!matchedSaved) {
           const displayName = (d.name || '').trim() || locMeta.name || (lang === 'bn' ? 'জাতক' : lang === 'hi' ? 'जातक' : 'Native');
           const entry = {
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -382,6 +385,17 @@ export function AppProvider({ children }) {
             marriageDate: d.marriageDate || '',
           };
           persistProfiles([entry, ...curProfiles]);
+          resolvedProfile = entry;
+        }
+
+        setActiveKundaliSlug('');
+        setViewingHome(false);
+        setShowRashiExplorer(false);
+        if (typeof window !== 'undefined' && !/^\/admin/.test(window.location.pathname)) {
+          const targetUrl = kundaliPath();
+          if (window.location.pathname !== targetUrl) {
+            window.history.pushState({}, '', targetUrl);
+          }
         }
 
         resetKp();
@@ -402,8 +416,14 @@ export function AppProvider({ children }) {
             asOf: cached.asOf || cached.life?.transits?.asOf || '',
             updatedAt: cached.updatedAt,
           });
+          const missingMobileUrl = isNativeCapacitor() && !hasApiBase();
+          const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
           setOfflinePopup({
-            message: tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
+            message: missingMobileUrl
+              ? tr('মোবাইল অ্যাপে API সার্ভার URL (VITE_API_BASE_URL) সেট করা নেই — GitHub Secrets/Variables-এ সেট করে রিবিল্ড করুন। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।')
+              : browserOffline
+                ? tr('ইন্টারনেট কানেকশন নেই — গোচর আপডেট হবে না। সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।')
+                : tr('সার্ভার থেকে গোচর ডেটা পাওয়া যায়নি — সংরক্ষিত ক্যাশ থেকে শেষ ফলাফল দেখানো হচ্ছে।'),
             hasCache: true,
             asOf: cached.asOf || cached.life?.transits?.asOf || '',
           });
@@ -607,14 +627,15 @@ export function AppProvider({ children }) {
       setActiveMode(group);
       setActiveTab(id);
       setLastTabByMode((prev) => ({ ...prev, [group]: id }));
+      setViewingHome(false);
       if (!skipUrl && typeof window !== 'undefined' && !/^\/admin/.test(window.location.pathname)) {
-        const nextPath = pathForTab(id);
+        const nextPath = id === 'chart' && life ? kundaliPath() : pathForTab(id);
         if (nextPath && window.location.pathname !== nextPath) {
           window.history.pushState({}, '', nextPath);
         }
       }
     },
-    []
+    [life]
   );
 
   const setMode = useCallback(
@@ -633,14 +654,15 @@ export function AppProvider({ children }) {
           : 'chart';
       const nextTab = lastTabByMode[validMode] || fallback;
       setActiveTab(nextTab);
+      setViewingHome(false);
       if (typeof window !== 'undefined' && !/^\/admin/.test(window.location.pathname)) {
-        const nextPath = pathForTab(nextTab);
+        const nextPath = nextTab === 'chart' && life ? kundaliPath() : pathForTab(nextTab);
         if (nextPath && window.location.pathname !== nextPath) {
           window.history.pushState({}, '', nextPath);
         }
       }
     },
-    [lastTabByMode]
+    [lastTabByMode, life]
   );
 
   // Trigger lazy data fetch when switching to KP or Numero tabs
@@ -779,6 +801,10 @@ export function AppProvider({ children }) {
         printMode,
         showRashiExplorer,
         setShowRashiExplorer,
+        activeKundaliSlug,
+        setActiveKundaliSlug,
+        viewingHome,
+        setViewingHome,
         sidebarOpen,
         setSidebarOpen,
         maskNames,

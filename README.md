@@ -1,4 +1,4 @@
-# JyotishPro (`v1.1.65`) — App Setup, Launching & Developer Guide
+# JyotishPro (`v1.1.78`) — App Setup, Launching & Developer Guide
 
 Vedic Astrology (Parashari), KP (Krishnamurti Paddhati), Numerology (Lo Shu & Vedic), Matchmaking, PDF Book Maker (with background Pause/Resume/Stop), **AI Self-Testing & Bug Fix Scanner (`BN · HI · EN`)**, and **Personalized Astro-GPT** powered by **Electron 35**, **Vite 6**, **React 18**, **Tailwind CSS v4**, **Express 5**, **Knex.js (`sql.js`)**, and **Swiss Ephemeris (`sweph`)**.
 
@@ -129,10 +129,17 @@ curl http://127.0.0.1:3456/health
 
 ---
 
-## 6. Version Highlights (`v1.0.83 – v1.1.65`)
+## 6. Version Highlights (`v1.0.83 – v1.1.78`)
 
 | Version | Key Updates |
 |---|---|
+| **`v1.1.78`** | **Clean `/kundali` URL:** Simplified the Kundali page route to strictly `/kundali` (without appending native name or ID slugs), keeping all navigation, Home (`/`) logo reset, and View Kundali header highlighting working cleanly. |
+| **`v1.1.77`** | **Isolated Home vs. Kundali Live Transit Clock:** Added `forceGeneric` prop and separate React key (`key="home-transit"`) to `LiveTransitTimeline` on the Home page (`/`), ensuring the Home page always displays the default 12-Rashi Live Animated Transit Clock without ever mixing in or leaking an open Kundali's native chart data. The Kundali-specific Live Transit Clock remains strictly inside the Kundali page under **Primary**. |
+| **`v1.1.76`** | **Website-style Kundali URL routing & Header navigation:** Opening any Kundali (new or from Saved Kundalis) now navigates to a dedicated `/kundali/<name-id>` URL with deep-link reload and Back/Forward support. Clicking the app logo returns cleanly to the Home page (`/`). Replaced the `12-Rashi Transit` header toggle with a dedicated **View Kundali** (`কুণ্ডলী দেখুন`) button that stays highlighted whenever the Kundali page is active (matching Consultation styling) and lets users jump straight back to `/kundali/<slug>`. |
+| **`v1.1.75`** | **Platform-scoped API URL & accurate transit error messaging:** Scoped `VITE_API_BASE_URL` strictly to native mobile (Capacitor) builds — Web and Desktop (Electron) always connect directly to their own local/same-origin `/api` server with no default URL needed. Added `vars.VITE_API_BASE_URL` fallback alongside `secrets.VITE_API_BASE_URL` (plus empty-URL build warnings) in GitHub Actions mobile jobs. Updated `AppContext` cache fallback messages to distinguish missing mobile `VITE_API_BASE_URL`, true browser offline state, and server-unreachable errors. |
+| **`v1.1.74`** | **CRITICAL FIX:** Updated `Content-Security-Policy` in `index.html` (`connect-src 'self' https: http: wss: ws: ...`) so external HTTPS fetches (`VITE_API_BASE_URL`, transit/horoscope, Open-Meteo & Nominatim geocoding, and GitHub Releases auto-updater) are no longer blocked with `Failed to fetch` on Android, iOS, Web, and Desktop. |
+| **`v1.1.73`** | Fixed `Could not search: Failed to fetch` in `PlaceSearchField.jsx` (online-only mode, keeping `v1.1.65` architecture & `VITE_API_BASE_URL` env var) with isolated `try/catch` fallbacks to Open-Meteo & OpenStreetMap Nominatim HTTPS geocoding APIs. |
+| **`v1.1.72`** | Rolled back the codebase to the exact clean **`v1.1.65`** state (restoring normal Web, Desktop & Mobile connectivity, Place Search, `Header.jsx`, `AdminSettingsManager.jsx`, `capacitor.config.json`, and CI workflows — removing experimental `v1.1.66–v1.1.71` local/nodejs-mobile changes). |
 | **`v1.1.65`** | Fixed `Unexpected token '<', "<!doctype "... is not valid JSON` on mobile by adding safe content-type JSON parsing in `src/api/client.js`, routing core `/api/*` fetches through `apiUrl()`, and upgrading mobile `UpdateBanner` with periodic/foreground GitHub Release checks, OS notification support, and one-time Android APK auto-download prompt. |
 | **`v1.1.64`** | Fixed app header (`position: fixed`) with safe-area top blending and automatic height spacer in `Header.jsx`, plus `overflow-x: clip` in `index.css`/`App.jsx`, so the header stays locked while page content scrolls smoothly on mobile and desktop. |
 | **`v1.1.63`** | Switched `.github/workflows/release.yml` and `mobile-release.yml` to **parallel builds** across Windows, Linux, macOS, Android, and iOS simultaneously (all running right after `test`), while preserving partial/best-effort GitHub Release publishing with only the successfully built artifacts. |

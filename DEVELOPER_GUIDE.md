@@ -1,4 +1,4 @@
-# Jyotish Pro (`v1.1.65`) — Developer Guide & Documentation
+# Jyotish Pro (`v1.1.78`) — Developer Guide & Documentation
 
 Welcome to the **Jyotish Pro** developer documentation. This guide explains the project architecture, setup and launching workflows across Desktop/Web/Docker/MCP, client-side SPA routing, developer attribution & config, AI/Bug Scanner internals, database management, troubleshooting, and the GitHub Actions release pipeline.
 
@@ -28,7 +28,7 @@ All proprietary ownership, developer details, website links, "Powered by" stack,
 ```js
 export const APP_META = {
   appName: 'Jyotish Pro',
-  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.65',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.78',
   developerName: 'Shibaji Debnath',
   websiteUrl: 'https://shibajidebnath.com',
   websiteLabel: 'shibajidebnath.com',
@@ -49,7 +49,7 @@ To bump the version across the footer, Electron binary metadata, integrity tests
 ```json
 {
   "name": "jyotish-pro",
-  "version": "1.1.65",
+  "version": "1.1.78",
   "author": {
     "name": "Shibaji Debnath",
     "email": "imshibaji@gmail.com"
@@ -412,7 +412,7 @@ To switch to PostgreSQL or MySQL:
 
 ---
 
-## 12. Feature & Release History (`v1.0.91 – v1.1.65`)
+## 12. Feature & Release History (`v1.0.91 – v1.1.78`)
 
 ### 12.1 Astro-GPT, Knowledge Base & 398-Rule Matrix (`v1.0.105 – v1.1.21`)
 - **`server/astroKnowledge.js`**: Trilingual (`bn`, `hi`, `en`) Vedic + KP Knowledge Engine covering 12 Rashis, 9×12 Planet-House matrix, 27×4 Nakshatras, Job vs Business, Loan/Debt, Property/Vehicle, and Marriage deep dives.
@@ -446,6 +446,13 @@ To switch to PostgreSQL or MySQL:
 - **`v1.1.63`**: Converted `.github/workflows/release.yml` so **all 5 platforms** (Windows, Linux, macOS, Android, and iOS) build **in parallel** immediately after `test` (and Android/iOS build in parallel in `mobile-release.yml`), while keeping partial/best-effort GitHub Release creation containing only the platforms that succeeded.
 - **`v1.1.64`**: Locked the top navigation bar with `fixed top-0 left-0 right-0 z-40` and `env(safe-area-inset-top)` inside `src/components/layout/Header.jsx` (with a `ResizeObserver`-measured spacer so zero content hides behind the header, and scrollable mobile menu drawer). Switched `html`, `body`, and root wrapper from `overflow-x: hidden` to `overflow-x: clip` in `src/index.css` and `src/App.jsx` so scrolling works smoothly on iOS/Android WebViews and desktop.
 - **`v1.1.65`**: Fixed `Unexpected token '<', "<!doctype "... is not valid JSON` on Capacitor mobile apps by adding `safeParseJSON`, `isNativeCapacitor`, and `hasApiBase` in `src/api/client.js` (never calling `res.json()` on HTML responses) and routing `AppContext.jsx`, `I18nContext.jsx`, and `deviceTracker.js` calls through `apiUrl()`. Enhanced mobile `UpdateBanner` in `src/App.jsx` with launch/foreground/30-min GitHub Release checks, OS `Notification` support when permitted, and a toggleable one-time Android APK auto-download prompt (note: Android/iOS OS security requires user tap to complete installation).
+- **`v1.1.72`**: Restored the exact **`v1.1.65`** codebase (keeping Section 13 iPad install options in `MOBILE_APP_GUIDE.md`) and removed experimental `v1.1.66–v1.1.71` local engine, `capacitor-nodejs`, offline city export, and server/local UI changes to restore reliable Web, Desktop, and Mobile connectivity.
+- **`v1.1.73`**: Fixed `Could not search: Failed to fetch` in `src/components/common/PlaceSearchField.jsx` while staying strictly on the clean online `v1.1.65` / `VITE_API_BASE_URL` architecture: isolated backend `/api/place` calls plus **Open-Meteo Geocoding** and **OpenStreetMap Nominatim** HTTPS fallbacks inside separate `try/catch` blocks, replacing raw fetch exceptions with a clear connectivity message.
+- **`v1.1.78`**: **Simplified Kundali route to clean `/kundali`:** Updated `kundaliPath()` in `src/utils/routes.js`, `src/context/AppContext.jsx`, and `src/App.jsx` so opening or returning to any Kundali uses strictly `/kundali` with no name or ID slug appended.
+- **`v1.1.77`**: **Separated Home & Kundali Live Transit Clocks:** Added `forceGeneric = false` prop to `src/components/primary/LiveTransitTimeline.jsx` so when `forceGeneric={true}` (used with `key="home-transit"` on the Home page `/` in `src/App.jsx`), the clock strictly ignores `life` and `profileSnapshot` from `AppContext` and always renders the default 12-Rashi generic transit explorer. Opening a Kundali still renders the native-specific transit clock exclusively inside the Kundali page **Primary** tab.
+- **`v1.1.76`**: **Website-style `/kundali/<slug>` routing & dedicated View Kundali header button:** Added `buildKundaliSlug()`, `kundaliPath()`, and `matchKundaliRoute()` in `src/utils/routes.js`. Opening or generating any Kundali in `AppContext.compute()` immediately updates the URL to `/kundali/<slug>` (and reloads/direct visits resolve the matching saved profile in `App.jsx`). Added `viewingHome` state so clicking the brand logo navigates back to `/` (Home view) while keeping the active Kundali loaded in memory. Replaced the `12-Rashi Transit` toggle in `Header.jsx` and `menuConfig.js` with a persistent **View Kundali** (`কুণ্ডলী দেখুন`) button highlighted in active saffron styling when viewing the Kundali page.
+- **`v1.1.75`**: **Scoped `VITE_API_BASE_URL` strictly to native mobile (Capacitor) & improved transit fallback diagnostics:** `src/api/client.js` now ignores `VITE_API_BASE_URL` on Web and Desktop (Electron) so both always connect directly to their local/same-origin `/api` server. GitHub Actions mobile jobs (`release.yml` & `mobile-release.yml`) now read `github.event.inputs.api_base_url || secrets.VITE_API_BASE_URL || vars.VITE_API_BASE_URL` and emit a build warning if empty. `src/context/AppContext.jsx` now distinguishes missing mobile `VITE_API_BASE_URL`, actual offline state, and unreachable server errors when displaying cached transit data (with matching EN/HI locale entries).
+- **`v1.1.74`**: **Root-cause fix for all `Failed to fetch` errors across Mobile, Web, and Desktop:** `index.html` had a restrictive `Content-Security-Policy` (`connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* ws://localhost:*`) that blocked **every** outbound `https:` request (`VITE_API_BASE_URL`, transit/horoscope, Open-Meteo, Nominatim, and GitHub Releases auto-update check). Expanded `connect-src` to allow `https: http: wss: ws:` and `img-src` to allow `https: blob:`.
 - **`v1.1.57`**: Fixed GitHub Actions `ios-build` failure (`cd: ios/App/build/Build/Products/Debug-iphonesimulator: No such file or directory`) in `.github/workflows/mobile-release.yml`: removed silent `| tee` pipe masking, added `set -euo pipefail`, `-destination 'generic/platform=iOS Simulator'`, explicit `CONFIGURATION_BUILD_DIR=$GITHUB_WORKSPACE/ios-out`, and dynamic `find` lookup for `App.app`.
 - **`v1.1.56`**: Fixed GitHub Actions `android-build` failure (`Warning: Failed to find package 'tools'` from `android-actions/setup-android@v3` on cmdline-tools 16.0) by removing the deprecated action and accepting licenses on the pre-installed `ubuntu-latest` Android SDK directly.
 - **`v1.1.55`**: Added `branches: [main]` trigger to `.github/workflows/mobile-release.yml` so both Android APK and iOS Simulator builds run automatically on every push to `main` (while GitHub Release asset attachment remains scoped to `v*` tags). Updated **`MOBILE_APP_GUIDE.md`** Section 12.

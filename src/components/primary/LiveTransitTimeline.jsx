@@ -573,8 +573,10 @@ function fmtShortYear(jd, lang) {
   return String(year);
 }
 
-export default function LiveTransitTimeline({ compact = false }) {
-  const { life, profileSnapshot, maskName, setSidebarOpen } = useApp();
+export default function LiveTransitTimeline({ compact = false, forceGeneric = false }) {
+  const { life: ctxLife, profileSnapshot: ctxProfileSnapshot, maskName, setSidebarOpen } = useApp();
+  const life = forceGeneric ? null : ctxLife;
+  const profileSnapshot = forceGeneric ? null : ctxProfileSnapshot;
   const { lang } = useI18n();
   const safeLang = lang === 'bn' ? 'bn' : lang === 'hi' ? 'hi' : 'en';
   const copy = UI_TEXT[safeLang];

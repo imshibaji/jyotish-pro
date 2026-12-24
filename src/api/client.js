@@ -8,7 +8,7 @@ const API_BASE = (() => {
 })();
 
 export function hasApiBase() {
-  return Boolean(API_BASE);
+  return Boolean(isNativeCapacitor() && API_BASE);
 }
 
 export function isNativeCapacitor() {
@@ -26,7 +26,9 @@ export function isNativeCapacitor() {
 
 export function apiUrl(path) {
   const cleanPath = String(path || '').replace(/^\/+/, '');
-  return API_BASE ? `${API_BASE}/api/${cleanPath}` : `/api/${cleanPath}`;
+  // Web and Desktop (Electron) always connect directly to their own local/same-origin /api server.
+  // VITE_API_BASE_URL is used ONLY inside native mobile (Capacitor Android/iOS) builds.
+  return (isNativeCapacitor() && API_BASE) ? `${API_BASE}/api/${cleanPath}` : `/api/${cleanPath}`;
 }
 
 export function cleanParams(obj) {
